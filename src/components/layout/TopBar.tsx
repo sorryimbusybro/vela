@@ -50,7 +50,7 @@ export function TopBar() {
             </IconButton>
           ) : null}
           {showLockup ? (
-            <Link to="/" aria-label="Vela home" className="rounded-md px-2 py-1">
+            <Link to="/" aria-label="Vela home" className="rounded-md px-2 py-1 md:hidden">
               <Logo />
             </Link>
           ) : (

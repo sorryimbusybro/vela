@@ -7,6 +7,7 @@ import {
   Heart,
   History,
   House,
+  ListVideo,
   type LucideIcon,
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
@@ -88,7 +89,7 @@ export function SideRail() {
         />
         <RailItem
           to="/library?type=playlists"
-          icon={Clapperboard}
+          icon={ListVideo}
           label="Playlists"
           active={pathname === '/library' && libraryType === 'playlists'}
         />
