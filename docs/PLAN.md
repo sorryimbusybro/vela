@@ -1,0 +1,415 @@
+# Vela Plan
+
+This file lists what Vela will do, how it is built, and in what order. Design details live in `DESIGN.md`. Real-app research lives in `RESEARCH.md`.
+
+## 1. Product in one line
+
+Vela is one social video app for three formats: vertical shorts, photo and text posts, and long videos with channels and playlists. It runs as an installable web app on phone, tablet and desktop.
+
+## 2. Names used in the product
+
+- **Short**: a vertical video that fills the screen. The swipe feed lives in the Shorts tab.
+- **Post**: a photo, carousel or text post with a like, save and comment row.
+- **Video**: a long video with a channel, watch page, description and playlists. Short vertical videos from a channel can also appear in the Shorts tab.
+- **Story**: a 24-hour photo or clip from a person you follow.
+- **Mix**: the one feed on Home that blends all formats.
+
+## 3. Feature set
+
+### Core features
+
+| Feature | What it does |
+|---|---|
+| Shorts swipe feed | Full-screen vertical videos. Swipe, tap pause, double tap like, hold for 2x. Right action rail. Comments sheet. |
+| Posts home feed | Stories tray, post cards with photos and carousels, likes, saves, comments, share. Double tap to like. |
+| Reels and Shorts shelf | Shorts also appear in Mix, in search, on profiles, and in the Videos shelf. |
+| Videos home | Long video cards, topic chips, subscription shelf, grid on wider screens. |
+| Watch page | Player with controls, title, channel row, Subscribe, action pills, description, threaded comments, wishlist queue. |
+| Channels and subscriptions | Follow a person or channel. Notify on new uploads. Subscribed feed grouped by day. |
+| Playlists | Create and edit playlists from any long video. Add a video to more than one playlist. |
+| Profiles | Own profile and other profiles. Avatar, bio, stats, tabs for Posts, Shorts, Videos and Playlists. Edit profile. |
+| Search | One search for people, channels, posts, shorts, videos, playlists and tags. Recent searches. Result tabs. |
+| Upload | Upload from device. Trim a short, pick a cover, add title, caption, tags and mood. |
+| Inbox | Likes, comments, replies, follows and mentions. Unread state. |
+| Settings | Theme, playback, data saver, time budget, text size, accessibility, storage and reset. |
+| Stories | Story rings on Home, story viewer with tap, hold and swipe. Story creation comes with upload. |
+
+### Unique features (six)
+
+1. **Mix feed.** One scrollable feed on Home with shorts, posts and long videos in one ranked order. Each item keeps its own card shape and a small format label on the media, so the format is clear at a glance. Filter chips on top switch to just Posts, Videos or Subscribed.
+2. **One Shelf (universal library).** One library holds every saved post, short and long video, plus playlists and a continue-watching list across all formats. Filters show All, Shorts, Posts, Videos and Playlists, and user-made collections sit on top. Nothing saved in one format gets lost when you switch to another.
+3. **One upload, many shapes.** One file or photo set can publish as a Short, a long Video and a Photo post at once. All shapes share one comment thread and one like base. A comment on the Short shows on the Video too, which keeps conversation together.
+4. **Time budget.** You set a daily watch limit in minutes. A small ring in the profile menu and the desktop right column shows time left. When the limit is reached, the Shorts feed pauses with a calm card and a "Watch 5 more minutes" option. No lectures, no guilt text.
+5. **Moods.** Five moods rank any feed by tone: Chill, Hype, Learn, Funny, Late night. Mood chips sit on Home, in the desktop rail and on the upload form so new content lands in the right moods. Each mood mixes all three formats.
+6. **Catch-up.** A single recap queue of uploads you missed from channels and people you follow. It shows a short count, orders by channel and lets you clear it in a few minutes. One "Mark all as seen" button. It replaces the stress of an unread subscription list.
+
+### Why these six
+
+Each one needs all three formats to exist. One Shelf, Mix and One upload are weak or pointless inside TikTok, Instagram or YouTube alone. Time budget, Moods and Catch-up use the combined data: watch progress, content tone and follows across formats. None of them needs a backend to work in demo mode.
+
+### Out of scope for now
+
+- Live streaming, shopping, groups, DMs. Inbox is activity only. Group chat may come later.
+- Direct video calling, sound recording and advanced editing.
+- Public sign-up. Demo mode uses one local user. Auth comes with Supabase at the end.
+
+## 4. Routes
+
+All routes use React Router 7 with `BrowserRouter`. On GitHub Pages, a `404.html` copy of `index.html` handles deep links.
+
+| Route | Screen | Shell | Notes |
+|---|---|---|---|
+| `/` | Home | Full | `?tab=mix` (default), `posts`, `videos`, `subscribed`. `?mood=chill` applies a mood. |
+| `/shorts` | Shorts feed | Immersive on phone | `?tab=foryou` or `following`. `?start=<itemId>` opens at a short. |
+| `/shorts/:id` | Single short permalink | Immersive | Opens the feed at this item. |
+| `/watch/:id` | Watch page | Full | Long video. `?t=<sec>` start time. `?list=<playlistId>` in a playlist. |
+| `/search` | Search | Full | `?q=&type=all|shorts|videos|posts|people|playlists`. |
+| `/tag/:tag` | Tag results | Full | Mix of all formats with that tag. |
+| `/u/:handle` | Profile | Full | `?tab=posts|shorts|videos|playlists`. Own handle shows Edit profile. |
+| `/u/:handle/followers` | Followers or following list | Full | `?view=following`. |
+| `/stories/:handle` | Story viewer | Immersive | Full screen. Deep link opens the first unseen story. |
+| `/upload` | Upload and cross-post | Immersive sheet | Steps handled inside the page. |
+| `/inbox` | Activity | Full | `?tab=activity` (default) or `catchup`. |
+| `/catchup` | Catch-up queue | Full | Same data as Inbox Catch-up, own entry point on desktop. |
+| `/library` | One Shelf | Full | `?type=all|shorts|posts|videos|playlists&collection=<id>`. |
+| `/playlists/:id` | Playlist | Full | Ordered list, play all, edit. |
+| `/moods/:mood` | Mood feed | Full | `chill`, `hype`, `learn`, `funny`, `latenight`. |
+| `/settings` | Settings | Full | Grouped list. Sections open as sub-pages. |
+| `/settings/:section` | Settings section | Full | `appearance`, `playback`, `time`, `accessibility`, `data`, `about`. |
+| `/create/playlist` | New or edit playlist | Sheet | `?id=` edits. |
+| `/history` | Watch history | Full | Part of library on desktop. |
+| `*` | Not found | Full | Sail V mark plus Go home. |
+
+### Shell rules
+
+- Phone: the bottom bar shows on Home, Search, Inbox, You, Library, Playlists and all other full pages. It hides on `/shorts`, `/stories/:handle`, `/upload`, and the watch page (a mini player takes its place when you leave).
+- Desktop: the left rail is always visible. Shorts uses the rail and a centered vertical video column. Stories opens as a full-screen overlay.
+- No tab state lives only in memory. Tab, mood and filter selections go in the URL query, so back and refresh work.
+
+## 5. Data model
+
+One content table holds all three formats. This is the main decision that makes Mix, One Shelf and cross-posting simple.
+
+### Entities
+
+**User**
+
+| Field | Type | Notes |
+|---|---|---|
+| id | string | `u_...` |
+| handle | string | Unique, no spaces. |
+| name | string | Display name. |
+| avatarUrl | string | Bundled image. |
+| bio | string | Max 150 chars. |
+| link | string or null | Profile link. |
+| verified | boolean | Shows the Info badge. |
+| isChannel | boolean | Creators with long videos. All users can post. |
+| followerCount | number | Seed number. Live count adds local follows. |
+| followingCount | number | Seed number. |
+| createdAt | string | ISO string. |
+
+**Follow** (local override on the seed graph)
+
+`{ userId: string, targetId: string, notify: boolean, createdAt: string }`
+
+Subscriptions and following are the same relation. `notify` drives the bell on a channel.
+
+**ContentItem** (short, video, post, story)
+
+| Field | Type | Notes |
+|---|---|---|
+| id | string | `c_...` |
+| kind | `short \| video \| post \| story` | Format. |
+| authorId | string | User id. |
+| media | `Media[]` | One item for short, video, story. One to ten for a post carousel. |
+| title | string or null | Required for video, optional for post. |
+| caption | string | Plain text with #tags and @mentions. |
+| hashtags | string[] | Derived from caption at save. |
+| mood | `Mood[]` | One or more of `chill`, `hype`, `learn`, `funny`, `latenight`. |
+| durationSec | number or null | Short and video only. |
+| aspect | `9:16 \| 16:9 \| 4:5 \| 1:1 \| 3:4` | First media aspect. |
+| topic | string or null | News, Music, Gaming, Tech, Food, Travel, Film, Sport, Study, Comedy. |
+| soundId | string or null | For short and story. |
+| threadId | string | Comment thread. Defaults to own id. Cross-posts share one. |
+| groupId | string or null | Cross-post group. |
+| sourceItemId | string or null | The upload this shape came from. |
+| visibility | `public \| followers \| private` | Demo uploads default to public. |
+| createdAt | string | ISO string. |
+| status | `ready \| processing \| failed` | Demo uploads start ready. |
+
+`Media = { id, type: 'video' | 'image', url, posterUrl?, width, height, alt, credit? }`
+
+**Comment**
+
+`{ id, threadId, contentId, authorId, parentId: string | null, text, createdAt, likeCount, likedByMe }`
+
+**Engagement** (local for the demo user)
+
+- `Like { contentId, createdAt }`
+- `Save { contentId, createdAt, collectionId: string | null }`
+- `WatchProgress { contentId, positionSec, durationSec, updatedAt, completed }`
+
+**Collection** (One Shelf shelf)
+
+`{ id, name, createdAt, isSystem }` with default system shelves: Watch later, Liked, Saved. A save can also go to a user collection. Saving from the action row puts it in Saved; the long-press menu or playlist picker picks another.
+
+**Playlist**
+
+`{ id, ownerId, title, description, visibility, itemIds: string[], createdAt, updatedAt }`
+
+Only long videos and shorts can be added to a playlist. Order is the array order.
+
+**Story** (stored as ContentItem with kind `story`)
+
+Adds `expiresAt`. In demo mode seed stories stay active so the app is never empty.
+
+**Notification**
+
+`{ id, type: 'like' | 'comment' | 'reply' | 'follow' | 'mention' | 'upload', actorId, contentId?, commentId?, read, createdAt }`
+
+**WatchSession**
+
+`{ day: 'YYYY-MM-DD', seconds, contentId }` Used for the Time budget and History.
+
+**Settings (local)**
+
+`{ theme: 'dark' | 'light' | 'system', autoplay: boolean, mutedByDefault: boolean, dataSaver: boolean, defaultFeedTab, timeBudgetMin: number | null, textScale: 'normal' | 'large', reducedMotion: boolean }`
+
+**RecentSearch**
+
+`{ query, createdAt }` Max 10.
+
+### Ranking in demo mode
+
+No server. Ranking is a small pure function in `src/lib/rank.ts`.
+
+- **Mix and For You:** a weighted pool. Shorts weigh 3, posts 2, videos 2, stories excluded. Apply a mood filter first if set. Penalize items from authors the user pressed "Not interested" on. Shuffle with a seed per session so the order is stable on refresh. Unseen items come first.
+- **Posts:** people you follow first, then recommended, newest first inside each group.
+- **Videos:** topic chips filter. Subscribed shelf is newest first from followed channels.
+- **Subscribed:** reverse chronological, grouped by day.
+- **Moods:** filter by mood tag, then use the Mix ranking.
+- **Catch-up:** uploaded items from followed channels since the last "caught up at" stamp, grouped by channel.
+- **Search:** case-insensitive match on name, handle, title, caption and hashtags. Prefix matches rank first.
+
+### Persistence (demo mode)
+
+- Key: `vela:v1`. One JSON object. Version field for migrations. On load, merge with seed data by id so new seed content appears without wiping user state.
+- Stored: session user id (`u_me`), local follows, likes, saves, comments, uploads, view progress, watch sessions, notifications read state, settings, recent searches, catch-up stamp, not-interested ids.
+- Seed data stays in code (read only). User state never edits the seed arrays.
+- Later with Supabase: keep the same entity shapes. Replace the repository with Supabase queries. Local storage stays as an offline cache only. No keys in the repo. Keys go in `.env.local` (gitignored) and in GitHub Actions secrets.
+
+## 6. Tech and structure
+
+Stack, fixed for the whole project: React 19, Vite, TypeScript, Tailwind CSS v4, React Router 7, lucide-react. PWA with `vite-plugin-pwa`. State with React context plus `useSyncExternalStore` over one small store. No heavy state library. No UI kit. All components are ours.
+
+- Vite base: `/vela/` for production. Dev stays at `/`.
+- Routing on Pages: the build copies `index.html` to `404.html` so deep links work.
+- Fonts: Instrument Sans and Instrument Serif, self-hosted WOFF2 in `public/fonts` (or via `@fontsource`). No runtime font CDN, so the offline app has its type.
+- Tailwind v4: tokens are CSS variables in `src/styles/tokens.css` and mapped with `@theme` in `src/styles/index.css`. Tailwind classes read the tokens. No raw hex in components.
+- Theme: `.dark` class on `<html>`. Dark is the default. "System" follows the OS.
+
+### Folder structure
+
+```
+vela/
+  index.html
+  package.json
+  vite.config.ts
+  tsconfig.json
+  eslint.config.js
+  .gitignore
+  .github/workflows/deploy.yml
+  public/
+    manifest.webmanifest
+    icons/ (icon-192.png, icon-512.png, maskable-512.png, apple-touch-icon.png)
+    fonts/
+    media/ (small compressed clips, posters, photos)
+    media/CREDITS.md
+  docs/
+    RESEARCH.md
+    DESIGN.md
+    PLAN.md
+  src/
+    main.tsx
+    App.tsx
+    router.tsx
+    styles/
+      tokens.css
+      index.css
+    types/
+      models.ts
+      store.ts
+    data/
+      seed/users.ts
+      seed/content.ts
+      seed/comments.ts
+      seed/playlists.ts
+      seed/notifications.ts
+      seed/sounds.ts
+      seed/index.ts
+      repository.ts      (one interface for reading data; seed now, Supabase later)
+    store/
+      appStore.ts        (state, actions, persistence, useSyncExternalStore hooks)
+      selectors.ts       (feed builders, library joins, time budget math)
+    lib/
+      cn.ts
+      format.ts          (counts, durations, relative time)
+      rank.ts            (Mix, moods, search, catch-up)
+      storage.ts
+      media.ts
+      time.ts
+    hooks/
+      useMediaQuery.ts
+      useTheme.ts
+      useSwipeFeed.ts
+      useDoubleTap.ts
+      usePullToRefresh.ts
+      useLongPress.ts
+      useLockBodyScroll.ts
+      useMiniPlayer.ts
+      useTimeBudget.ts
+    components/
+      ui/ (Button, IconButton, Chip, Avatar, StoryRing, Badge, Input, Sheet, Modal, Popover, Tabs, Toast, Skeleton, EmptyState, Spinner, ProgressRing)
+      layout/ (AppShell, BottomBar, SideRail, TopBar, PageHeader, SafeArea)
+      media/ (VideoPlayer, ShortPlayer, MediaFrame, Carousel, DurationTag, ProgressBar, VolumeSlider)
+      cards/ (PostCard, VideoCard, ShortCard, ChannelCard, PlaylistCard, StoryTrayItem, NotificationRow)
+      comments/ (CommentSheet, CommentPanel, CommentItem, CommentComposer)
+      playlist/ (AddToPlaylistSheet, PlaylistRow)
+      share/ (ShareSheet)
+    features/
+      home/ (HomePage, MixFeed, PostsFeed, VideosFeed, SubscribedFeed, MoodChips, FeedSkeleton)
+      shorts/ (ShortsPage, ShortsOverlay, ShortsActionRail)
+      watch/ (WatchPage, WatchInfo, WatchActions, DescriptionBox, Recommendations)
+      search/ (SearchPage, SearchResults, SearchStart)
+      profiles/ (ProfilePage, ProfileHeader, ProfileTabs, EditProfileSheet, FollowListPage)
+      stories/ (StoryViewer, StoryPage)
+      upload/ (UploadPage, PickStep, ShapeStep, DetailsStep, PublishStep)
+      inbox/ (InboxPage, ActivityList, CatchUpPage)
+      library/ (LibraryPage, CollectionChips, SavedGrid, ContinueWatching)
+      playlists/ (PlaylistPage, PlaylistEditor)
+      moods/ (MoodPage)
+      settings/ (SettingsPage, sections)
+      miniplayer/ (MiniPlayer.tsx)
+    pages/ (NotFoundPage.tsx, DevKitPage.tsx - dev only, not in production routes)
+```
+
+### Demo media
+
+No grey boxes and no stock-looking placeholders.
+
+- Bundle 14 to 18 short vertical clips, 8 to 10 long clips (or 3 to 5 real long clips trimmed to 1 to 2 minutes for demo), 20 to 30 photos, plus posters and 12 to 16 avatars. Keep the whole `public/media` folder under about 25 MB. Use small MP4 (H.264, no audio track, under 1.5 MB per short), WebM fallback optional.
+- Sources: free-license libraries such as Pexels, Pixabay, Mixkit and Coverr. Save the credit and license for each file in `public/media/CREDITS.md`.
+- The 8 to 10 demo creators are fictional people with real-looking names, handles, bios, and consistent avatars.
+- Captions, titles and comments are written by hand for each item. No generated filler.
+- Story clips reuse a few short clips and photos with an expiry stamp.
+
+## 7. Build order
+
+Each piece ends with a working app and a commit. Pieces can ship on their own.
+
+### Piece 1: Research and plan (done)
+
+Docs, README and the public repo.
+
+### Piece 2: Foundation, tokens and shell
+
+- Scaffold Vite + React 19 + TS + Tailwind v4 + Router 7 + lucide-react.
+- Add tokens, fonts, theme toggle, AppShell, BottomBar, SideRail, TopBar, responsive breakpoints.
+- Add PWA manifest, icons, service worker, `base: '/vela/'`, 404 fallback and the Pages deploy workflow.
+- Add the routes with real page headers and empty content areas. No fake data yet.
+- **Done when:** the app builds, deploys to GitHub Pages, installs as a PWA, and the shell switches between phone and desktop at the right widths. Dark and light themes work and persist.
+
+### Piece 3: Data, store and UI kit
+
+- Types and seed data with bundled media and credits.
+- Store with localStorage persistence and merge-on-load.
+- UI kit: Button, IconButton, Chip, Avatar, StoryRing, Badge, Input, Tabs, Sheet, Toast, Skeleton, EmptyState, ProgressRing.
+- Dev-only kit page to see every component state in both themes.
+- **Done when:** the kit page renders every state, the store survives a refresh, and no component uses raw hex colors.
+
+### Piece 4: Shorts
+
+- Full-screen vertical pager, snap scroll, one active video, muted autoplay, pause on tap.
+- Right rail with avatar, like, comment, share, save and sound disc. Overlay text block and progress bar.
+- Double tap like, hold for 2x, keyboard shortcuts on desktop.
+- Comments sheet with list, reply and composer.
+- **Done when:** swiping is smooth on a mid-range phone, only one video plays, likes and comments persist after refresh, and the sheet opens and closes by tap, swipe and Escape.
+
+### Piece 5: Home and posts
+
+- Home top tabs, mood chips, Mix, Posts, Videos, Subscribed.
+- Stories tray and story viewer.
+- Post card, carousel, like, save, comment, share, double tap, pull to refresh, not interested.
+- Skeletons for each tab.
+- **Done when:** every tab loads from seed data, Mix shows all three card shapes, stories open and advance, and pull to refresh works on touch devices.
+
+### Piece 6: Videos, watch page and playlists
+
+- Video cards, topic chips, subscription shelf, grid at desktop.
+- Watch page with custom player, controls, keyboard shortcuts, double tap seek, resume from saved position.
+- Channel row with Subscribe and bell, action pills, description, threaded comments, wishlist queue.
+- Mini player when leaving the watch page during playback.
+- Playlist create, add, remove and reorder.
+- **Done when:** a long video plays from start to finish, progress resumes after reload, the mini player keeps playing across routes, and a playlist plays in order.
+
+### Piece 7: Search, profiles and discovery
+
+- Search start, typing results, tabs, recent searches, top result.
+- Tag pages.
+- Own and other profiles, follow, followers list, edit profile, tabs with grids.
+- **Done when:** search finds people, videos, shorts, posts, playlists and tags, and profile tabs show the right items for each format.
+
+### Piece 8: Upload, One Shelf and the new features
+
+- Upload flow with file pick, shapes (Short, Video, Photo post), cross-post, cover, caption, tags, mood, visibility and publish.
+- Cross-posted items share a thread. Comments show on every shape.
+- One Shelf: saved items across formats, filters, collections, continue watching.
+- Time budget: setting, ring, Shorts pause card.
+- Moods: five feeds and chips.
+- Catch-up: queue and "Mark all as seen".
+- **Done when:** one uploaded file can appear as a short, a video and a post with one shared comment thread, and every new feature reads and writes the store correctly.
+
+### Piece 9: Inbox, settings and polish
+
+- Activity list with unread badges, mark read on open, upload notifications for followed channels.
+- Settings: appearance, playback, time budget, accessibility, data and reset demo data, about.
+- Offline state, error toasts, not found page.
+- Accessibility pass: focus rings, labels, keyboard paths, contrast, reduced motion, 200% zoom.
+- Performance pass: lazy routes, preload next short, image sizes, no layout shift.
+- **Done when:** all screens match the empty, loading and error states in `DESIGN.md`, and keyboard and screen reader passes complete on the main flows.
+
+### Piece 10: Ship and optional Supabase
+
+- Final Pages deploy with the live link in the README.
+- PWA install check on Android and desktop. Offline launch check.
+- Optional Supabase: own project, tables that match the entities, row-level security, storage bucket for uploads, auth. Keys only in secrets and `.env.local`. Demo mode stays the default if keys are absent.
+
+## 8. What done looks like for each screen
+
+| Screen | Done means |
+|---|---|
+| Home (Mix, Posts, Videos, Subscribed) | Each tab loads from seed data, keeps tab and mood in the URL, shows skeletons on first load, skeletons on refresh, and a real empty state. Likes, saves, comments and follows survive refresh. |
+| Shorts feed | One video plays at a time. Swipe snaps one screen. Tap, double tap, hold, comment, share and save all work by button and by gesture. Empty and end-of-feed state shows when no items match. Keyboard works on desktop. |
+| Story viewer | Progress bars advance by time. Tap, hold and swipe work. Seen rings update. Exits to the right place. |
+| Watch page | Player plays, seeks, changes speed, toggles captions (demo text track) and goes full screen. Title, channel, Subscribe, pills, description and threaded comments are live. Recommendations respect format. Mini player takes over on leave. |
+| Search | Empty query shows recent and trending. Typing filters live. Each result tab works. No results state shows the query. |
+| Profile | Own profile shows Edit profile. Other profile shows Follow and it toggles. Tabs show Posts grid, Shorts grid, Videos grid, Playlists. Empty tabs use the right empty state. |
+| Upload | Picking a file shows a real preview. Choosing two or three shapes publishes one item per shape in one thread. New items appear in the right feeds and on the profile. Errors show inline. |
+| One Shelf | Shows saved posts, shorts and videos together. Filters and collections work. Continue watching resumes each format at the saved second. |
+| Time budget | Ring shows minutes used. Reaching the limit pauses Shorts and offers 5 more minutes. The state survives refresh. |
+| Moods | Each of the five moods shows a mixed feed with the right items and an empty state when items run out. |
+| Catch-up | Lists missed uploads grouped by channel with counts. Opening an item marks it seen. "Mark all as seen" clears the list and shows the all-caught-up state. |
+| Playlist | Shows ordered items, plays all, allows remove and reorder. Owner can edit title and description. Empty state explains how to add videos. |
+| Inbox | Shows likes, comments, replies, follows and uploads. Unread badge drops to zero when opened. Each row opens the right item or profile. |
+| Settings | Every setting works and persists. Reset demo data asks for confirm, then restores the first-run state. |
+| Not found | Shows the Sail V mark, one line and a working Go home button. |
+
+## 9. Risks and how to handle them
+
+- **Swipe feed on mobile browsers:** autoplay needs `muted` and `playsInline`. iOS blocks autoplay without both. Use IntersectionObserver to play the active video and pause others. Keep at most 3 videos mounted.
+- **GitHub Pages deep links:** copy `index.html` to `404.html` in the build. Test a hard refresh on `/vela/watch/c_1`.
+- **PWA scope under `/vela/`:** manifest `start_url` and `scope` must include `/vela/`. Icons and service worker need the same base.
+- **Bundle size:** route-level code splitting. Video files load on demand with preload for the next short only.
+- **Media weight:** compress clips before adding to the repo. Never commit a clip over 3 MB.
+- **Feature creep:** the six unique features are fixed. New ideas go on a later list, not this build.
+- **Supabase keys:** never committed. Demo mode must run with no env file at all.
