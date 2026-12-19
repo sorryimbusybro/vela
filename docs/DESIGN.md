@@ -1,0 +1,466 @@
+# Vela Design
+
+This is the spec for how Vela looks, moves and feels. Every screen follows it. If a rule here conflicts with a habit from TikTok, Instagram or YouTube, this file wins.
+
+## 1. The idea
+
+Vela is named after the sails of a ship. The name means "sails" in Latin. The look is a calm harbor at dusk: deep ink surfaces, warm white text, and one hot flare of orange like a lighthouse lamp.
+
+Three rules keep Vela from looking like a template:
+
+1. **No purple gradients.** No glass cards. No floating blur blobs. No big empty hero space.
+2. **One action color.** Flare orange marks the verb: Like, Follow, Subscribe, Post. Nothing else uses it as a fill.
+3. **The content is the color.** Chrome is neutral. Photos and video bring the life. The one place chrome gets loud is the create button and the logo.
+
+Vela borrows from the three apps like this:
+
+- From TikTok: the full-screen swipe feed, the right action rail, the disciplined single accent, the overlay text recipe.
+- From Instagram: the calm neutral feed, the story ring, the post card order, double tap to like.
+- From YouTube: the thumbnail card, the inverted active chip, the mini player, real playlists, the comment thread with replies, the desktop top bar with search.
+
+## 2. Logo and name
+
+**Mark: the Sail V.** Two strokes make a V and a sail at once. The left stroke is a full coral sail (a triangle with a curved outer edge). The right stroke is a thin off-white mast line. A small sun dot in `#FFB020` sits near the top right of the mast.
+
+- **App icon:** 512 by 512, Ink `#0B0E14` background, the Sail V centered at 62% of the tile, rounded corners added by the platform mask. It must still read at 48px.
+- **Wordmark:** `vela` in lowercase, Instrument Serif, weight 400, tracking -1%. No gradient, no outline, no glitch effect.
+- **Lockup:** mark at 28px plus wordmark at 24px, 8px gap. Use it on the desktop rail and the phone top bar on back-level pages.
+- **Favicon:** the Sail V on Ink, no wordmark.
+
+## 3. Color
+
+Vela has two themes: **Harbor** (dark, the default) and **Daylight** (light). Dark is not pure black. It is a deep blue-gray ink that lets photos pop and keeps orange from burning. Light is clean white with cool gray surfaces.
+
+### 3.1 Dark theme (Harbor)
+
+| Token | Hex | Use |
+|---|---|---|
+| `--bg` | `#0B0E14` | App canvas, page background |
+| `--surface` | `#131821` | Sheets, menus, cards on desktop |
+| `--surface-2` | `#1B2230` | Inputs, chips, secondary buttons, skeleton base |
+| `--surface-3` | `#252E3E` | Pressed rows, hover on surface-2, tooltips |
+| `--line` | `#283243` | 1px dividers and card outlines |
+| `--line-strong` | `#3A4659` | Focus rings on neutral controls, seen story ring |
+| `--text` | `#F3F5F8` | Titles, body, active icons |
+| `--text-2` | `#A3AEBD` | Meta, inactive icons, placeholders |
+| `--text-3` | `#6E7A8B` | Disabled, timestamps, tertiary labels |
+| `--accent` | `#FF5A1F` | Flare. Main verb fill, active underline, like, progress |
+| `--accent-hover` | `#FF6E3B` | Hover on Flare in dark |
+| `--accent-press` | `#E84A12` | Pressed Flare |
+| `--accent-soft` | `#321A10` | Tinted background for selected mood chip, mention badges |
+| `--on-accent` | `#0B0E14` | Text and icons on a Flare fill |
+| `--sea` | `#19B8A6` | Save, added to library, "new" tags |
+| `--sea-soft` | `#0F2B29` | Tinted save state |
+| `--sun` | `#FFB020` | Streak, time budget warning, logo dot |
+| `--success` | `#2EB67D` | Confirmations |
+| `--danger` | `#F05252` | Delete, errors, live badge |
+| `--info` | `#4C9AFF` | Links, verified badge |
+| `--overlay` | `#000000` at 60% | Scrim behind sheets and modals |
+| `--video-scrim` | transparent to `#000000` at 72% | Bottom text protection over video |
+
+### 3.2 Light theme (Daylight)
+
+| Token | Hex | Use |
+|---|---|---|
+| `--bg` | `#FFFFFF` | App canvas |
+| `--surface` | `#F5F6F8` | Sheets, menus, cards |
+| `--surface-2` | `#ECEEF2` | Inputs, chips, secondary buttons, skeleton base |
+| `--surface-3` | `#E2E5EA` | Pressed rows, hover on surface-2 |
+| `--line` | `#E3E6EB` | 1px dividers and card outlines |
+| `--line-strong` | `#C5CCD6` | Seen story ring, input border on focus base |
+| `--text` | `#10141A` | Titles, body, active icons |
+| `--text-2` | `#5A6575` | Meta, inactive icons, placeholders |
+| `--text-3` | `#8A94A3` | Disabled, timestamps |
+| `--accent` | `#FF5A1F` | Same Flare in both themes |
+| `--accent-hover` | `#E84A12` | Hover on Flare in light |
+| `--accent-press` | `#CC3F0C` | Pressed Flare |
+| `--accent-soft` | `#FFF1EA` | Tinted selected mood chip, mention badges |
+| `--on-accent` | `#0E1116` | Text on Flare |
+| `--sea` | `#0E9E8E` | Save state (slightly darker for contrast on white) |
+| `--sea-soft` | `#E4F6F4` | Tinted save state |
+| `--sun` | `#D98A00` | Time budget warning (darker for contrast) |
+| `--success` | `#1E9E68` | Confirmations |
+| `--danger` | `#D93A3A` | Delete, errors, live badge |
+| `--info` | `#1F6FEB` | Links, verified badge |
+| `--overlay` | `#0B0E14` at 50% | Scrim |
+| `--video-scrim` | transparent to `#000000` at 72% | Same in both themes |
+
+### 3.3 Fixed colors (both themes)
+
+- **Story ring (unseen):** linear gradient at 45deg: `#FF5A1F` 0%, `#FFB020` 45%, `#19B8A6` 100%. Three stops, like a sunset over water. Ring stroke is 3px with a 2px `--bg` gap around the avatar.
+- **Story ring (seen):** `--line-strong`.
+- **Like heart burst:** Flare `#FF5A1F`.
+- **Dark text on orange:** always `--on-accent`. White text on Flare fails contrast (about 2.8:1). Ink on Flare passes (about 6.5:1). This is a hard rule.
+- **Disabled:** 38% opacity on the whole control, never a separate gray that fails contrast.
+
+### 3.4 How color is used
+
+- A screen has one Flare fill at most: the main button, the active like, or the active tab underline. Not all three at once in the same view unless they are the same action.
+- Save is the only Sea fill. It turns Sea when saved, neutral otherwise.
+- Red (`--danger`) is for errors, delete and the LIVE badge only. Vela does not use red for brand or likes.
+- Links and mentions use `--info` in text only. Never as a button fill.
+- Selected chips flip to full inversion: `--text` background with `--bg` text. This is from YouTube and it reads on both themes.
+
+## 4. Typography
+
+**UI font:** Instrument Sans, variable. It is a tight, warm grotesque with real character. Load weights 400, 500, 600 and 700. Fallback: `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`.
+
+**Brand font:** Instrument Serif, 400 and 400 italic. Used only for the wordmark and the login screen title.
+
+**Numbers:** all counts, durations and times use `font-variant-numeric: tabular-nums`.
+
+### Type scale
+
+| Token | Size / line height | Weight | Tracking | Use |
+|---|---|---|---|---|
+| `display` | 32 / 36 | 600 | -1% | Page titles on desktop, profile name on desktop |
+| `title-1` | 24 / 30 | 600 | -0.5% | Profile name on phone, settings group titles, empty state titles |
+| `title-2` | 20 / 26 | 600 | -0.3% | Sheet titles, watch page title on desktop, section headers |
+| `title-3` | 17 / 24 | 600 | 0 | Watch page title on phone, card section titles |
+| `body` | 15 / 22 | 400 | 0 | Post captions, comments, descriptions |
+| `body-strong` | 15 / 22 | 600 | 0 | Usernames in feed, comment authors, button text at 15 |
+| `body-sm` | 14 / 20 | 400 | 0 | Secondary captions, playlist rows, inbox rows |
+| `meta` | 13 / 18 | 400 | 0 | Views, age, follower counts, chip labels at 13 |
+| `micro` | 12 / 16 | 600 | +1% | Duration tag, LIVE, tag badges, "New" labels |
+| `nav` | 11 / 14 | 600 | +2% | Bottom bar labels |
+
+**Overlay scale (over video only):**
+
+| Token | Size / line height | Weight | Use |
+|---|---|---|---|
+| `overlay-user` | 16 / 20 | 700 | `@handle` in the short feed |
+| `overlay-text` | 14 / 20 | 400 | Caption in the short feed, hashtags 600 |
+| `overlay-meta` | 12 / 16 | 600 | Like count and sound line |
+
+Overlay text is always white and always sits on the video scrim plus `text-shadow: 0 1px 4px rgba(0,0,0,0.45)`.
+
+### Type rules
+
+- Phone body is 15px, not 14. Desktop body stays 15px but cards can show a title at 15/600.
+- Titles clamp to 2 lines on cards and 3 lines on the watch page.
+- Captions clamp to 2 lines in the feed with a "more" button. On the post detail the full text shows.
+- Never use all caps for labels except `LIVE` and small badge text.
+- No text below 11px.
+
+## 5. Space, shape and icons
+
+### Spacing
+
+4px base. The only steps: 4, 8, 12, 16, 20, 24, 32, 48, 64.
+
+| Where | Phone | Tablet | Desktop |
+|---|---|---|---|
+| Screen gutter | 16 | 24 | 32 |
+| Feed column max width | full | 600 | 600 |
+| Space between feed cards | 8 (plus 1px divider) | 16 | 16 |
+| Card inner padding | 16 | 16 | 16 |
+| List row vertical padding | 12 | 12 | 12 |
+| Bottom bar height | 56 + safe area | rail instead | rail instead |
+| Top bar height | 52 + safe area | 56 | 64 |
+
+### Radii
+
+| Token | Value | Use |
+|---|---|---|
+| `radius-xs` | 4px | Duration tags, LIVE badge, small count badges |
+| `radius-sm` | 8px | Inputs inside sheets, small thumbnails, cover art |
+| `radius-md` | 12px | Buttons, video thumbnails, short cards in grids, toast |
+| `radius-lg` | 16px | Post cards on desktop, sheets (top corners only), modals, large media |
+| `radius-xl` | 24px | Full-screen dialogs on phone, story viewer media |
+| `radius-full` | 999px | Chips, avatars, story rings, progress bars, the create button |
+
+A card and the buttons inside it step down one radius level. A 16px card holds 12px buttons. This is the YouTube corner rule.
+
+### Icons
+
+- Library: lucide-react. One family, no mixing.
+- Stroke width: 1.75 at rest, 2.25 for active nav and important actions.
+- Sizes: 16 (inline meta), 20 (buttons, inputs), 22 (nav on phone is 24), 24 (nav, action row, top bar), 26 (short feed action rail), 32 (player play button).
+- Active state: heart, bookmark, bell, home and play icons use `fill: currentColor` with the same stroke. Others use a 2.25 stroke and `--text`.
+- Every icon button gets a 44 by 44px hit area even when the glyph is 20px.
+- Over video, icons get `filter: drop-shadow(0 1px 3px rgba(0,0,0,0.35))`.
+
+## 6. Components
+
+### Buttons
+
+| Type | Height | Radius | Fill | Text | Notes |
+|---|---|---|---|---|---|
+| Primary | 44 phone / 40 desktop | 12 | `--accent` | `--on-accent`, 15/600 | One per view. Press: scale 0.97, 120ms |
+| Secondary | 44 / 40 | 12 | `--surface-2` | `--text`, 15/600 | Hover: `--surface-3` |
+| Ghost | 44 / 40 | 12 | transparent | `--text`, 15/600 | Hover: `--surface-2` |
+| Danger | 44 / 40 | 12 | `--danger` | `#FFFFFF`, 15/600 | Delete and report only |
+| Text link | auto | none | none | `--info`, 14/600 | "Show more", "Reply" |
+| Follow / Subscribe | 36 | 12 | `--accent` then `--surface-2` | `--on-accent` then `--text` | Label swaps to "Following" or "Subscribed" with 180ms crossfade |
+| Compact action pill | 36 | full | `--surface-2` | `--text`, 13/600 | Icon 20 + optional count. Gap 8. Used on watch page |
+
+Pressed state for every button: `transform: scale(0.97)` and one shade darker, 120ms. Disabled: 38% opacity, no press.
+
+Button widths: primary and secondary are content-sized with 20px side padding, or full width in sheets and forms. Follow and Subscribe are content-sized with 16px padding.
+
+### Chips
+
+| Type | Height | Radius | Rest | Active |
+|---|---|---|---|---|
+| Filter chip (topics, tabs) | 36 phone / 32 desktop | full | `--surface-2` fill, `--text` text, 13/500, padding 0 14 | `--text` fill, `--bg` text, 13/600 |
+| Mood chip | 36 | full | `--surface-2` fill, `--text` text, with a 16px icon | `--accent-soft` fill, `--accent` text, 1px `--accent` border |
+| Tag chip | 28 | full | transparent, 1px `--line` border, `--text-2` | not used |
+| Count badge | 16 tall | 4 | Flare fill, `--on-accent` text, 11/700 | not used |
+
+Chips never wrap. They scroll sideways in one row with 8px gap and 16px side padding. The row fades at the edges on desktop with a 24px mask.
+
+### Avatars and story rings
+
+- Sizes: 24, 32, 40, 48, 64, 96.
+- Ring: 3px gradient stroke with a 2px `--bg` gap, total +10px to the avatar. Ring sits outside, never over the photo.
+- Story tray item: 64px avatar, name at 12/500 clamped to one line, width 76px, gap 12px. Own story shows a small Flare plus badge with `--on-accent` plus.
+- Live: 2px `--danger` ring plus a "LIVE" micro badge under the avatar.
+
+### Cards
+
+- **Post card:** header 52px (36px avatar, name 14/600 plus time 12 `--text-2`, overflow icon), media full width, action row 48px (heart, comment, share-left group; bookmark right; icons 24), likes line 13/600, caption 14/400 with username bold, comment preview 14 `--text-2`. Phone: no outer card, edge to edge, 1px `--line` divider. Desktop: `--surface` background, `radius-lg`, 1px `--line`, 16px bottom margin.
+- **Video card (long):** 16:9 thumbnail with `radius-md`, duration tag bottom right (`radius-xs`, black at 78%, white 12/600), then row with 32px avatar and text stack: title 15/600 clamped to 2 lines, channel 13 `--text-2`, views and age 13 `--text-2`. No card background. Hover on desktop: thumbnail scales 1.02 inside its frame and a play icon overlay fades in.
+- **Short card (in grids and shelves):** 9:16 thumbnail, `radius-md`, views count bottom left with a small play glyph, title 13/600 below, 1 line.
+- **Channel card:** 64px avatar, name, handle, follower count, Follow button. On desktop it is a horizontal row card; on phone it is a list row.
+- **Playlist card:** cover made of the first item's thumbnail with a stacked-card back edge and a count badge, title 15/600, "N videos" 13 `--text-2`.
+- **Skeleton:** `--surface-2` blocks that match the final element shape and size. Pulse between opacity 0.55 and 1 over 1.4s ease-in-out. No sweeping shine. Nothing jumps when the real content arrives.
+
+### Sheets and modals
+
+- **Phone:** bottom sheet, top radius 16, `--surface` background, grabber 36 by 4px in `--line-strong` at top center, header 52px with title 17/600 and close icon. Comments sheet opens at 75% height and can drag to full height. Scrim `--overlay`.
+- **Desktop:** comments open as a 400px right panel on the watch page and the short viewer. Share and options open as a 320px popover menu with `radius-lg` and a 1px `--line`.
+- Open motion: 260ms, `cubic-bezier(0.2, 0.8, 0.2, 1)`, translateY from 24px and fade. Close: 180ms.
+- Escape closes. Tapping the scrim closes. Focus is trapped inside while open.
+
+### Inputs
+
+- Search field: 44px tall phone, 48px desktop, `--surface-2` fill, `radius-sm` on phone inside a row and `radius-full` on desktop, 20px search icon left, 15/400 text, placeholder `--text-2`.
+- Comment composer: 44px tall, `--surface-2` fill, `radius-sm`, placeholder 14 `--text-2`, send arrow turns `--accent` when the field has text.
+- Focus: 2px `--accent` ring with 2px offset on all controls. Never remove focus styles.
+
+### Comments
+
+One component for every format. Header: title "Comments" plus count, sort chip (Top, Newest). Row: 36px avatar, name 14/600, time 12 `--text-2`, text 14/400, actions 12 `--text-2` (Like, Reply). Like heart turns Flare and fills. Replies indent 44px with a 2px `--line` thread line. Top-level comments cap at 3 visible lines with "more". Composer pinned at the bottom.
+
+### Video player chrome
+
+- Bottom scrim, controls 20px icons white, 44px hit area. Play/pause center, time 12/600, progress bar 3px with a 10px thumb on hover or drag, fullscreen and captions on the right.
+- On desktop, progress bar is 4px and turns Flare as it fills.
+- Playing inline in feed: tap pauses and shows a large 44px play glyph center with a soft scrim.
+
+## 7. Motion
+
+| Motion | Time | Curve |
+|---|---|---|
+| Hover and color changes | 120ms | ease-out |
+| Press scale | 120ms | ease-out |
+| Tab underline slide | 180ms | ease-out |
+| Follow label swap | 180ms | ease-out |
+| Sheet open | 260ms | cubic-bezier(0.2, 0.8, 0.2, 1) |
+| Sheet close | 180ms | ease-in |
+| Double-tap heart burst | 400ms grow, 200ms fade | spring-like scale 0 to 1.3 to 1 |
+| Like icon bounce | 220ms | scale 1 to 1.2 to 1 |
+| Route change | 160ms fade | ease-out |
+| Skeleton pulse | 1400ms loop | ease-in-out |
+
+Short feed snapping uses CSS scroll snap with `scroll-snap-type: y mandatory` and `scroll-snap-stop: always`. Nothing animates the whole page on scroll.
+
+With `prefers-reduced-motion: reduce`: no scale springs, no heart burst animation (the like still registers), no route fade, sheet opens with a 100ms fade only.
+
+## 8. Layout and navigation
+
+### Breakpoints
+
+| Name | Width | Shell |
+|---|---|---|
+| Phone | below 768 | Top bar plus bottom bar |
+| Tablet | 768 to 1199 | Collapsed 76px left rail plus top bar |
+| Desktop | 1200 and up | Full 232px left rail plus 64px top bar |
+
+Vela uses the same shell on every screen. The shell never changes between feed types.
+
+### Phone
+
+**Top bar (52px plus safe area):** left side is the context. Home shows the Sail V mark plus the `vela` wordmark. Other root tabs show their title at 20/600. Back-level screens show a back arrow, then title. Right side: search icon on Home, Shorts and You. Keep it to two icons at most.
+
+**Bottom bar (56px plus safe area):** five slots.
+
+| Slot | Icon | Label | Action |
+|---|---|---|---|
+| 1 | Home | Home | Opens Home at the last top tab |
+| 2 | Clapperboard (play in a tall frame) | Shorts | Opens the full-screen swipe feed |
+| 3 | Plus | Create | Opens the upload sheet |
+| 4 | Bell | Inbox | Opens activity and catch-up |
+| 5 | Avatar (own user) | You | Opens own profile, with a gear for settings |
+
+- Icons are 24px, labels 11/600. Active: filled glyph (or 2.25 stroke) in `--text` plus a 4px Flare dot under the label. Inactive: `--text-2`.
+- The Create slot is a 44 by 32px Flare pill with a 22px plus in `--on-accent`. It is the only filled item in the bar.
+- The Inbox slot shows a count badge when there is unread activity. Max shown is "9+".
+- Shorts hides the bottom bar. The video runs to the bottom edge. The bar returns when you leave.
+
+**Home top area:** sticky header below the top bar with two rows.
+
+1. Text tabs: **Mix**, **Posts**, **Videos**, **Subscribed**. 16/600, 8px gap between, active tab has a 3px Flare underline that slides. They scroll sideways if the screen is narrow.
+2. On the Mix tab only: a row of mood chips (For you, Chill, Hype, Learn, Funny, Late night). "For you" is active by default.
+
+Scroll behavior: the mood row collapses on scroll down; the text tabs stay.
+
+**Shorts top area:** over the video, tabs **For You** and **Following** centered at the top, search icon top right. No top bar background.
+
+**Other top-level pages:**
+
+- **Search:** full-screen page. Search field at top, back arrow left. Then recent searches, trending chips, and results when you type. Result tabs: All, Shorts, Videos, Posts, People, Playlists.
+- **Inbox:** tabs Activity and Catch-up. Activity lists likes, comments, follows and mentions with the item thumb. Catch-up lists missed uploads from subscribed channels as one recap queue.
+- **You:** own profile page. Header with 96px avatar, name, handle, stats (Following, Followers, Likes), bio, primary button "Edit profile" (Secondary), and a gear icon. Tabs: Posts, Shorts, Videos, Playlists. A menu icon opens Library, Time budget, History and Settings.
+- **Upload:** full-screen sheet from the bottom. Steps: 1) Pick a file or photo. 2) Choose shapes: Short, Video, Photo post. You can pick more than one (cross-post). 3) Details: caption, title (video only), tags, mood, cover, visibility. 4) Publish. One upload, one thread across all shapes.
+- **Profile (other user):** same header with Follow button and a share icon. Tabs: Posts, Shorts, Videos, Playlists.
+
+**Home layout for each tab:**
+
+- **Mix:** one column. Content cards in a mixed order. A short appears as a tall card pinned to 9:16 at max 420px wide, centered, with a play badge and "Short" micro tag. A post appears as a post card. A long video appears as a 16:9 video card. A "Stories" row sits at the top of Mix as story rings. Format label sits on the media, not on the chrome.
+- **Posts:** stories tray at the top, then post cards in one column. Pull to refresh.
+- **Videos:** filter chips (All, Channels, Playlists, Live later), then video cards. On tablet and up, a grid: 2 columns at 768, 3 at 1200 with a 232px rail. A horizontal "From your subscriptions" shelf shows the newest 10 uploads.
+- **Subscribed:** one chronological list of uploads from channels you follow, grouped by day (Today, Yesterday, Earlier). One row per video or short.
+
+### Tablet (768 to 1199)
+
+- Left rail 76px wide, icon plus 10px label under it, 24px icons, 8px vertical padding per item, 4px gap. Rail background `--surface` with a 1px right border `--line`.
+- Top bar 56px: page title left, search field centered (max 480px), upload icon and avatar right.
+- Content: Home feed centered at 600px, or two-column grids for Videos and profiles.
+- Shorts: video column centered at 480px wide, with a 360px comments panel open beside it on wide tablets or when you tap comments.
+
+### Desktop (1200 and up)
+
+- **Left rail (232px, sticky, full height).** Groups with 8px gaps and 12px group spacing:
+  1. Lockup (Sail V plus `vela`), then primary items: Home, Shorts, Inbox (with badge), You.
+  2. "Library": Library (One Shelf), Playlists, Watch later, Liked, History.
+  3. "Moods": Chill, Hype, Learn, Funny, Late night.
+  4. "Following": up to 8 channel avatars with names, then "Show all".
+- Rail items: 40px tall, 10px radius, 20px icon, 14/500 text. Active: `--surface-2` fill and `--text`. Inactive: `--text-2`. Hover: `--surface` fill.
+- **Top bar (64px, sticky):** search field centered, max 560px, with a 48px search button. Right side: a Secondary "Upload" button, bell icon with badge, 32px avatar menu. On non-Home pages the left of the top bar shows the page title.
+- **Home:** three columns at 1200 and up.
+  - Center feed 600px.
+  - Right column 300px, sticky, starting 24px to the right of the feed. It holds a Time budget card (ring plus minutes left, no shadow, `--surface` card with 1px `--line`), a Catch-up card (missed uploads from subscriptions), and Suggested channels. No ads, no fake stats.
+  - Right column hides below 1320. Feed centers when it is hidden.
+- **Watch page:** two columns. Left: player up to 960px wide, 16:9 with 12px radius, then title, channel row, action pills, description box, comments. Right: 360px recommendations column that scrolls with the page. Top bar stays. Comments live under the description on the left, not in the right column.
+- **Shorts on desktop:** a centered 420px wide by 100vh video column on `--bg` with `radius-lg` and 24px margin, tabs above, 400px comments panel on the right when opened. Keyboard shortcuts apply.
+- **Mini player:** 360 by 202px, fixed bottom right, 16px from the corners, `radius-md`, `--surface` frame with 1px `--line`, drop shadow `0 8px 24px rgba(0,0,0,0.35)`. Drag to move, X to close, click to return to the watch page. Shows above the bottom safe area on phone at 180px wide.
+
+### Page routes and shell map
+
+See `PLAN.md` for the route list. Rules:
+
+- Feed pages: Home, Shorts, Mix, moods, Subscribed, Search results, Profile, Library, Playlists, Inbox. Bottom bar (phone) or rail (desktop) stays visible.
+- Immersive pages: Shorts viewer on phone, Story viewer, full-screen player, Upload. Bar hides. A close or back control is always visible.
+- The Watch page keeps the shell but hides the bottom bar on phone and replaces it with the mini player when you leave.
+
+## 9. Gestures
+
+### Shorts feed
+
+| Gesture | Result |
+|---|---|
+| Swipe up / down | Next / previous short. Snaps one screen at a time |
+| Tap video | Pause or play |
+| Double tap | Like with heart burst at the tap point |
+| Press and hold | Play at 2x while held, show a small "2x" chip top center |
+| Tap comment icon | Open comments sheet |
+| Tap avatar / name | Open profile |
+| Tap music disc | Open the sound page (later piece) |
+| Swipe down in comments sheet | Close the sheet |
+| Desktop: wheel or arrow keys | Next / previous. Space pauses. M mutes. L likes. C opens comments. Esc goes back |
+
+### Home and posts
+
+| Gesture | Result |
+|---|---|
+| Pull down at top | Refresh. A 48px Flare spinner draws under the top bar, then settles. Works on phone and tablet |
+| Double tap media | Like with heart burst |
+| Tap heart | Like or unlike with bounce |
+| Tap bookmark | Save to Library. Quick menu offers collection choice. Saved state turns Sea |
+| Long press media or post | Options sheet: Save, Share, Not interested, Copy link, Report |
+| Swipe left / right on carousel | Change photo, dots show position |
+| Tap story | Open story viewer. Tap right half for next, left half for back, hold to pause, swipe down to close |
+| Tap caption "more" | Expand caption in place |
+
+### Watch page
+
+| Gesture | Result |
+|---|---|
+| Tap video | Show or hide controls |
+| Double tap left or right side | Skip back or forward 10s with a ripple and label |
+| Swipe down from full player on phone | Shrink to mini player |
+| Pinch in full screen | Zoom video |
+| Tap "down" chevron on phone | Shrink to mini player |
+| Desktop keyboard | Space play/pause, Left/Right seek 5s, J/L seek 10s, M mute, F fullscreen, Up/Down volume, C captions |
+
+### Rules
+
+- Touch targets are at least 44 by 44px. Small visuals get larger invisible hit areas.
+- Every gesture has a visible button twin. No action needs a hidden gesture only.
+- No horizontal swipe on the main feed. It clashes with browser back.
+- Haptics are not available on the web. Use scale and color feedback instead.
+
+## 10. States: loading, empty, error, offline
+
+**Loading.** Use skeletons that match the final layout. A feed shows: a 36px circle plus two text bars for post header, a 4:5 media block, a 48px action row, two text lines. Shorts shows a solid `--bg` with a centered small Sail V mark, then the first video. No full-screen spinner. For actions (like, save, follow), update the UI first, then persist; revert with a toast if it fails.
+
+**Empty states.** Centered in the content area, max 320px wide. A 48px icon in `--text-3` inside a 72px `--surface-2` circle, title 17/600, one line of help 14 `--text-2`, one button. No fake art, no jokes.
+
+| Screen | Title | Help | Button |
+|---|---|---|---|
+| Library | Nothing saved yet | Tap the bookmark on any post, short or video. It lands here. | Browse Home |
+| Playlists | No playlists yet | Make a playlist from any video or from the Library. | Open Library |
+| Inbox | No activity yet | Likes, comments and new followers will show up here. | Find people |
+| Catch-up | You are all caught up | New uploads from your channels will collect here. | Go to Home |
+| Subscribed | No subscriptions yet | Follow channels to see their new videos here. | Find channels |
+| Search start | Search Vela | Try a name, a tag or a topic. | - |
+| Search no results | Nothing for "{query}" | Check the spelling or try a shorter word. | Clear search |
+| Profile posts | No posts yet | Share a photo, a short or a video. | Create |
+| Comments | No comments yet | Be the first to say something. | - (focus composer) |
+| Moods | This mood is quiet | Not enough items for {mood} yet. Try another mood. | For you |
+
+**Error.** Inline, not a full page. A row with an alert icon, one sentence, and a Retry text button. Example: "Could not load more items." Toast for action errors: 3.5s, bottom center above the bar, `--surface-3`, 14/500.
+
+**Offline.** A 32px bar under the top bar: "You are offline. Saved items still open." Offline pages come from the PWA cache. Actions queue in local storage and show a small clock icon until synced (demo mode never needs sync).
+
+**Not found.** One card in the content area: Sail V mark, "This page drifted away", a Secondary "Go home" button.
+
+## 11. Accessibility
+
+- Text contrast: 4.5:1 minimum for body, 3:1 for large text and icons. The Flare button with `--on-accent` text passes on both themes.
+- Focus ring: 2px `--accent` outline with 2px offset. Visible on keyboard only (`:focus-visible`).
+- Every icon button has an `aria-label`. Sheets and modals have a label and trap focus.
+- Video controls are real buttons with labels. Captions toggle is always in the player. Muted autoplay by default.
+- Keyboard: all controls reachable by Tab. Shorts and video shortcuts do not fire while typing in an input.
+- Motion: respect `prefers-reduced-motion`. No flashing above 3 times per second.
+- Alt text: every image has alt. Decorative images use empty alt.
+- Text zoom: layout holds at 200% browser zoom. Type uses rem.
+
+## 12. Voice and content
+
+- Labels are short and plain: Save, Not interested, Add to playlist, Copy link.
+- Buttons say what they do: "Save to Library", not "Done".
+- Numbers: 1.2K, 34.5K, 1.2M under 10 million, 12M above. Shorts show likes and comments; long videos show views and age.
+- Demo content is real: real free-license photos and clips, real names for fictional creators, real captions. No grey boxes, no lorem ipsum, no "User 1".
+- Tone has no hype. No exclamation marks in system text.
+
+## 13. Do and do not
+
+**Do:**
+
+1. Keep the shell neutral and let media carry color.
+2. Use Flare for one verb per view, with `--on-accent` text on fills.
+3. Use the inverted chip for the active filter.
+4. Show format with card shape and a small label on the media.
+5. Snap only in the Shorts tab. Every other feed scrolls normally.
+6. Use one comment component and one library for all formats.
+
+**Do not:**
+
+1. Do not use purple gradients, glass cards, blur blobs or big empty heroes.
+2. Do not use white text on a Flare fill.
+3. Do not invent a third font or a second icon family.
+4. Do not show both a rail and a bottom bar.
+5. Do not add a gesture without a visible button twin.
+6. Do not fill space with fake data or lorem ipsum.
