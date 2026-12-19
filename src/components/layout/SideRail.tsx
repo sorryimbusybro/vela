@@ -62,7 +62,6 @@ export function SideRail() {
       </Link>
 
       <nav aria-label="Primary" className="flex flex-col gap-1">
-        <GroupLabel>Vela</GroupLabel>
         <RailItem to="/" icon={House} label="Home" active={pathname === '/'} />
         <RailItem to="/shorts" icon={Clapperboard} label="Shorts" active={pathname.startsWith('/shorts')} />
         <RailItem

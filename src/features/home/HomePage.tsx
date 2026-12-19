@@ -48,7 +48,7 @@ export function HomePage() {
           <TabNav items={tabs} label="Home feeds" />
         </div>
         {tab === 'mix' ? (
-          <div className="flex items-center gap-2 overflow-x-auto px-4 pb-3 md:px-0">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto px-4 pb-3 md:px-0">
             <Link to="/" aria-current={mood === null ? 'page' : undefined} className={chipClass(mood === null)}>
               For you
             </Link>

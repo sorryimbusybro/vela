@@ -9,7 +9,7 @@ export interface TabItem {
 
 export function TabNav({ items, label, className }: { items: TabItem[]; label: string; className?: string }) {
   return (
-    <nav aria-label={label} className={cn('flex items-center gap-2 overflow-x-auto', className)}>
+    <nav aria-label={label} className={cn('no-scrollbar flex items-center gap-2 overflow-x-auto', className)}>
       {items.map((item) => (
         <Link
           key={item.label}
