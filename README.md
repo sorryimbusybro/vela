@@ -23,9 +23,9 @@ Piece 5 is in place for posts: the Home feed shows post cards with real photos, 
 
 ## Screenshots
 
-![Vela home on a phone in dark theme](docs/screenshots/shell-phone-dark.png)
+![Vela home feed on a phone in dark theme](docs/screenshots/shell-phone-dark.png)
 
-![Vela home on a desktop in dark theme](docs/screenshots/shell-desktop-dark.png)
+![Vela home feed on a desktop in dark theme](docs/screenshots/shell-desktop-dark.png)
 
 ## Live app
 
