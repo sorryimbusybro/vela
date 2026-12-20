@@ -29,14 +29,18 @@ jobs:
           tar tzf /tmp/vela.tgz | head -5
       - name: Extract over the worktree
         run: tar xzf /tmp/vela.tgz -C .
-      - name: Commit
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare commit
         run: |
           git config user.name "Manish"
           git config user.email "itsentertainingbro@gmail.com"
           rm -f .github/workflows/import-payload.yml
           git add -A
           git commit -m "Finish piece 3 and rebuild the app shell"
+          git log --oneline -1
+          git show --stat --oneline HEAD | tail -3
+      - name: Push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
           git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push origin HEAD:main
