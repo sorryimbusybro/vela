@@ -17,7 +17,14 @@ jobs:
         with:
           ref: main
       - name: Download payload
-        run: curl -fsSL -o /tmp/vela.tgz "https://tmpfiles.org/dl/wlA1sRP69eKC/vela-payload.tgz"
+        run: |
+          PAGE="https://tmpfiles.org/wlA1sRP69eKC/vela-payload.tgz"
+          LINK=$(curl -fsSL "$PAGE" | grep -oE 'https://tmpfiles\.org/dl/[^"]+vela-payload\.tgz' | head -1)
+          echo "link: $LINK"
+          test -n "$LINK"
+          curl -fsSL -o /tmp/vela.tgz "$LINK"
+          file /tmp/vela.tgz
+          tar tzf /tmp/vela.tgz | head -5
       - name: Extract over the worktree
         run: tar xzf /tmp/vela.tgz -C .
       - name: Commit
