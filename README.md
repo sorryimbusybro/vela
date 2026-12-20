@@ -10,7 +10,9 @@ Vela is a demo first. The data is bundled and your actions are saved on your dev
 
 The app shell is rebuilt with the burgundy palette: 56px top bar, 48px tabs with a short pill indicator, one chip style, a 56px bottom bar, a tinted active side rail, compact empty states and an inline install bar.
 
-Piece 3 is in place: all data types, a versioned localStorage store, the UI kit, seed data for posts, shorts, videos, stories, comments, notifications, playlists and users, and a dev-only kit page at `/dev/kit`. The encoded demo media lives in `public/media` (see `public/media/CREDITS.md` for sources and licenses). Feeds and stories come next.
+Piece 3 is in place: all data types, a versioned localStorage store, the UI kit, seed data for posts, shorts, videos, stories, comments, notifications, playlists and users, and a dev-only kit page at `/dev/kit`. The encoded demo media lives in `public/media` (see `public/media/CREDITS.md` for sources and licenses).
+
+Piece 5 is in place for posts: the Home feed shows post cards with real photos, a story tray with a story viewer, mood chips that filter the feed, loading skeletons and pull to refresh on touch. Likes, saves and comments are saved on your device. The Shorts player and the long video pages come next.
 
 ## Docs
 
