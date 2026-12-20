@@ -21,8 +21,8 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Download payload
         run: |
-          PAGE="https://tmpfiles.org/wlA1sRP69eKC/vela-payload.tgz"
-          LINK=$(curl -fsSL "$PAGE" | grep -oE 'https://tmpfiles\.org/dl/[^"]+vela-payload\.tgz' | head -1)
+          PAGE="https://tmpfiles.org/wRAws8q98KFm/vela-text.tgz"
+          LINK=$(curl -fsSL "$PAGE" | grep -oE 'https://tmpfiles\.org/dl/[^"]+vela-text\.tgz' | head -1)
           echo "link: $LINK"
           test -n "$LINK"
           curl -fsSL -o /tmp/vela.tgz "$LINK"
@@ -37,7 +37,6 @@ jobs:
           git add -A
           git commit -m "Finish piece 3 and rebuild the app shell"
           git log --oneline -1
-          git show --stat --oneline HEAD | tail -3
       - name: Push
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
