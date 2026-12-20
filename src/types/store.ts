@@ -1,0 +1,41 @@
+import type {
+  Collection,
+  Comment,
+  ContentItem,
+  Follow,
+  Like,
+  Playlist,
+  RecentSearch,
+  Save,
+  Settings,
+  TimeBudget,
+  WatchProgress,
+  WatchSession,
+} from './models'
+
+/** Shape of vela:v2.state. Versioned so old shapes can be dropped safely. */
+export interface AppState {
+  sessionUserId: string
+  settings: Settings
+  follows: Follow[]
+  likes: Like[]
+  saves: Save[]
+  comments: Comment[]
+  commentLikes: string[]
+  uploads: ContentItem[]
+  watchProgress: WatchProgress[]
+  watchSessions: WatchSession[]
+  notificationsRead: string[]
+  recentSearches: RecentSearch[]
+  timeBudget: TimeBudget
+  seen: string[]
+  playlists: Playlist[]
+  collections: Collection[]
+  notInterested: string[]
+  catchUpAt: string | null
+}
+
+export interface StoredEnvelope {
+  version: number
+  state: AppState
+}

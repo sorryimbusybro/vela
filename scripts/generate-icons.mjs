@@ -5,14 +5,14 @@ import sharp from 'sharp'
 const publicDir = fileURLToPath(new URL('../public', import.meta.url))
 const iconsDir = `${publicDir}/icons`
 
-const INK = '#0B0E14'
+const INK = '#0B0B0C'
 const TEXT = '#F3F5F8'
 
 function mark() {
   return [
-    '<path d="M150 128 L256 400 C190 370 120 300 150 128 Z" fill="#FF5A1F"/>',
+    '<path d="M150 128 L256 400 C190 370 120 300 150 128 Z" fill="#B84A5E"/>',
     `<path d="M256 400 L368 140" stroke="${TEXT}" stroke-width="18" stroke-linecap="round" fill="none"/>`,
-    '<circle cx="392" cy="122" r="22" fill="#FFB020"/>',
+    '<circle cx="392" cy="122" r="22" fill="#D9A441"/>',
   ].join('')
 }
 

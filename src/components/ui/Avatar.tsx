@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn'
 const SIZES = {
   24: 'size-6 text-[10px]',
   32: 'size-8 text-micro',
+  36: 'size-9 text-meta',
   40: 'size-10 text-meta',
   48: 'size-12 text-body-sm',
   64: 'size-16 text-title-3',
@@ -17,17 +18,28 @@ function initialsOf(name: string): string {
   return letters || '?'
 }
 
-export function Avatar({ name, size = 32, className }: { name: string; size?: AvatarSize; className?: string }) {
+export interface AvatarProps {
+  name: string
+  src?: string
+  size?: AvatarSize
+  alt?: string
+  className?: string
+}
+
+export function Avatar({ name, src, size = 32, alt = '', className }: AvatarProps) {
   return (
     <span
-      aria-hidden="true"
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center rounded-full bg-surface-2 font-semibold text-text-2',
+        'inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full bg-surface-2 font-semibold text-text-2',
         SIZES[size],
         className,
       )}
     >
-      {initialsOf(name)}
+      {src ? (
+        <img src={src} alt={alt} loading="lazy" decoding="async" className="size-full object-cover" />
+      ) : (
+        <span aria-hidden="true">{initialsOf(name)}</span>
+      )}
     </span>
   )
 }

@@ -27,6 +27,9 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-press: var(--accent-press);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-fill-hover: var(--accent-fill-hover);
+  --color-accent-fill-press: var(--accent-fill-press);
   --color-on-accent: var(--on-accent);
   --color-sea: var(--sea);
   --color-sea-soft: var(--sea-soft);
@@ -35,6 +38,7 @@
   --color-danger: var(--danger);
   --color-info: var(--info);
   --color-overlay: var(--overlay);
+  --color-scrim-strong: var(--scrim-strong);
 
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -84,8 +88,8 @@
 
   --text-nav: 0.6875rem;
   --text-nav--line-height: 0.875rem;
-  --text-nav--letter-spacing: 0.02em;
-  --text-nav--font-weight: 600;
+  --text-nav--letter-spacing: 0.01em;
+  --text-nav--font-weight: 500;
 
   --text-overlay-user: 1rem;
   --text-overlay-user--line-height: 1.25rem;
@@ -99,7 +103,8 @@
   --text-overlay-meta--line-height: 1rem;
   --text-overlay-meta--font-weight: 600;
 
-  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.28);
+  --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.24);
 
   --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -121,8 +126,16 @@
   }
 
   ::selection {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
   }
 }
 
@@ -131,5 +144,108 @@
 
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Horizontal chip rows: snap, no scrollbar, soft fade on the trailing edge. */
+@utility chip-row {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-inline: 1rem;
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    mask-image: none;
+  }
+}
+
+@utility snap-chip {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+@keyframes vela-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes vela-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vela-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vela-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vela-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-skeleton {
+  animation: vela-pulse 1.4s ease-in-out infinite;
+}
+
+.animate-toast-in {
+  animation: vela-toast-in 180ms ease-out;
+}
+
+.animate-sheet-in {
+  animation: vela-sheet-in 260ms var(--ease-sheet);
+}
+
+.animate-fade-in {
+  animation: vela-fade-in 180ms ease-out;
+}
+
+.animate-spin-slow {
+  animation: vela-spin 900ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
   }
 }

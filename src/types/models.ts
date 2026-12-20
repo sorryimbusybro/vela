@@ -1,0 +1,185 @@
+export type Mood = 'chill' | 'hype' | 'learn' | 'funny' | 'latenight'
+
+export type ContentKind = 'short' | 'video' | 'post' | 'story'
+
+export type Aspect = '9:16' | '16:9' | '4:5' | '1:1' | '3:4'
+
+export type Visibility = 'public' | 'followers' | 'private'
+
+export type ContentStatus = 'ready' | 'processing' | 'failed'
+
+export type Topic = 'News' | 'Music' | 'Gaming' | 'Tech' | 'Food' | 'Travel' | 'Film' | 'Sport' | 'Study' | 'Comedy'
+
+export type NotificationType = 'like' | 'comment' | 'reply' | 'follow' | 'mention' | 'upload'
+
+/** A person or channel. PLAN.md calls this entity User. */
+export interface User {
+  id: string
+  handle: string
+  name: string
+  avatarUrl: string
+  bio: string
+  link: string | null
+  verified: boolean
+  isChannel: boolean
+  followerCount: number
+  followingCount: number
+  createdAt: string
+}
+
+/** Alias used by profile screens. Same shape as User. */
+export type Profile = User
+
+/** Local override on the seed follow graph. Subscriptions and following are the same relation. */
+export interface Follow {
+  userId: string
+  targetId: string
+  notify: boolean
+  createdAt: string
+}
+
+export interface Media {
+  id: string
+  type: 'video' | 'image'
+  url: string
+  posterUrl?: string
+  width: number
+  height: number
+  alt: string
+  credit?: string
+}
+
+/** One content table holds shorts, videos, posts and stories. */
+export interface ContentItem {
+  id: string
+  kind: ContentKind
+  authorId: string
+  media: Media[]
+  title: string | null
+  caption: string
+  hashtags: string[]
+  mood: Mood[]
+  durationSec: number | null
+  aspect: Aspect
+  topic: string | null
+  soundId: string | null
+  threadId: string
+  groupId: string | null
+  sourceItemId: string | null
+  visibility: Visibility
+  createdAt: string
+  status: ContentStatus
+  /** Story only. Seed stories stay active in demo mode. */
+  expiresAt?: string | null
+}
+
+export type Post = ContentItem & { kind: 'post' }
+export type Short = ContentItem & { kind: 'short' }
+export type Video = ContentItem & { kind: 'video' }
+export type Story = ContentItem & { kind: 'story'; expiresAt: string }
+
+export interface Comment {
+  id: string
+  threadId: string
+  contentId: string
+  authorId: string
+  parentId: string | null
+  text: string
+  createdAt: string
+  likeCount: number
+  likedByMe: boolean
+}
+
+/** Local engagement for the demo user. */
+export interface Like {
+  contentId: string
+  createdAt: string
+}
+
+export interface Save {
+  contentId: string
+  createdAt: string
+  collectionId: string | null
+}
+
+export interface WatchProgress {
+  contentId: string
+  positionSec: number
+  durationSec: number
+  updatedAt: string
+  completed: boolean
+}
+
+export interface WatchSession {
+  day: string
+  seconds: number
+  contentId: string
+}
+
+/** A shelf in One Shelf: Watch later, Liked, Saved or a user collection. */
+export interface Collection {
+  id: string
+  name: string
+  createdAt: string
+  isSystem: boolean
+}
+
+export interface Playlist {
+  id: string
+  ownerId: string
+  title: string
+  description: string
+  visibility: Visibility
+  itemIds: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+/** Joined view of a playlist entry. Order lives in Playlist.itemIds. */
+export interface PlaylistItem {
+  id: string
+  playlistId: string
+  contentId: string
+  position: number
+}
+
+export interface Notification {
+  id: string
+  type: NotificationType
+  actorId: string
+  contentId?: string
+  commentId?: string
+  read: boolean
+  createdAt: string
+}
+
+/** Local daily watch limit. bonusDay is the day the bonus was granted. */
+export interface TimeBudget {
+  dailyMinutes: number | null
+  bonusMinutes: number
+  bonusDay: string
+}
+
+export interface Settings {
+  theme: 'dark' | 'light' | 'system'
+  autoplay: boolean
+  mutedByDefault: boolean
+  dataSaver: boolean
+  defaultFeedTab: string
+  timeBudgetMin: number | null
+  textScale: 'normal' | 'large'
+  reducedMotion: boolean
+}
+
+export interface RecentSearch {
+  query: string
+  createdAt: string
+}
+
+export interface Sound {
+  id: string
+  title: string
+  artist: string
+  durationSec: number
+  usageCount: number
+}

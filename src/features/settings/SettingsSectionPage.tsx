@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useParams } from 'react-router'
+import { buttonClass } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Logo } from '../../components/ui/Logo'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -114,12 +115,7 @@ function AboutSection() {
           <p className="mt-1 text-body-sm text-text-2">
             Version {APP_VERSION}. Demo build. Your data stays on this device.
           </p>
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-5 inline-flex h-11 items-center justify-center rounded-md bg-surface-2 px-5 text-body-strong text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:scale-[0.97] md:h-10"
-          >
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'md', 'mt-5')}>
             Open the project on GitHub
           </a>
         </div>

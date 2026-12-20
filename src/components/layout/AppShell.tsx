@@ -1,6 +1,6 @@
 import { Outlet, useMatches } from 'react-router'
 import { readRouteHandle, type RouteHandle } from '../../types/chrome'
-import { InstallPrompt } from '../ui/InstallPrompt'
+import { InstallBar } from '../ui/InstallPrompt'
 import { PwaNotice } from '../ui/PwaNotice'
 import { BottomBar } from './BottomBar'
 import { OfflineBar } from './OfflineBar'
@@ -33,7 +33,7 @@ export function AppShell() {
     <div className="min-h-dvh bg-bg text-text">
       <a
         href="#main"
-        className="sr-only z-50 rounded-md bg-accent px-4 py-2 text-body-strong text-on-accent focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        className="sr-only z-50 rounded-md bg-accent-fill px-4 py-2 text-body-strong text-on-accent focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
       >
         Skip to content
       </a>
@@ -41,6 +41,7 @@ export function AppShell() {
       <div className="flex min-h-dvh flex-col md:pl-[76px] xl:pl-[232px]">
         <TopBar />
         <OfflineBar />
+        <InstallBar aboveBottomBar={!hideBottomBar} />
         <main
           id="main"
           className={hideBottomBar ? 'flex-1' : 'flex-1 pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0'}
@@ -50,7 +51,6 @@ export function AppShell() {
       </div>
       {hideBottomBar ? null : <BottomBar />}
       <PwaNotice />
-      <InstallPrompt />
     </div>
   )
 }

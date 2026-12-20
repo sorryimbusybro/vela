@@ -4,108 +4,116 @@ This is the spec for how Vela looks, moves and feels. Every screen follows it. I
 
 ## 1. The idea
 
-Vela is named after the sails of a ship. The name means "sails" in Latin. The look is a calm harbor at dusk: deep ink surfaces, warm white text, and one hot flare of orange like a lighthouse lamp.
+Vela is named after the sails of a ship. The name means "sails" in Latin. The look is a calm harbor at dusk: near-black neutrals, white text, and one deep burgundy accent like a lighthouse lamp.
 
 Three rules keep Vela from looking like a template:
 
 1. **No purple gradients.** No glass cards. No floating blur blobs. No big empty hero space.
-2. **One action color.** Flare orange marks the verb: Like, Follow, Subscribe, Post. Nothing else uses it as a fill.
-3. **The content is the color.** Chrome is neutral. Photos and video bring the life. The one place chrome gets loud is the create button and the logo.
+2. **One action color.** Burgundy marks the verb: Like, Follow, Subscribe, Post. The dark theme uses a lighter burgundy for text and icons and a solid fill for buttons, so white text always passes contrast.
+3. **The content is the color.** Chrome is neutral. Photos and video bring the life. The one place chrome gets loud is the Create button and the logo.
 
-Vela borrows from the three apps like this:
+Vela borrows from the four apps like this:
 
 - From TikTok: the full-screen swipe feed, the right action rail, the disciplined single accent, the overlay text recipe.
-- From Instagram: the calm neutral feed, the story ring, the post card order, double tap to like.
-- From YouTube: the thumbnail card, the inverted active chip, the mini player, real playlists, the comment thread with replies, the desktop top bar with search.
+- From Instagram: the calm neutral feed, the story ring, the post card order, double tap to like, the short pill indicator under tabs.
+- From YouTube: the thumbnail card, the active chip as a solid color flip, the mini player, real playlists, the comment thread with replies, the desktop top bar with a search field in the middle.
+- From X: the 48px tab row, the quiet hairline dividers, and a left rail that keeps the active item on a tinted pill.
 
 ## 2. Logo and name
 
-**Mark: the Sail V.** Two strokes make a V and a sail at once. The left stroke is a full coral sail (a triangle with a curved outer edge). The right stroke is a thin off-white mast line. A small sun dot in `#FFB020` sits near the top right of the mast.
+**Mark: the Sail V.** Two strokes make a V and a sail at once. The left stroke is a full sail in burgundy (`#B84A5E` on the dark icon tile, `#7E1F31` on light). The right stroke is a thin off-white mast line. A small non-orange gold dot in `#D9A441` sits near the top right of the mast.
 
-- **App icon:** 512 by 512, Ink `#0B0E14` background, the Sail V centered at 62% of the tile, rounded corners added by the platform mask. It must still read at 48px.
-- **Wordmark:** `vela` in lowercase, Instrument Serif, weight 400, tracking -1%. No gradient, no outline, no glitch effect.
-- **Lockup:** mark at 28px plus wordmark at 24px, 8px gap. Use it on the desktop rail and the phone top bar on back-level pages.
-- **Favicon:** the Sail V on Ink, no wordmark.
+- **App icon:** 512 by 512, `#0B0B0C` background, the Sail V centered at 62% of the tile, rounded corners added by the platform mask. It must still read at 48px.
+- **Wordmark:** `vela` in lowercase, Instrument Sans, 20px, weight 600, tracking -2%. No gradient, no outline, no glitch effect.
+- **Lockup:** mark at 24px on phone and 28px on desktop, 8px gap. Used in the phone top bar on Home and at the top of the side rail.
+- **Favicon:** the Sail V on `#0B0B0C`, no wordmark.
 
 ## 3. Color
 
-Vela has two themes: **Harbor** (dark, the default) and **Daylight** (light). Dark is not pure black. It is a deep blue-gray ink that lets photos pop and keeps orange from burning. Light is clean white with cool gray surfaces.
+Vela has two themes: **Harbor** (dark) and **Daylight** (light). Dark is near-black, not blue. Light is a soft off-white with white surfaces. Burgundy replaces the old orange accent everywhere: chips, tabs, buttons, badges, rings, focus outlines and Create.
 
 ### 3.1 Dark theme (Harbor)
 
 | Token | Hex | Use |
 |---|---|---|
-| `--bg` | `#0B0E14` | App canvas, page background |
-| `--surface` | `#131821` | Sheets, menus, cards on desktop |
-| `--surface-2` | `#1B2230` | Inputs, chips, secondary buttons, skeleton base |
-| `--surface-3` | `#252E3E` | Pressed rows, hover on surface-2, tooltips |
-| `--line` | `#283243` | 1px dividers and card outlines |
-| `--line-strong` | `#3A4659` | Focus rings on neutral controls, seen story ring |
-| `--text` | `#F3F5F8` | Titles, body, active icons |
-| `--text-2` | `#A3AEBD` | Meta, inactive icons, placeholders |
-| `--text-3` | `#6E7A8B` | Disabled, timestamps, tertiary labels |
-| `--accent` | `#FF5A1F` | Flare. Main verb fill, active underline, like, progress |
-| `--accent-hover` | `#FF6E3B` | Hover on Flare in dark |
-| `--accent-press` | `#E84A12` | Pressed Flare |
-| `--accent-soft` | `#321A10` | Tinted background for selected mood chip, mention badges |
-| `--on-accent` | `#0B0E14` | Text and icons on a Flare fill |
-| `--sea` | `#19B8A6` | Save, added to library, "new" tags |
-| `--sea-soft` | `#0F2B29` | Tinted save state |
-| `--sun` | `#FFB020` | Streak, time budget warning, logo dot |
+| `--bg` | `#0B0B0C` | App canvas, page background |
+| `--surface` | `#161618` | Sheets, menus, cards on desktop |
+| `--surface-2` | `#232326` | Inputs, chips, secondary buttons, skeleton base |
+| `--surface-3` | `#2C2C31` | Pressed rows, hover on surface-2, tooltips |
+| `--line` | `#2E2E33` | 1px dividers and card outlines |
+| `--line-strong` | `#46464F` | Seen story ring, stronger borders |
+| `--text` | `#F4F4F5` | Titles, body, active icons |
+| `--text-2` | `#A1A1AB` | Meta, inactive icons, placeholders |
+| `--text-3` | `#75757F` | Disabled, timestamps, tertiary labels |
+| `--accent` | `#B84A5E` | Burgundy for text, icons, indicators, focus |
+| `--accent-hover` | `#C75B6F` | Hover on accent text and icons |
+| `--accent-press` | `#A33E52` | Pressed accent text and icons |
+| `--accent-soft` | `#2A1418` | Tinted pill for the active rail item, chips, icon circles |
+| `--accent-fill` | `#8A2436` | Solid button, selected chip, Create button |
+| `--accent-fill-hover` | `#7B1F30` | Hover on solid fill |
+| `--accent-fill-press` | `#6C1B2A` | Pressed solid fill |
+| `--on-accent` | `#FFFFFF` | Text and icons on a burgundy fill |
+| `--sea` | `#2BB3A0` | Save, added to library, "new" tags |
+| `--sea-soft` | `#102A28` | Tinted save state |
+| `--sun` | `#D9A441` | Streak, time budget warning, logo dot (never orange) |
 | `--success` | `#2EB67D` | Confirmations |
 | `--danger` | `#F05252` | Delete, errors, live badge |
-| `--info` | `#4C9AFF` | Links, verified badge |
-| `--overlay` | `#000000` at 60% | Scrim behind sheets and modals |
+| `--info` | `#6AA5FF` | Links, verified badge |
+| `--overlay` | `#000000` at 62% | Scrim behind sheets and modals |
 | `--video-scrim` | transparent to `#000000` at 72% | Bottom text protection over video |
 
 ### 3.2 Light theme (Daylight)
 
 | Token | Hex | Use |
 |---|---|---|
-| `--bg` | `#FFFFFF` | App canvas |
-| `--surface` | `#F5F6F8` | Sheets, menus, cards |
-| `--surface-2` | `#ECEEF2` | Inputs, chips, secondary buttons, skeleton base |
-| `--surface-3` | `#E2E5EA` | Pressed rows, hover on surface-2 |
-| `--line` | `#E3E6EB` | 1px dividers and card outlines |
-| `--line-strong` | `#C5CCD6` | Seen story ring, input border on focus base |
-| `--text` | `#10141A` | Titles, body, active icons |
-| `--text-2` | `#5A6575` | Meta, inactive icons, placeholders |
-| `--text-3` | `#8A94A3` | Disabled, timestamps |
-| `--accent` | `#FF5A1F` | Same Flare in both themes |
-| `--accent-hover` | `#E84A12` | Hover on Flare in light |
-| `--accent-press` | `#CC3F0C` | Pressed Flare |
-| `--accent-soft` | `#FFF1EA` | Tinted selected mood chip, mention badges |
-| `--on-accent` | `#0E1116` | Text on Flare |
-| `--sea` | `#0E9E8E` | Save state (slightly darker for contrast on white) |
-| `--sea-soft` | `#E4F6F4` | Tinted save state |
-| `--sun` | `#D98A00` | Time budget warning (darker for contrast) |
-| `--success` | `#1E9E68` | Confirmations |
-| `--danger` | `#D93A3A` | Delete, errors, live badge |
-| `--info` | `#1F6FEB` | Links, verified badge |
-| `--overlay` | `#0B0E14` at 50% | Scrim |
+| `--bg` | `#FAFAFA` | App canvas |
+| `--surface` | `#FFFFFF` | Sheets, menus, cards |
+| `--surface-2` | `#F1F1F2` | Inputs, chips, secondary buttons, skeleton base |
+| `--surface-3` | `#E8E8EA` | Pressed rows, hover on surface-2 |
+| `--line` | `#E4E4E7` | 1px dividers and card outlines |
+| `--line-strong` | `#C9C9CF` | Seen story ring, stronger borders |
+| `--text` | `#0F0F11` | Titles, body, active icons |
+| `--text-2` | `#61616B` | Meta, inactive icons, placeholders |
+| `--text-3` | `#8E8E96` | Disabled, timestamps |
+| `--accent` | `#7E1F31` | Burgundy for text, icons, indicators, focus |
+| `--accent-hover` | `#6B1A29` | Hover |
+| `--accent-press` | `#5C1622` | Pressed |
+| `--accent-soft` | `#F6ECEE` | Tinted pill for the active rail item, icon circles |
+| `--accent-fill` | `#7E1F31` | Solid button, selected chip, Create button |
+| `--accent-fill-hover` | `#6B1A29` | Hover on solid fill |
+| `--accent-fill-press` | `#5C1622` | Pressed solid fill |
+| `--on-accent` | `#FFFFFF` | Text and icons on a burgundy fill |
+| `--sea` | `#0E7C6B` | Save state |
+| `--sea-soft` | `#E3F4F1` | Tinted save state |
+| `--sun` | `#B8862B` | Time budget warning, logo dot (never orange) |
+| `--success` | `#1E8E5A` | Confirmations |
+| `--danger` | `#C93636` | Delete, errors, live badge |
+| `--info` | `#1F5FBF` | Links, verified badge |
+| `--overlay` | `#0B0B0C` at 45% | Scrim |
 | `--video-scrim` | transparent to `#000000` at 72% | Same in both themes |
 
 ### 3.3 Fixed colors (both themes)
 
-- **Story ring (unseen):** linear gradient at 45deg: `#FF5A1F` 0%, `#FFB020` 45%, `#19B8A6` 100%. Three stops, like a sunset over water. Ring stroke is 3px with a 2px `--bg` gap around the avatar.
+- **Story ring (unseen):** linear gradient at 45deg: `#7E1F31` 0%, `#B84A5E` 50%, `#D9A441` 100%. Ring stroke is 3px with a 2px `--bg` gap around the avatar.
 - **Story ring (seen):** `--line-strong`.
-- **Like heart burst:** Flare `#FF5A1F`.
-- **Dark text on orange:** always `--on-accent`. White text on Flare fails contrast (about 2.8:1). Ink on Flare passes (about 6.5:1). This is a hard rule.
+- **Like heart burst:** `--accent`.
+- **White on burgundy:** always use `--accent-fill` as the fill behind white text. `--accent` is for text and icons only, never a fill under white text.
 - **Disabled:** 38% opacity on the whole control, never a separate gray that fails contrast.
 
 ### 3.4 How color is used
 
-- A screen has one Flare fill at most: the main button, the active like, or the active tab underline. Not all three at once in the same view unless they are the same action.
+- A screen has one burgundy fill at most: the main button, the selected chip, or the Create button.
 - Save is the only Sea fill. It turns Sea when saved, neutral otherwise.
 - Red (`--danger`) is for errors, delete and the LIVE badge only. Vela does not use red for brand or likes.
 - Links and mentions use `--info` in text only. Never as a button fill.
-- Selected chips flip to full inversion: `--text` background with `--bg` text. This is from YouTube and it reads on both themes.
+- Selected chips are a solid burgundy pill with white text. Unselected chips are a raised surface with a 1px border and muted text. There is one chip style only.
+- Components use tokens only. Raw hex values live in `src/styles/tokens.css` and nowhere else.
 
 ## 4. Typography
 
 **UI font:** Instrument Sans, variable. It is a tight, warm grotesque with real character. Load weights 400, 500, 600 and 700. Fallback: `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`.
 
-**Brand font:** Instrument Serif, 400 and 400 italic. Used only for the wordmark and the login screen title.
+**Brand font:** Instrument Serif, 400 and 400 italic. Kept for editorial pull quotes on the Watch page only. The wordmark is Instrument Sans 600, as in section 2.
 
 **Numbers:** all counts, durations and times use `font-variant-numeric: tabular-nums`.
 

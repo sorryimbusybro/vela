@@ -6,17 +6,22 @@ interface EmptyStateProps {
   title: string
   help: string
   action?: ReactNode
+  className?: string
 }
 
-export function EmptyState({ icon: Icon, title, help, action }: EmptyStateProps) {
+/**
+ * Compact empty state: 64px tinted circle with a 28px burgundy icon, 16px semibold title,
+ * 14px muted body capped at 280px. No giant grey icon.
+ */
+export function EmptyState({ icon: Icon, title, help, action, className }: EmptyStateProps) {
   return (
-    <div className="mx-auto flex max-w-[320px] flex-col items-center px-4 py-16 text-center">
-      <span aria-hidden="true" className="grid size-[72px] place-items-center rounded-full bg-surface-2 text-text-3">
-        <Icon size={48} strokeWidth={1.75} />
+    <div className={className ? `mx-auto flex w-full max-w-[320px] flex-col items-center px-4 py-10 text-center ${className}` : 'mx-auto flex w-full max-w-[320px] flex-col items-center px-4 py-10 text-center'}>
+      <span aria-hidden="true" className="grid size-16 place-items-center rounded-full bg-accent-soft text-accent">
+        <Icon size={28} strokeWidth={1.75} />
       </span>
-      <h2 className="mt-4 text-title-3 text-text">{title}</h2>
-      <p className="mt-1 text-body-sm text-text-2">{help}</p>
-      {action ? <div className="mt-5 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
+      <h2 className="mt-3 text-[16px] font-semibold leading-6 text-text">{title}</h2>
+      <p className="mt-1 max-w-[280px] text-body-sm text-text-2">{help}</p>
+      {action ? <div className="mt-4 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
     </div>
   )
 }

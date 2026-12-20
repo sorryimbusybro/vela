@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router'
 import { ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { IconLink } from '../../components/ui/IconButton'
-import { TabNav } from '../../components/ui/TabNav'
+import { Tabs } from '../../components/ui/Tabs'
 import { SHORTS_TABS, type ShortsTab } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
@@ -18,6 +18,7 @@ export function ShortsPage() {
   const tabParam = params.get('tab')
   const tab: ShortsTab = isShortsTab(tabParam) ? tabParam : 'foryou'
   const tabs = SHORTS_TABS.map((item) => ({
+    id: item.id,
     label: item.label,
     active: item.id === tab,
     to: item.id === 'foryou' ? '/shorts' : `/shorts?tab=${item.id}`,
@@ -29,14 +30,14 @@ export function ShortsPage() {
         <IconLink to="/" label="Back to Home">
           <ArrowLeft size={24} aria-hidden="true" />
         </IconLink>
-        <TabNav items={tabs} label="Shorts feeds" className="justify-center" />
+        <Tabs items={tabs} label="Shorts feeds" variant="inline" equal={false} className="justify-center border-b-0" />
         <IconLink to="/search" label="Search">
           <Search size={24} aria-hidden="true" />
         </IconLink>
       </div>
 
       <div className="hidden justify-center border-b border-line px-4 py-1 md:flex">
-        <TabNav items={tabs} label="Shorts feeds" />
+        <Tabs items={tabs} label="Shorts feeds" variant="inline" equal={false} className="justify-center border-b-0" />
       </div>
 
       <div className="flex flex-1 items-center justify-center">

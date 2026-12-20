@@ -21,6 +21,7 @@ import { UploadPage } from './features/upload/UploadPage'
 import { WatchPage } from './features/watch/WatchPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import type { RouteHandle } from './types/chrome'
+import { lazy, Suspense } from 'react'
 
 function moodTitle(params: Record<string, string | undefined>): string {
   return MOODS.find((mood) => mood.id === params.mood)?.label ?? 'Mood'
@@ -34,6 +35,10 @@ const SHORTS_HANDLE: RouteHandle = {
   topBar: { mode: 'title', title: 'Shorts', phoneOverlay: true },
   hideBottomBarOnPhone: true,
 }
+
+const DevKitPage = import.meta.env.DEV
+  ? lazy(() => import('./pages/DevKitPage').then((module) => ({ default: module.DevKitPage })))
+  : null
 
 const routes: RouteObject[] = [
   {
@@ -98,6 +103,18 @@ const routes: RouteObject[] = [
       { path: '*', element: <NotFoundPage />, handle: { topBar: { mode: 'back', title: 'Page not found' } } satisfies RouteHandle },
     ],
   },
+  ...(DevKitPage
+    ? [
+        {
+          path: 'dev/kit',
+          element: (
+            <Suspense fallback={null}>
+              <DevKitPage />
+            </Suspense>
+          ),
+        } satisfies RouteObject,
+      ]
+    : []),
 ]
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'

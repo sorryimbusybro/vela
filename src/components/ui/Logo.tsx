@@ -15,11 +15,13 @@ export function SailMark({ size = 28, className }: SailMarkProps) {
   )
 }
 
-export function Logo({ className }: { className?: string }) {
+/** Sail V mark plus wordmark. Wordmark is 20px semibold, lowercase. */
+export function Logo({ className, size = 'md' }: { className?: string; size?: 'sm' | 'md' }) {
+  const mark = size === 'sm' ? 24 : 28
   return (
     <span className={cn('inline-flex items-center gap-2', className)}>
-      <SailMark size={28} />
-      <span className="font-serif text-[24px] leading-none tracking-[-0.01em] text-text">vela</span>
+      <SailMark size={mark} />
+      <span className="text-[20px] font-semibold leading-none tracking-[-0.02em] text-text">vela</span>
     </span>
   )
 }

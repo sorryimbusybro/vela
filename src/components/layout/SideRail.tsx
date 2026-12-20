@@ -14,6 +14,9 @@ import { Link, useLocation } from 'react-router'
 import { MOODS, MY_HANDLE } from '../../config'
 import { cn } from '../../lib/cn'
 import { MOOD_ICONS } from '../../lib/moodIcons'
+import { useAppState } from '../../store/appStore'
+import { getSessionUser, unreadNotifications } from '../../store/selectors'
+import { Badge } from '../ui/Badge'
 import { Logo, SailMark } from '../ui/Logo'
 
 interface RailItemProps {
@@ -21,39 +24,46 @@ interface RailItemProps {
   icon: LucideIcon
   label: string
   active: boolean
+  badge?: number
 }
 
-function RailItem({ to, icon: Icon, label, active }: RailItemProps) {
+function RailItem({ to, icon: Icon, label, active, badge = 0 }: RailItemProps) {
   return (
     <Link
       to={to}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex w-full items-center text-text-2 transition-colors duration-[120ms] ease-out hover:bg-bg hover:text-text',
-        'flex-col justify-center gap-1 rounded-md px-1 py-2 text-[10px] font-semibold leading-[14px]',
-        'xl:h-10 xl:flex-row xl:justify-start xl:gap-3 xl:rounded-[10px] xl:px-3 xl:py-0 xl:text-body-sm xl:font-medium',
-        active && 'bg-surface-2 text-text',
+        'flex w-full items-center text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text active:bg-surface-3',
+        'flex-col justify-center gap-1 rounded-[10px] px-1 py-2 text-[10px] font-medium leading-[14px]',
+        'xl:h-10 xl:flex-row xl:justify-start xl:gap-3 xl:rounded-[10px] xl:px-3 xl:py-0 xl:text-body-sm',
+        active && 'bg-accent-soft font-semibold text-accent hover:bg-accent-soft hover:text-accent active:bg-accent-soft xl:font-semibold',
       )}
     >
       <Icon size={20} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" className="size-6 shrink-0 xl:size-5" />
-      <span className="truncate">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-center xl:text-left">{label}</span>
+      {badge > 0 ? (
+        <Badge variant="count" count={badge} label={`${badge} unread`} className="hidden xl:inline-flex" />
+      ) : null}
     </Link>
   )
 }
 
 function GroupLabel({ children }: { children: string }) {
-  return <p className="hidden px-3 pb-1 pt-4 text-meta text-text-3 xl:block">{children}</p>
+  return <p className="hidden px-3 pb-1 pt-2 text-[12px] font-medium leading-4 text-text-3 xl:block">{children}</p>
 }
 
 export function SideRail() {
   const { pathname, search } = useLocation()
+  const state = useAppState()
   const params = new URLSearchParams(search)
   const libraryType = params.get('type')
   const collection = params.get('collection')
+  const me = getSessionUser(state)
+  const unread = unreadNotifications(state, me.id).filter((notification) => !notification.read).length
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[76px] flex-col overflow-y-auto border-r border-line bg-surface px-2 md:flex xl:w-[232px] xl:px-3">
-      <Link to="/" aria-label="Vela home" className="flex h-16 shrink-0 items-center justify-center xl:justify-start xl:px-3">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[76px] flex-col gap-2 overflow-y-auto border-r border-line bg-bg px-2 pb-4 md:flex xl:w-[232px] xl:px-3">
+      <Link to="/" aria-label="Vela home" className="flex h-16 shrink-0 items-center justify-center xl:justify-start xl:px-2">
         <span className="xl:hidden">
           <SailMark size={28} />
         </span>
@@ -62,7 +72,7 @@ export function SideRail() {
         </span>
       </Link>
 
-      <nav aria-label="Primary" className="flex flex-col gap-1">
+      <nav aria-label="Primary" className="flex flex-col gap-2">
         <RailItem to="/" icon={House} label="Home" active={pathname === '/'} />
         <RailItem to="/shorts" icon={Clapperboard} label="Shorts" active={pathname.startsWith('/shorts')} />
         <RailItem
@@ -70,16 +80,12 @@ export function SideRail() {
           icon={Bell}
           label="Inbox"
           active={pathname === '/inbox' || pathname === '/catchup'}
+          badge={unread}
         />
-        <RailItem
-          to={`/u/${MY_HANDLE}`}
-          icon={CircleUserRound}
-          label="You"
-          active={pathname === `/u/${MY_HANDLE}`}
-        />
+        <RailItem to={`/u/${MY_HANDLE}`} icon={CircleUserRound} label="You" active={pathname === `/u/${MY_HANDLE}`} />
       </nav>
 
-      <nav aria-label="Library" className="flex flex-col gap-1">
+      <nav aria-label="Library" className="flex flex-col gap-2">
         <GroupLabel>Library</GroupLabel>
         <RailItem
           to="/library"
@@ -108,7 +114,7 @@ export function SideRail() {
         <RailItem to="/history" icon={History} label="History" active={pathname === '/history'} />
       </nav>
 
-      <nav aria-label="Moods" className="flex flex-col gap-1">
+      <nav aria-label="Moods" className="flex flex-col gap-2">
         <GroupLabel>Moods</GroupLabel>
         {MOODS.map((mood) => (
           <RailItem
@@ -121,8 +127,8 @@ export function SideRail() {
         ))}
       </nav>
 
-      <div className="hidden pt-4 xl:block">
-        <p className="px-3 pb-1 text-meta text-text-3">Following</p>
+      <div className="hidden pt-2 xl:block">
+        <p className="px-3 pb-1 text-[12px] font-medium leading-4 text-text-3">Following</p>
         <p className="px-3 text-meta text-text-3">Channels you follow will appear here.</p>
       </div>
     </aside>

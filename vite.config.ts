@@ -38,8 +38,8 @@ export default defineConfig(({ command }) => {
           start_url: '.',
           scope: '.',
           id: '.',
-          theme_color: '#0B0E14',
-          background_color: '#0B0E14',
+          theme_color: '#0B0B0C',
+          background_color: '#0B0B0C',
           categories: ['social', 'video', 'photo'],
           icons: [
             { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -48,7 +48,7 @@ export default defineConfig(({ command }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,woff2}'],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/\/404\.html$/],
           cleanupOutdatedCaches: true,
