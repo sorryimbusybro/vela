@@ -1,4 +1,35 @@
 import type { Comment } from '../../types/models'
 
-/** No seed comments while seed content is empty. Local comments still live in the store. */
-export const COMMENTS: Comment[] = []
+/** Seed comments. threadId matches the content item, so cross-posts can share one thread later. */
+export const COMMENTS: Comment[] = [
+  { id: 'cm_01', threadId: 'c_p01', contentId: 'c_p01', authorId: 'u_lena', parentId: null, text: 'The bloom photo is the one. What grinder are you using?', createdAt: '2026-12-20T07:40:00.000Z', likeCount: 2, likedByMe: false },
+  { id: 'cm_02', threadId: 'c_p01', contentId: 'c_p01', authorId: 'u_maya', parentId: 'cm_01', text: 'A hand grinder I have had for years. Setting is about 24 clicks.', createdAt: '2026-12-20T07:48:00.000Z', likeCount: 1, likedByMe: false },
+  { id: 'cm_03', threadId: 'c_p01', contentId: 'c_p01', authorId: 'u_wren', parentId: null, text: 'Saving this for Sunday. I always forget to weigh the water.', createdAt: '2026-12-20T08:05:00.000Z', likeCount: 0, likedByMe: false },
+  { id: 'cm_04', threadId: 'c_p07', contentId: 'c_p07', authorId: 'u_devon', parentId: null, text: 'Loaf nine looks better than anything I have baked. Is the starter rye or all-purpose?', createdAt: '2026-12-14T17:02:00.000Z', likeCount: 3, likedByMe: false },
+  { id: 'cm_05', threadId: 'c_p07', contentId: 'c_p07', authorId: 'u_lena', parentId: 'cm_04', text: 'Half rye, half all-purpose. It wakes up faster that way.', createdAt: '2026-12-14T17:20:00.000Z', likeCount: 2, likedByMe: false },
+  { id: 'cm_06', threadId: 'c_v01', contentId: 'c_v01', authorId: 'u_lena', parentId: null, text: 'Three shots for science. I respect it.', createdAt: '2026-12-18T08:05:00.000Z', likeCount: 5, likedByMe: false },
+  { id: 'cm_07', threadId: 'c_v01', contentId: 'c_v01', authorId: 'u_maya', parentId: null, text: 'The third one was the keeper. I would pin the recipe but I do not have pinned comments, so it goes in the next video.', createdAt: '2026-12-18T08:20:00.000Z', likeCount: 4, likedByMe: false },
+  { id: 'cm_08', threadId: 'c_s03', contentId: 'c_s03', authorId: 'u_devon', parentId: null, text: 'I sharpened my knife after this and cut myself immediately. Worth it.', createdAt: '2026-12-19T12:40:00.000Z', likeCount: 8, likedByMe: false },
+  { id: 'cm_09', threadId: 'c_s03', contentId: 'c_s03', authorId: 'u_lena', parentId: 'cm_08', text: 'That is the traditional first step.', createdAt: '2026-12-19T12:44:00.000Z', likeCount: 6, likedByMe: false },
+  { id: 'cm_10', threadId: 'c_s05', contentId: 'c_s05', authorId: 'u_priya', parentId: null, text: 'Mochi is right and should say so.', createdAt: '2026-12-17T15:25:00.000Z', likeCount: 4, likedByMe: false },
+  { id: 'cm_11', threadId: 'c_p14', contentId: 'c_p14', authorId: 'u_diego', parentId: null, text: 'That red pick has seen things.', createdAt: '2026-12-19T20:40:00.000Z', likeCount: 1, likedByMe: false },
+  { id: 'cm_12', threadId: 'c_p15', contentId: 'c_p15', authorId: 'u_ava', parentId: null, text: 'What was on top of the pile?', createdAt: '2026-12-14T12:10:00.000Z', likeCount: 1, likedByMe: false },
+  { id: 'cm_13', threadId: 'c_p15', contentId: 'c_p15', authorId: 'u_kenji', parentId: 'cm_12', text: 'A worn copy of a Stevie Wonder record I borrowed from my dad in 2009 and never gave back.', createdAt: '2026-12-14T12:30:00.000Z', likeCount: 5, likedByMe: false },
+  { id: 'cm_14', threadId: 'c_v06', contentId: 'c_v06', authorId: 'u_ava', parentId: null, text: 'Biscuit has better slow motion than most music videos.', createdAt: '2026-12-12T16:10:00.000Z', likeCount: 3, likedByMe: false },
+  { id: 'cm_15', threadId: 'c_s12', contentId: 'c_s12', authorId: 'u_wren', parentId: null, text: 'The wind ending is the best part, honestly.', createdAt: '2026-12-16T17:00:00.000Z', likeCount: 2, likedByMe: false },
+  { id: 'cm_16', threadId: 'c_s13', contentId: 'c_s13', authorId: 'u_maya', parentId: null, text: 'Cereal bar at the top is real summit food.', createdAt: '2026-12-18T09:45:00.000Z', likeCount: 2, likedByMe: false },
+  { id: 'cm_17', threadId: 'c_v04', contentId: 'c_v04', authorId: 'u_marcus', parentId: null, text: 'Watched this twice with tea. Good morning.', createdAt: '2026-12-16T08:30:00.000Z', likeCount: 4, likedByMe: false },
+  { id: 'cm_18', threadId: 'c_p10', contentId: 'c_p10', authorId: 'u_ava', parentId: null, text: 'That balcony is a whole garden now.', createdAt: '2026-12-13T10:30:00.000Z', likeCount: 1, likedByMe: false },
+  { id: 'cm_19', threadId: 'c_v05', contentId: 'c_v05', authorId: 'u_sam', parentId: null, text: 'Which pier is this? Looks like the one near the ferry.', createdAt: '2026-12-14T18:05:00.000Z', likeCount: 0, likedByMe: false },
+  { id: 'cm_20', threadId: 'c_v05', contentId: 'c_v05', authorId: 'u_priya', parentId: 'cm_19', text: 'The small one behind the fish market. Low tide only.', createdAt: '2026-12-14T18:22:00.000Z', likeCount: 1, likedByMe: false },
+  { id: 'cm_21', threadId: 'c_p21', contentId: 'c_p21', authorId: 'u_diego', parentId: null, text: 'Boats lined up waiting is a good way to put it.', createdAt: '2026-12-19T18:10:00.000Z', likeCount: 1, likedByMe: false },
+  { id: 'cm_22', threadId: 'c_s09', contentId: 'c_s09', authorId: 'u_kenji', parentId: null, text: 'Rain plus neon is a genre at this point.', createdAt: '2026-12-19T23:50:00.000Z', likeCount: 3, likedByMe: false },
+  { id: 'cm_23', threadId: 'c_p24', contentId: 'c_p24', authorId: 'u_lena', parentId: null, text: 'Wind stopping is the best part of camping.', createdAt: '2026-12-19T19:30:00.000Z', likeCount: 1, likedByMe: false },
+  { id: 'cm_24', threadId: 'c_p23', contentId: 'c_p23', authorId: 'u_ava', parentId: null, text: '400s are a personality test.', createdAt: '2026-12-16T18:40:00.000Z', likeCount: 3, likedByMe: false },
+  { id: 'cm_25', threadId: 'c_p19', contentId: 'c_p19', authorId: 'u_wren', parentId: null, text: 'What book?', createdAt: '2026-12-20T15:30:00.000Z', likeCount: 0, likedByMe: false },
+  { id: 'cm_26', threadId: 'c_p19', contentId: 'c_p19', authorId: 'u_marcus', parentId: 'cm_25', text: 'A short one about lighthouses. I picked it because it was thin.', createdAt: '2026-12-20T15:42:00.000Z', likeCount: 1, likedByMe: false },
+  { id: 'cm_27', threadId: 'c_v07', contentId: 'c_v07', authorId: 'u_devon', parentId: null, text: 'No edits is the flex.', createdAt: '2026-12-13T23:15:00.000Z', likeCount: 1, likedByMe: false },
+  { id: 'cm_28', threadId: 'c_p08', contentId: 'c_p08', authorId: 'u_noor', parentId: null, text: 'Found film is the best film.', createdAt: '2026-12-19T14:00:00.000Z', likeCount: 2, likedByMe: false },
+  { id: 'cm_29', threadId: 'c_v08', contentId: 'c_v08', authorId: 'u_marcus', parentId: null, text: 'The bakery at 7 is the correct detail.', createdAt: '2026-12-11T11:20:00.000Z', likeCount: 1, likedByMe: false },
+  { id: 'cm_30', threadId: 'c_s01', contentId: 'c_s01', authorId: 'u_wren', parentId: null, text: '45 seconds feels long until you try it.', createdAt: '2026-12-20T07:50:00.000Z', likeCount: 0, likedByMe: false },
+]

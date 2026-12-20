@@ -1,10 +1,11 @@
+import { avatarUrl } from '../../lib/media'
 import type { User } from '../../types/models'
 
 export const ME_ID = 'u_me'
 export const ME_HANDLE = 'manish'
 
 /**
- * Fictional demo people. No avatar files are on main yet, so avatarUrl stays empty and the UI shows initials.
+ * Fictional demo people. Avatars are free Pexels portraits (see public/media/CREDITS.md).
  * Names, handles and bios are written for this demo; the people in the photos are not these people.
  */
 export const USERS: User[] = [
@@ -12,7 +13,7 @@ export const USERS: User[] = [
     id: 'u_me',
     handle: 'manish',
     name: 'Manish',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-manish'),
     bio: 'Building Vela. Taking photos of boats when the build is green.',
     link: 'https://github.com/sorryimbusybro/vela',
     verified: false,
@@ -25,7 +26,7 @@ export const USERS: User[] = [
     id: 'u_maya',
     handle: 'maya.brews',
     name: 'Maya Chen',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-maya'),
     bio: 'Coffee, mostly. Home barista in a small kitchen. Every recipe gets written down so I can ruin it again tomorrow.',
     link: null,
     verified: true,
@@ -38,7 +39,7 @@ export const USERS: User[] = [
     id: 'u_lena',
     handle: 'lena.eats',
     name: 'Lena Fischer',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-lena'),
     bio: 'Cooking for two and a cat named Mochi. Market hauls on Saturdays, leftovers on Sundays.',
     link: null,
     verified: false,
@@ -51,7 +52,7 @@ export const USERS: User[] = [
     id: 'u_diego',
     handle: 'diego.runs',
     name: 'Diego Alvarez',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-diego'),
     bio: 'Run the city before it wakes up. 5k to marathon. I post the routes, not the medals.',
     link: null,
     verified: false,
@@ -64,7 +65,7 @@ export const USERS: User[] = [
     id: 'u_priya',
     handle: 'priya.kodak',
     name: 'Priya Nair',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-priya'),
     bio: '35mm film and the plants on my balcony. Mostly the plants, lately.',
     link: null,
     verified: false,
@@ -77,7 +78,7 @@ export const USERS: User[] = [
     id: 'u_sam',
     handle: 'sam.on.trail',
     name: 'Sam Whitaker',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-sam'),
     bio: 'Long walks, small tents, one battered stove. Trail notes from the wet side of the mountains.',
     link: null,
     verified: false,
@@ -90,7 +91,7 @@ export const USERS: User[] = [
     id: 'u_noor',
     handle: 'noor.lately',
     name: 'Noor Haddad',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-noor'),
     bio: 'Late-night sketches and studio mess. I paint better after 11pm.',
     link: null,
     verified: false,
@@ -103,7 +104,7 @@ export const USERS: User[] = [
     id: 'u_kenji',
     handle: 'kenji.loops',
     name: 'Kenji Sato',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-kenji'),
     bio: 'Guitar loops, old records, and a pedalboard that keeps growing.',
     link: null,
     verified: false,
@@ -116,7 +117,7 @@ export const USERS: User[] = [
     id: 'u_ava',
     handle: 'ava.moves',
     name: 'Ava Brooks',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-ava'),
     bio: 'Dancer and teacher. Studio mornings, track afternoons, cold baths in between.',
     link: null,
     verified: true,
@@ -129,7 +130,7 @@ export const USERS: User[] = [
     id: 'u_marcus',
     handle: 'marcus.reads',
     name: 'Marcus Bell',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-marcus'),
     bio: 'Slow reader, fast bookmarker. Tea, rain, and a library card I actually use.',
     link: null,
     verified: false,
@@ -142,7 +143,7 @@ export const USERS: User[] = [
     id: 'u_wren',
     handle: 'wren.writes',
     name: 'Wren Sato',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-wren'),
     bio: 'Just here for the comments. Sometimes I write things down.',
     link: null,
     verified: false,
@@ -155,7 +156,7 @@ export const USERS: User[] = [
     id: 'u_devon',
     handle: 'devon.lee',
     name: 'Devon Lee',
-    avatarUrl: '',
+    avatarUrl: avatarUrl('a-devon'),
     bio: 'I make spreadsheets for fun. Trying to cook one proper meal a week.',
     link: null,
     verified: false,

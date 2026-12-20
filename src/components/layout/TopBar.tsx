@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { Link, useMatches, useNavigate, useParams } from 'react-router'
 import { MY_HANDLE, MY_NAME } from '../../config'
 import { cn } from '../../lib/cn'
+import { useAppState } from '../../store/appStore'
+import { getSessionUser } from '../../store/selectors'
 import { readRouteHandle, type TopBarConfig } from '../../types/chrome'
 import { Avatar } from '../ui/Avatar'
 import { ButtonLink } from '../ui/Button'
@@ -34,6 +36,8 @@ export function TopBar() {
   const params = useParams()
   const navigate = useNavigate()
   const scrolled = useScrolled()
+  const state = useAppState()
+  const me = getSessionUser(state)
   const config = findTopBar(matches)
 
   if (!config) return null
@@ -102,7 +106,7 @@ export function TopBar() {
             <Bell size={24} strokeWidth={1.75} aria-hidden="true" />
           </IconLink>
           <Link to={`/u/${MY_HANDLE}`} aria-label="Your profile" className="ml-1 rounded-full">
-            <Avatar name={MY_NAME} size={32} />
+            <Avatar name={MY_NAME} src={me.avatarUrl} size={32} alt={me.name} />
           </Link>
         </div>
 

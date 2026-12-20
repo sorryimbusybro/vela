@@ -87,6 +87,8 @@ export function BottomBar() {
           >
             <Avatar
               name={MY_NAME}
+              src={me.avatarUrl}
+              alt={me.name}
               size={24}
               className={cn(active.you && 'ring-2 ring-accent ring-offset-2 ring-offset-bg')}
             />

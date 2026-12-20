@@ -5,18 +5,21 @@ import { ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { IconLink } from '../../components/ui/IconButton'
 import { MY_HANDLE, MY_NAME } from '../../config'
+import { repository } from '../../data/repository'
 import { usePageTitle } from '../../hooks/usePageTitle'
 
 export function ProfilePage() {
   const { handle = '' } = useParams()
   const isOwn = handle === MY_HANDLE
+  const user = repository.getUserByHandle(handle)
+  const displayName = user?.name ?? (isOwn ? MY_NAME : `@${handle}`)
   usePageTitle(isOwn ? 'You' : `@${handle}`)
 
   return (
     <div className="mx-auto w-full max-w-[680px]">
       <header className="flex items-start justify-between gap-4 px-4 pb-2 pt-5 md:px-6 md:pt-8 xl:px-8">
         <div className="flex min-w-0 items-center gap-4">
-          <Avatar name={isOwn ? MY_NAME : handle} size={96} />
+          <Avatar name={displayName} src={user?.avatarUrl} size={96} alt={user ? user.name : ''} />
           <div className="min-w-0">
             <h1 className="truncate text-title-1 text-text md:text-display">
               {isOwn ? MY_NAME : `@${handle}`}

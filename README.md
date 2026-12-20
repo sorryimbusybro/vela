@@ -10,7 +10,7 @@ Vela is a demo first. The data is bundled and your actions are saved on your dev
 
 The app shell is rebuilt with the burgundy palette: 56px top bar, 48px tabs with a short pill indicator, one chip style, a 56px bottom bar, a tinted active side rail, compact empty states and an inline install bar.
 
-Piece 3 is in place as text: all data types, a versioned localStorage store, the UI kit and a dev-only kit page at `/dev/kit`. The encoded media files are not stored in this repo yet, so the seed content lists are empty on main and avatars show initials. The 16 short clips, 8 long clips, 34 photos, 12 avatars and their credits exist in the local worktree only. Feeds and stories come next.
+Piece 3 is in place: all data types, a versioned localStorage store, the UI kit, seed data for posts, shorts, videos, stories, comments, notifications, playlists and users, and a dev-only kit page at `/dev/kit`. The encoded demo media lives in `public/media` (see `public/media/CREDITS.md` for sources and licenses). Feeds and stories come next.
 
 ## Docs
 
