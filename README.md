@@ -28,3 +28,5 @@ Piece 3 is in place: all data types, a versioned localStorage store, the UI kit,
 ## Live app
 
 https://sorryimbusybro.github.io/vela/
+
+The site is built and deployed from `main` by GitHub Pages.
