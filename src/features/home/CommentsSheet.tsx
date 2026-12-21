@@ -5,11 +5,10 @@ import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
-import { repository } from '../../data/repository'
 import { cn } from '../../lib/cn'
 import { formatCount, relativeTime } from '../../lib/format'
 import { actions, useAppState } from '../../store/appStore'
-import { getCommentsFor } from '../../store/selectors'
+import { getCommentsFor, getUser } from '../../store/selectors'
 import type { Comment, ContentItem } from '../../types/models'
 
 function CommentRow({
@@ -22,7 +21,7 @@ function CommentRow({
   onReply: (comment: Comment, handle: string) => void
 }) {
   const state = useAppState()
-  const author = repository.getUser(comment.authorId)
+  const author = getUser(state, comment.authorId)
   const liked = state.commentLikes.includes(comment.id)
   if (!author) return null
   const likeCount = comment.likeCount + (liked ? 1 : 0)

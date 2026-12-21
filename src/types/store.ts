@@ -5,6 +5,7 @@ import type {
   Follow,
   Like,
   Playlist,
+  ProfileEdit,
   RecentSearch,
   Save,
   Settings,
@@ -27,6 +28,9 @@ export interface AppState {
   watchSessions: WatchSession[]
   notificationsRead: string[]
   recentSearches: RecentSearch[]
+  followedTags: string[]
+  savedProfiles: string[]
+  profileEdits: ProfileEdit | null
   timeBudget: TimeBudget
   seen: string[]
   playlists: Playlist[]

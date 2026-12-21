@@ -1,15 +1,16 @@
-import { ArrowLeft, Bell, Search, Upload } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link, useMatches, useNavigate, useParams } from 'react-router'
-import { MY_HANDLE, MY_NAME } from '../../config'
+import { ArrowLeft, Bell, Link2, MoreHorizontal, Pencil, Search, Settings, Share2, Upload } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useLocation, useMatches, useNavigate, useParams } from 'react-router'
 import { cn } from '../../lib/cn'
 import { useAppState } from '../../store/appStore'
-import { getSessionUser } from '../../store/selectors'
+import { getSessionUser, resolveUser } from '../../store/selectors'
 import { readRouteHandle, type TopBarConfig } from '../../types/chrome'
 import { Avatar } from '../ui/Avatar'
 import { ButtonLink } from '../ui/Button'
 import { IconButton, IconLink } from '../ui/IconButton'
 import { Logo } from '../ui/Logo'
+import { Sheet } from '../ui/Sheet'
+import { useToast } from '../ui/Toast'
 
 function findTopBar(matches: ReturnType<typeof useMatches>): TopBarConfig | undefined {
   for (let i = matches.length - 1; i >= 0; i--) {
@@ -31,10 +32,114 @@ function useScrolled(threshold = 4): boolean {
   return scrolled
 }
 
+/** App back when there is in-app history, home when the page was opened by a deep link. */
+function useGoBack() {
+  const navigate = useNavigate()
+  return () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (idx > 0) navigate(-1)
+    else navigate('/')
+  }
+}
+
+const MENU_ROW =
+  'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
+
+/** Profile top bar: back arrow, centred @handle, share and more. Always has a hairline under it. */
+function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
+  const goBack = useGoBack()
+  const toast = useToast()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const url = `${window.location.origin}${import.meta.env.BASE_URL}@${handle}`
+
+  const share = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `@${handle} on Vela`, url })
+        return
+      }
+      await navigator.clipboard.writeText(url)
+      toast.show('Profile link copied', { tone: 'success' })
+    } catch {
+      // The share sheet was dismissed. Nothing to do.
+    }
+  }
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      toast.show('Profile link copied', { tone: 'success' })
+    } catch {
+      toast.show('Could not copy the link')
+    }
+  }
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
+      <div className="relative mx-auto flex h-14 w-full max-w-[720px] items-center justify-between px-2 md:h-14 xl:h-16">
+        <IconButton label="Go back" onClick={goBack} className="text-text">
+          <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
+        </IconButton>
+        <h1 className="pointer-events-none absolute left-1/2 max-w-[55%] -translate-x-1/2 truncate text-[16px] font-semibold leading-6 text-text">
+          @{handle}
+        </h1>
+        <div className="flex items-center gap-0.5">
+          <IconButton label="Share profile" onClick={share} className="text-text">
+            <Share2 size={22} strokeWidth={1.75} aria-hidden="true" />
+          </IconButton>
+          <IconButton label="More options" onClick={() => setMenuOpen(true)} className="-mr-1.5 text-text">
+            <MoreHorizontal size={24} strokeWidth={1.75} aria-hidden="true" />
+          </IconButton>
+        </div>
+      </div>
+      <Sheet open={menuOpen} onClose={closeMenu} title={`@${handle}`}>
+        <div className="flex flex-col pb-1">
+          {isOwn ? (
+            <>
+              <Link to={`/@${handle}?edit=1`} onClick={closeMenu} className={MENU_ROW}>
+                <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
+                Edit profile
+              </Link>
+              <Link to="/settings" onClick={closeMenu} className={MENU_ROW}>
+                <Settings size={18} strokeWidth={1.75} aria-hidden="true" />
+                Settings
+              </Link>
+            </>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              closeMenu()
+              void share()
+            }}
+            className={MENU_ROW}
+          >
+            <Share2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            Share profile
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              closeMenu()
+              void copyLink()
+            }}
+            className={MENU_ROW}
+          >
+            <Link2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            Copy link
+          </button>
+        </div>
+      </Sheet>
+    </header>
+  )
+}
+
 export function TopBar() {
   const matches = useMatches()
   const params = useParams()
-  const navigate = useNavigate()
+  const location = useLocation()
+  const goBack = useGoBack()
   const scrolled = useScrolled()
   const state = useAppState()
   const me = getSessionUser(state)
@@ -42,16 +147,22 @@ export function TopBar() {
 
   if (!config) return null
 
-  const resolvedTitle = typeof config.title === 'function' ? config.title(params) : config.title
-  const isOwnProfile = config.mode === 'profile' && params.handle === MY_HANDLE
-  const title = config.mode === 'profile' ? (isOwnProfile ? 'You' : `@${params.handle ?? ''}`) : (resolvedTitle ?? '')
-  const showBack = config.mode === 'back' || (config.mode === 'profile' && !isOwnProfile)
-  const showLockup = config.mode === 'lockup'
-
-  const goBack = () => {
-    if (window.history.length > 1) navigate(-1)
-    else navigate('/')
+  if (config.mode === 'profile') {
+    const raw = params.handle ?? params.id ?? ''
+    // A plain single-segment path that is not /@handle falls through to the not-found page.
+    if (raw && !raw.startsWith('@') && !params.id) return null
+    const user = raw ? resolveUser(state, raw) : me
+    return <ProfileTopBar key={user?.handle ?? me.handle} handle={user?.handle ?? me.handle} isOwn={!user || user.id === me.id} />
   }
+
+  let resolvedTitle = typeof config.title === 'function' ? config.title(params) : config.title
+  if (!resolvedTitle && params.id && location.pathname.endsWith('/followers')) {
+    const user = resolveUser(state, params.id)
+    resolvedTitle = user ? `@${user.handle}` : `@${params.id}`
+  }
+  const title = resolvedTitle ?? ''
+  const showBack = config.mode === 'back'
+  const showLockup = config.mode === 'lockup'
 
   return (
     <header
@@ -105,8 +216,8 @@ export function TopBar() {
           <IconLink to="/inbox" label="Inbox" className="text-text">
             <Bell size={24} strokeWidth={1.75} aria-hidden="true" />
           </IconLink>
-          <Link to={`/u/${MY_HANDLE}`} aria-label="Your profile" className="ml-1 rounded-full">
-            <Avatar name={MY_NAME} src={me.avatarUrl} size={32} alt={me.name} />
+          <Link to="/profile" aria-label="Your profile" className="ml-1 rounded-full">
+            <Avatar name={me.name} src={me.avatarUrl} size={32} alt={me.name} />
           </Link>
         </div>
 

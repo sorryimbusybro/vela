@@ -1,6 +1,6 @@
 import { Bell, Clapperboard, House, Plus } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
-import { MY_HANDLE, MY_NAME } from '../../config'
+import { MY_HANDLE } from '../../config'
 import { cn } from '../../lib/cn'
 import { Avatar } from '../ui/Avatar'
 import { useAppState } from '../../store/appStore'
@@ -18,11 +18,12 @@ export function BottomBar() {
   const state = useAppState()
   const me = getSessionUser(state)
   const unread = unreadNotifications(state, me.id).filter((notification) => !notification.read).length
+  const youPaths = ['/profile', `/u/${MY_HANDLE}`, '/u/u_me', `/@${MY_HANDLE}`, '/@u_me']
   const active = {
     home: pathname === '/',
     shorts: pathname.startsWith('/shorts'),
     inbox: pathname === '/inbox' || pathname === '/catchup',
-    you: pathname === `/u/${MY_HANDLE}` || pathname === '/settings' || pathname.startsWith('/settings/'),
+    you: youPaths.includes(pathname) || pathname === '/settings' || pathname.startsWith('/settings/'),
   }
 
   return (
@@ -81,12 +82,12 @@ export function BottomBar() {
         </li>
         <li>
           <Link
-            to={`/u/${MY_HANDLE}`}
+            to="/profile"
             aria-current={active.you ? 'page' : undefined}
             className={cn(SLOT, active.you ? 'text-accent' : 'text-text-2 hover:text-text')}
           >
             <Avatar
-              name={MY_NAME}
+              name={me.name}
               src={me.avatarUrl}
               alt={me.name}
               size={24}

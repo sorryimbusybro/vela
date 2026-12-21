@@ -3,7 +3,7 @@ import { repository } from '../data/repository'
 import { ME_ID } from '../data/seed'
 import { writeStoredState, readStoredState, clearStoredState } from '../lib/storage'
 import { dayKey } from '../lib/time'
-import type { ContentItem, Playlist, Settings, TimeBudget } from '../types/models'
+import type { ContentItem, Playlist, ProfileEdit, Settings, TimeBudget } from '../types/models'
 import type { AppState } from '../types/store'
 
 const DEFAULT_SETTINGS: Settings = {
@@ -41,6 +41,9 @@ export function createDefaultState(): AppState {
     watchSessions: [],
     notificationsRead: [],
     recentSearches: [],
+    followedTags: [],
+    savedProfiles: [],
+    profileEdits: null,
     timeBudget: defaultTimeBudget(),
     seen: [],
     playlists: [],
@@ -48,6 +51,12 @@ export function createDefaultState(): AppState {
     notInterested: [],
     catchUpAt: null,
   }
+}
+
+function isProfileEdit(value: unknown): value is ProfileEdit {
+  if (!value || typeof value !== 'object') return false
+  const record = value as Record<string, unknown>
+  return typeof record.name === 'string' && typeof record.bio === 'string' && (record.link === null || typeof record.link === 'string')
 }
 
 function uniqueById<T extends { id: string }>(items: T[]): T[] {
@@ -87,6 +96,9 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
     watchSessions: Array.isArray(stored.watchSessions) ? stored.watchSessions : base.watchSessions,
     notificationsRead: Array.isArray(stored.notificationsRead) ? stored.notificationsRead : base.notificationsRead,
     recentSearches: Array.isArray(stored.recentSearches) ? stored.recentSearches : base.recentSearches,
+    followedTags: Array.isArray(stored.followedTags) ? stored.followedTags : base.followedTags,
+    savedProfiles: Array.isArray(stored.savedProfiles) ? stored.savedProfiles : base.savedProfiles,
+    profileEdits: isProfileEdit(stored.profileEdits) ? stored.profileEdits : base.profileEdits,
     seen: Array.isArray(stored.seen) ? stored.seen : base.seen,
     playlists: Array.isArray(stored.playlists) ? stored.playlists : base.playlists,
     collections: Array.isArray(stored.collections) && stored.collections.length > 0 ? stored.collections : base.collections,
@@ -300,6 +312,48 @@ export const actions = {
 
   clearRecentSearches(): void {
     setState((current) => ({ ...current, recentSearches: [] }))
+  },
+
+  toggleTagFollow(tag: string): boolean {
+    const clean = tag.trim().replace(/^#/, '').toLowerCase()
+    if (!clean) return false
+    let following = false
+    setState((current) => {
+      const exists = current.followedTags.includes(clean)
+      following = !exists
+      return {
+        ...current,
+        followedTags: exists ? current.followedTags.filter((entry) => entry !== clean) : [...current.followedTags, clean],
+      }
+    })
+    return following
+  },
+
+  toggleSavedProfile(userId: string): boolean {
+    if (!userId) return false
+    let saved = false
+    setState((current) => {
+      const exists = current.savedProfiles.includes(userId)
+      saved = !exists
+      return {
+        ...current,
+        savedProfiles: exists ? current.savedProfiles.filter((entry) => entry !== userId) : [...current.savedProfiles, userId],
+      }
+    })
+    return saved
+  },
+
+  updateProfile(patch: { name?: string; bio?: string; link?: string | null }): void {
+    setState((current) => {
+      const base = repository.getUser(current.sessionUserId)
+      if (!base) return current
+      const previous: ProfileEdit = current.profileEdits ?? { name: base.name, bio: base.bio, link: base.link }
+      const name = (patch.name ?? previous.name).trim().slice(0, 40) || base.name
+      const bio = (patch.bio ?? previous.bio).trim().slice(0, 150)
+      const rawLink = patch.link === undefined ? previous.link : patch.link
+      const link = rawLink && rawLink.trim() ? rawLink.trim().slice(0, 200) : null
+      return { ...current, profileEdits: { name, bio, link } }
+    })
   },
 
   setTimeBudget(dailyMinutes: number | null): void {

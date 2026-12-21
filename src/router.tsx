@@ -10,7 +10,7 @@ import { MoodPage } from './features/moods/MoodPage'
 import { PlaylistEditorPage } from './features/playlists/PlaylistEditorPage'
 import { PlaylistPage } from './features/playlists/PlaylistPage'
 import { FollowListPage } from './features/profiles/FollowListPage'
-import { ProfilePage } from './features/profiles/ProfilePage'
+import { AtProfilePage, ProfilePage, ProfileRedirect } from './features/profiles/ProfilePage'
 import { SearchPage } from './features/search/SearchPage'
 import { TagPage } from './features/search/TagPage'
 import { SettingsPage } from './features/settings/SettingsPage'
@@ -36,6 +36,10 @@ const SHORTS_HANDLE: RouteHandle = {
   hideBottomBarOnPhone: true,
 }
 
+const PROFILE_HANDLE: RouteHandle = {
+  topBar: { mode: 'profile' },
+}
+
 const DevKitPage = import.meta.env.DEV
   ? lazy(() => import('./pages/DevKitPage').then((module) => ({ default: module.DevKitPage })))
   : null
@@ -52,22 +56,12 @@ const routes: RouteObject[] = [
         element: <WatchPage />,
         handle: { topBar: { mode: 'back', title: 'Watch' }, hideBottomBarOnPhone: true } satisfies RouteHandle,
       },
-      { path: 'search', element: <SearchPage />, handle: { topBar: { mode: 'back', title: 'Search' } } satisfies RouteHandle },
-      {
-        path: 'tag/:tag',
-        element: <TagPage />,
-        handle: { topBar: { mode: 'back', title: (params) => `#${params.tag ?? ''}` } } satisfies RouteHandle,
-      },
-      {
-        path: 'u/:handle',
-        element: <ProfilePage />,
-        handle: { topBar: { mode: 'profile', search: true } } satisfies RouteHandle,
-      },
-      {
-        path: 'u/:handle/followers',
-        element: <FollowListPage />,
-        handle: { topBar: { mode: 'back', title: (params) => `@${params.handle ?? ''}` } } satisfies RouteHandle,
-      },
+      { path: 'search', element: <SearchPage /> },
+      { path: 'tag/:tag', element: <TagPage />, handle: { topBar: { mode: 'back', title: (params) => `#${params.tag ?? ''}` } } satisfies RouteHandle },
+      { path: 'profile', element: <ProfileRedirect />, handle: PROFILE_HANDLE },
+      { path: ':handle', element: <AtProfilePage />, handle: PROFILE_HANDLE },
+      { path: 'u/:id', element: <ProfilePage />, handle: PROFILE_HANDLE },
+      { path: 'u/:id/followers', element: <FollowListPage />, handle: { topBar: { mode: 'back' } } satisfies RouteHandle },
       { path: 'stories/:handle', element: <StoryPage />, handle: { fullscreen: true } satisfies RouteHandle },
       {
         path: 'upload',

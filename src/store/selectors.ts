@@ -1,15 +1,39 @@
 import { repository } from '../data/repository'
+import { hashString, seedLikeCount } from '../lib/rank'
 import type { Comment, ContentItem, User } from '../types/models'
 import type { AppState } from '../types/store'
 
 /** Pure read helpers over seed data + local state. Safe to call in render. */
-
 export function getSessionUser(state: AppState): User {
-  return repository.getUser(state.sessionUserId) ?? repository.getUsers()[0]
+  return getUser(state, state.sessionUserId) ?? repository.getUsers()[0]
 }
 
-export function getUser(_state: AppState, userId: string): User | undefined {
-  return repository.getUser(userId)
+/** Seed user with the local profile edit applied for the signed-in user. */
+export function withProfileEdit(state: AppState, user: User | undefined): User | undefined {
+  if (!user) return undefined
+  if (user.id === state.sessionUserId && state.profileEdits) {
+    return {
+      ...user,
+      name: state.profileEdits.name,
+      bio: state.profileEdits.bio,
+      link: state.profileEdits.link,
+    }
+  }
+  return user
+}
+
+export function getUser(state: AppState, userId: string): User | undefined {
+  return withProfileEdit(state, repository.getUser(userId))
+}
+
+/** Profile lookup that accepts a user id (u_...) or a handle (with or without @). */
+export function resolveUser(state: AppState, idOrHandle: string): User | undefined {
+  const raw = decodeURIComponent(idOrHandle).trim().replace(/^@/, '')
+  if (!raw) return undefined
+  const byId = repository.getUser(raw)
+  if (byId) return withProfileEdit(state, byId)
+  const byHandle = repository.getUserByHandle(raw)
+  return withProfileEdit(state, byHandle)
 }
 
 export function getAllContent(state: AppState): ContentItem[] {
@@ -86,6 +110,54 @@ export function getContentByAuthor(state: AppState, userId: string, kind?: Conte
   return getAllContent(state)
     .filter((item) => item.authorId === userId && (kind ? item.kind === kind : item.kind !== 'story'))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+/** Total likes on a user's content: seed like counts plus local likes. */
+export function likesCountFor(state: AppState, userId: string): number {
+  return getContentByAuthor(state, userId).reduce(
+    (sum, item) => sum + seedLikeCount(item.id) + (isLiked(state, item.id) ? 1 : 0),
+    0,
+  )
+}
+
+/** Posts, shorts and videos that carry this hashtag, newest first. */
+export function getContentByTag(state: AppState, tag: string): ContentItem[] {
+  const clean = tag.trim().replace(/^#/, '').toLowerCase()
+  if (!clean) return []
+  return getAllContent(state)
+    .filter((item) => item.kind !== 'story' && item.hashtags.some((entry) => entry.toLowerCase() === clean))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+export function isTagFollowed(state: AppState, tag: string): boolean {
+  return state.followedTags.includes(tag.trim().replace(/^#/, '').toLowerCase())
+}
+
+function followUsers(state: AppState, userId: string, view: 'followers' | 'following'): User[] {
+  const all = repository.getUsers()
+  const edgeIds = new Set(
+    state.follows
+      .filter((follow) => (view === 'followers' ? follow.targetId === userId : follow.userId === userId))
+      .map((follow) => (view === 'followers' ? follow.userId : follow.targetId)),
+  )
+  const edges = all
+    .filter((user) => edgeIds.has(user.id) && user.id !== userId)
+    .map((user) => withProfileEdit(state, user) ?? user)
+  const padded = all
+    .filter((user) => user.id !== userId && !edgeIds.has(user.id))
+    .sort((a, b) => hashString(`${view}:${userId}:${a.id}`) - hashString(`${view}:${userId}:${b.id}`))
+  const need = Math.max(0, 6 - edges.length)
+  return [...edges, ...padded.slice(0, need).map((user) => withProfileEdit(state, user) ?? user)]
+}
+
+/** People who follow this user. Local follows plus a stable demo sample of seed people. */
+export function getFollowerUsers(state: AppState, userId: string): User[] {
+  return followUsers(state, userId, 'followers')
+}
+
+/** People this user follows. Local follows plus a stable demo sample of seed people. */
+export function getFollowingUsers(state: AppState, userId: string): User[] {
+  return followUsers(state, userId, 'following')
 }
 
 export function unreadNotifications(state: AppState, userId: string) {

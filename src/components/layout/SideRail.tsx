@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
-import { MOODS, MY_HANDLE } from '../../config'
+import { MOODS } from '../../config'
 import { cn } from '../../lib/cn'
 import { MOOD_ICONS } from '../../lib/moodIcons'
 import { useAppState } from '../../store/appStore'
@@ -60,6 +60,7 @@ export function SideRail() {
   const collection = params.get('collection')
   const me = getSessionUser(state)
   const unread = unreadNotifications(state, me.id).filter((notification) => !notification.read).length
+  const youActive = ['/profile', `/u/${me.handle}`, `/u/${me.id}`, `/@${me.handle}`, `/@${me.id}`].includes(pathname)
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[76px] flex-col gap-2 overflow-y-auto border-r border-line bg-bg px-2 pb-4 md:flex xl:w-[232px] xl:px-3">
@@ -82,7 +83,7 @@ export function SideRail() {
           active={pathname === '/inbox' || pathname === '/catchup'}
           badge={unread}
         />
-        <RailItem to={`/u/${MY_HANDLE}`} icon={CircleUserRound} label="You" active={pathname === `/u/${MY_HANDLE}`} />
+        <RailItem to="/profile" icon={CircleUserRound} label="You" active={youActive} />
       </nav>
 
       <nav aria-label="Library" className="flex flex-col gap-2">

@@ -176,6 +176,13 @@ export interface RecentSearch {
   createdAt: string
 }
 
+/** Local edit of the demo user's own profile. Overrides the seed user on read. */
+export interface ProfileEdit {
+  name: string
+  bio: string
+  link: string | null
+}
+
 export interface Sound {
   id: string
   title: string

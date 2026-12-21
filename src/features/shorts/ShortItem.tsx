@@ -4,13 +4,12 @@ import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { HashtagText } from '../../components/ui/HashtagText'
 import { useToast } from '../../components/ui/Toast'
-import { repository } from '../../data/repository'
 import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { cn } from '../../lib/cn'
 import { formatCount, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
-import { getCommentsFor, isLiked, isSaved } from '../../store/selectors'
+import { getCommentsFor, getUser, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem, WatchProgress } from '../../types/models'
 import { CommentsSheet } from '../home/CommentsSheet'
 
@@ -26,7 +25,7 @@ interface ShortItemProps {
 function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortItemProps) {
   const state = useAppState()
   const toast = useToast()
-  const author = repository.getUser(short.authorId)
+  const author = getUser(state, short.authorId)
   const media = short.media[0]
   const videoRef = useRef<HTMLVideoElement>(null)
   const completedRef = useRef(false)

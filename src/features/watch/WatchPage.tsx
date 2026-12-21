@@ -12,7 +12,7 @@ import { cn } from '../../lib/cn'
 import { formatCount, formatDate, formatDuration } from '../../lib/format'
 import { rankVideos, seedLikeCount, seedViewCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
-import { isFollowing, isLiked, isSaved } from '../../store/selectors'
+import { getUser, isFollowing, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { VideoPlayer } from './VideoPlayer'
 
@@ -76,7 +76,7 @@ export function WatchPage() {
     )
   }
 
-  const author = repository.getUser(video.authorId)
+  const author = getUser(state, video.authorId)
   if (!author) return null
   const liked = isLiked(state, video.id)
   const saved = isSaved(state, video.id)

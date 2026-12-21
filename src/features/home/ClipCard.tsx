@@ -2,13 +2,15 @@ import { BadgeCheck, Play } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Badge } from '../../components/ui/Badge'
-import { repository } from '../../data/repository'
 import { formatDuration, relativeTime } from '../../lib/format'
+import { useAppState } from '../../store/appStore'
+import { getUser } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 
 /** Compact card for shorts and long videos inside the Mix, Videos and Subscribed feeds. */
 export function ClipCard({ item }: { item: ContentItem }) {
-  const author = repository.getUser(item.authorId)
+  const state = useAppState()
+  const author = getUser(state, item.authorId)
   const media = item.media[0]
   if (!author || !media) return null
   const isShort = item.kind === 'short'

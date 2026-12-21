@@ -63,10 +63,12 @@ All routes use React Router 7 with `BrowserRouter`. On GitHub Pages, a `404.html
 | `/shorts` | Shorts feed | Immersive on phone | `?tab=foryou` or `following`. `?start=<itemId>` opens at a short. |
 | `/shorts/:id` | Single short permalink | Immersive | Opens the feed at this item. |
 | `/watch/:id` | Watch page | Full | Long video. `?t=<sec>` start time. `?list=<playlistId>` in a playlist. |
-| `/search` | Search | Full | `?q=&type=all|shorts|videos|posts|people|playlists`. |
-| `/tag/:tag` | Tag results | Full | Mix of all formats with that tag. |
-| `/u/:handle` | Profile | Full | `?tab=posts|shorts|videos|playlists`. Own handle shows Edit profile. |
-| `/u/:handle/followers` | Followers or following list | Full | `?view=following`. |
+| `/search` | Search | Full | `?q=&group=top|videos|shorts|people|tags`. Recent searches and trending terms on an empty query. |
+| `/tag/:tag` | Tag results | Full | Posts, shorts and videos with that tag. Follow button and the profile tab bar. `?tab=`. |
+| `/@handle` | Profile | Full | `?tab=posts|shorts|videos|liked`. Own handle shows Edit profile. |
+| `/u/:id` | Profile | Full | Same profile page, by user id (`u_maya`) or handle. |
+| `/profile` | Own profile | Full | Redirects to `/@<signed-in handle>`. |
+| `/u/:id/followers` | Followers or following list | Full | `?view=following`. |
 | `/stories/:handle` | Story viewer | Immersive | Full screen. Deep link opens the first unseen story. |
 | `/upload` | Upload and cross-post | Immersive sheet | Steps handled inside the page. |
 | `/inbox` | Activity | Full | `?tab=activity` (default) or `catchup`. |
@@ -352,12 +354,13 @@ Docs, README and the public repo.
 - Playlist create, add, remove and reorder.
 - **Done when:** a long video plays from start to finish, progress resumes after reload, the mini player keeps playing across routes, and a playlist plays in order.
 
-### Piece 7: Search, profiles and discovery
+### Piece 7: Search, profiles and discovery (done)
 
 - Search start, typing results, tabs, recent searches, top result.
 - Tag pages.
 - Own and other profiles, follow, followers list, edit profile, tabs with grids.
 - **Done when:** search finds people, videos, shorts, posts, playlists and tags, and profile tabs show the right items for each format.
+- **Shipped:** TikTok-style profile at `/@handle`, `/u/:id` and `/profile` (centred top bar, 96px avatar, verified badge, stats, Follow / Following with unfollow sheet, friends or message button, Edit profile, tab bar, square grid, likes tab, empty states). People rows in search and follower lists with Follow buttons. Search at `/search` with live debounce, Enter, flat group chips, recent searches and trending terms. Tag pages at `/tag/:name` with count, Follow button and the same tab bar. Follows, tag follows and recent searches persist in the store. Flat burgundy app icon with the white flame, V and play triangle, regenerated for PWA, maskable, Apple touch and favicon.
 
 ### Piece 8: Upload, One Shelf and the new features
 

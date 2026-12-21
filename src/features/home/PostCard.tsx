@@ -2,12 +2,11 @@ import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle }
 import { useRef, useState, type TouchEvent } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
-import { repository } from '../../data/repository'
 import { cn } from '../../lib/cn'
 import { formatCount, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
-import { getCommentsFor, isLiked, isSaved } from '../../store/selectors'
+import { getCommentsFor, getUser, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { CommentsSheet } from './CommentsSheet'
 
@@ -159,7 +158,7 @@ function PostMedia({ item, authorName, eager }: { item: ContentItem; authorName:
 
 export function PostCard({ item, eager = false }: { item: ContentItem; eager?: boolean }) {
   const state = useAppState()
-  const author = repository.getUser(item.authorId)
+  const author = getUser(state, item.authorId)
   const liked = isLiked(state, item.id)
   const saved = isSaved(state, item.id)
   const comments = getCommentsFor(state, item.threadId)
