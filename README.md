@@ -43,4 +43,4 @@ Piece 4 is in place for video:
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Pages.
+The site is built and deployed from `main` by GitHub Pages. Shorts and Watch run on the bundled demo media.
