@@ -12,18 +12,13 @@ interface StoryRingProps {
 }
 
 /**
- * Story ring: 3px gradient stroke with a 2px background gap around the avatar.
- * Total ring adds 10px to the avatar size. Seen rings swap to the neutral line color.
+ * Story ring: 3px solid stroke with a 2px background gap around the avatar.
+ * Unseen uses the burgundy accent; seen swaps to the neutral line color. No gradient.
  */
 export function StoryRing({ name, src, size = 64, seen = false, own = false, className }: StoryRingProps) {
   return (
     <span className={cn('relative inline-flex shrink-0', className)}>
-      <span
-        className={cn(
-          'inline-flex rounded-full p-[3px]',
-          seen ? 'bg-line-strong' : 'bg-[image:var(--ring-gradient)]',
-        )}
-      >
+      <span className={cn('inline-flex rounded-full p-[3px]', seen ? 'bg-line-strong' : 'bg-accent')}>
         <span className="inline-flex rounded-full bg-bg p-[2px]">
           <Avatar name={name} src={src} size={size} />
         </span>

@@ -56,7 +56,7 @@ export function TopBar() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 border-b bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur-md transition-[border-color] duration-150',
+        'sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)] transition-[border-color] duration-150',
         scrolled ? 'border-line' : 'border-transparent',
         config.phoneOverlay && 'hidden md:block',
       )}

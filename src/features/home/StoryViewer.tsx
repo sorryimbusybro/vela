@@ -97,7 +97,7 @@ export function StoryViewer({
       aria-label={`Story from ${author?.name ?? 'someone'}`}
       className="fixed inset-0 z-[70] flex items-center justify-center bg-scrim-strong md:p-6"
     >
-      <div className="relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-bg md:h-[92dvh] md:rounded-xl md:border md:border-line">
+      <div className="relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-bg md:h-[92dvh] md:rounded-md md:border md:border-line">
         {media ? (
           <img src={media.url} alt={media.alt} className="absolute inset-0 size-full bg-bg object-contain" draggable={false} />
         ) : null}

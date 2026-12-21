@@ -154,7 +154,7 @@ export function HomePage() {
   return (
     <section className="mx-auto w-full max-w-[600px]" {...pull.handlers}>
       <h1 className="sr-only">Home</h1>
-      <header className="sticky top-[calc(56px+env(safe-area-inset-top))] z-20 border-b border-line bg-bg/95 backdrop-blur-md md:top-14 xl:top-16">
+      <header className="sticky top-[calc(56px+env(safe-area-inset-top))] z-20 border-b border-line bg-bg md:top-14 xl:top-16">
         <div className="px-2 md:px-0">
           <Tabs items={tabs} label="Home feeds" />
         </div>

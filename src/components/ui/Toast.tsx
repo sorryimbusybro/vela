@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={toast.id}
               role="status"
               className={cn(
-                'animate-toast-in pointer-events-auto flex max-w-[min(100%,380px)] items-center gap-2.5 rounded-md border border-line px-4 py-2.5 text-body-sm font-medium shadow-float',
+                'animate-toast-in pointer-events-auto flex max-w-[min(100%,380px)] items-center gap-2.5 rounded-md border border-line px-4 py-2.5 text-body-sm font-medium',
                 TONE_CLASS[toast.tone],
               )}
             >

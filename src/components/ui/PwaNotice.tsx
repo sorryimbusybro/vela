@@ -19,7 +19,7 @@ export function PwaNotice() {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-[420px] items-center gap-3 rounded-md border border-line bg-surface-3 px-4 py-3 shadow-float md:bottom-6"
+      className="fixed inset-x-4 bottom-[calc(76px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-[420px] items-center gap-3 rounded-md border border-line bg-surface-3 px-4 py-3 md:bottom-6"
     >
       <p className="min-w-0 flex-1 text-body-sm font-medium text-text">
         {needRefresh ? 'A new version of Vela is ready.' : 'Vela is ready to work offline.'}

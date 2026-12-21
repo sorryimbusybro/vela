@@ -51,6 +51,30 @@ export function seedLikeCount(id: string): number {
   return 18 + (hash % 860)
 }
 
+/** Demo view count for long videos. Stable per item id. */
+export function seedViewCount(id: string): number {
+  const hash = hashString(`view:${id}`)
+  return 900 + (hash % 240000)
+}
+
+/** Shorts feed order: seeded shuffle per session, so a refresh keeps the same order. */
+export function rankShorts(
+  items: ContentItem[],
+  options: { tab: 'foryou' | 'following'; followedIds: string[]; seed?: number },
+): ContentItem[] {
+  const followed = new Set(options.followedIds)
+  const pool = items.filter(
+    (item) => item.kind === 'short' && (options.tab === 'foryou' || followed.has(item.authorId)),
+  )
+  const random = mulberry32((options.seed ?? getSessionSeed()) ^ hashString(`shorts:${options.tab}`))
+  const list = [...pool]
+  for (let index = list.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1))
+    ;[list[index], list[swap]] = [list[swap], list[index]]
+  }
+  return list
+}
+
 export interface FeedOptions {
   mood: Mood | null
   followedIds: string[]

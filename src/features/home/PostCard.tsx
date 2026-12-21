@@ -115,7 +115,7 @@ function PostMedia({ item, authorName, eager }: { item: ContentItem; authorName:
             aria-label={`Previous photo, ${authorName}`}
             onClick={() => goTo(index - 1)}
             disabled={index === 0}
-            className="absolute left-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-bg/85 text-text shadow-float transition-opacity duration-150 hover:bg-bg disabled:pointer-events-none disabled:opacity-0 md:grid"
+            className="absolute left-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-bg text-text transition-opacity duration-150 hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-0 md:grid"
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
@@ -124,7 +124,7 @@ function PostMedia({ item, authorName, eager }: { item: ContentItem; authorName:
             aria-label={`Next photo, ${authorName}`}
             onClick={() => goTo(index + 1)}
             disabled={index === media.length - 1}
-            className="absolute right-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-bg/85 text-text shadow-float transition-opacity duration-150 hover:bg-bg disabled:pointer-events-none disabled:opacity-0 md:grid"
+            className="absolute right-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-bg text-text transition-opacity duration-150 hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-0 md:grid"
           >
             <ChevronRight size={20} aria-hidden="true" />
           </button>

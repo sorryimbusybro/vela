@@ -4,15 +4,16 @@ import { Link, type LinkProps } from 'react-router'
 import { cn } from '../../lib/cn'
 
 /**
- * One chip style everywhere. 32px tall, full radius, 13px medium, 12px start padding.
- * Selected: solid burgundy pill with white text. Unselected: raised surface, 1px border, muted text.
+ * One chip style everywhere. YouTube-style filter chip: 32px tall, 8px corners, 13px medium,
+ * 1px hairline border, no shadow and no gradient. Off: surface with muted text.
+ * On: solid text color with the page color as the label (near-black chip in light, light chip in dark).
  * All chips carry an icon, or none do. Do not mix inside one row.
  */
 const BASE =
-  'inline-flex h-8 shrink-0 snap-chip select-none items-center gap-1.5 rounded-full border pl-3 pr-3.5 text-meta font-medium leading-none transition-[background-color,border-color,color,transform] duration-[120ms] ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-[0.38] aria-disabled:pointer-events-none aria-disabled:opacity-[0.38]'
+  'inline-flex h-8 shrink-0 snap-chip select-none items-center gap-1.5 rounded-sm border px-3 text-meta font-medium leading-none transition-[background-color,border-color,color] duration-[120ms] ease-out disabled:pointer-events-none disabled:opacity-[0.38] aria-disabled:pointer-events-none aria-disabled:opacity-[0.38]'
 
-const SELECTED = 'border-accent-fill bg-accent-fill text-on-accent hover:bg-accent-fill-hover'
-const UNSELECTED = 'border-line bg-surface text-text-2 hover:bg-surface-2 hover:text-text active:bg-surface-3'
+const SELECTED = 'border-text bg-text text-bg hover:bg-text/90'
+const UNSELECTED = 'border-line bg-surface text-text-2 hover:border-line-strong hover:bg-surface-2 hover:text-text'
 
 export function chipClass(selected: boolean, className?: string): string {
   return cn(BASE, selected ? SELECTED : UNSELECTED, className)
@@ -26,7 +27,7 @@ interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export function Chip({ selected = false, icon: Icon, className, children, type = 'button', ...props }: ChipProps) {
   return (
     <button type={type} aria-pressed={selected} className={chipClass(selected, className)} {...props}>
-      {Icon ? <Icon size={15} strokeWidth={selected ? 2.25 : 1.75} aria-hidden="true" /> : null}
+      {Icon ? <Icon size={15} strokeWidth={1.75} aria-hidden="true" /> : null}
       {children}
     </button>
   )
@@ -40,7 +41,7 @@ interface ChipLinkProps extends LinkProps {
 export function ChipLink({ selected = false, icon: Icon, className, children, ...props }: ChipLinkProps) {
   return (
     <Link aria-current={selected ? 'page' : undefined} className={chipClass(selected, className)} {...props}>
-      {Icon ? <Icon size={15} strokeWidth={selected ? 2.25 : 1.75} aria-hidden="true" /> : null}
+      {Icon ? <Icon size={15} strokeWidth={1.75} aria-hidden="true" /> : null}
       {children}
     </Link>
   )

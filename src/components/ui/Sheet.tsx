@@ -85,8 +85,8 @@ export function Sheet({ open, onClose, title, description, children, footer, cla
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cn(
-          'animate-sheet-in relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-line bg-surface shadow-sheet outline-none',
-          'md:max-h-[80dvh] md:max-w-[440px] md:rounded-2xl md:border',
+          'animate-sheet-in relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-md border-t border-line bg-surface outline-none',
+          'md:max-h-[80dvh] md:max-w-[480px] md:rounded-md md:border',
           className,
         )}
       >

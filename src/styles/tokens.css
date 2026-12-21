@@ -9,7 +9,7 @@
   --line-strong: #c9c9cf;
   --text: #0f0f11;
   --text-2: #61616b;
-  --text-3: #8e8e96;
+  --text-3: #6f6f79;
 
   --accent: #7e1f31;
   --accent-hover: #6b1a29;
@@ -30,7 +30,6 @@
   --overlay: rgb(11 11 12 / 0.45);
   --scrim-strong: rgb(11 11 12 / 0.72);
   --video-scrim: linear-gradient(to top, rgb(0 0 0 / 0.72), transparent);
-  --ring-gradient: linear-gradient(45deg, #7e1f31 0%, #b84a5e 50%, #d9a441 100%);
 }
 
 .dark {
@@ -44,7 +43,7 @@
   --line-strong: #46464f;
   --text: #f4f4f5;
   --text-2: #a1a1ab;
-  --text-3: #75757f;
+  --text-3: #8a8a94;
 
   --accent: #b84a5e;
   --accent-hover: #c75b6f;
@@ -65,5 +64,4 @@
   --overlay: rgb(0 0 0 / 0.62);
   --scrim-strong: rgb(0 0 0 / 0.8);
   --video-scrim: linear-gradient(to top, rgb(0 0 0 / 0.72), transparent);
-  --ring-gradient: linear-gradient(45deg, #7e1f31 0%, #b84a5e 50%, #d9a441 100%);
 }

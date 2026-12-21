@@ -87,7 +87,7 @@ export function DevKitPage() {
 
   return (
     <div className="min-h-dvh bg-bg text-text">
-      <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-line bg-bg">
         <div className="mx-auto flex h-14 max-w-[1100px] items-center gap-3 px-4 md:px-8">
           <Link to="/" aria-label="Vela home" className="rounded-md">
             <Logo size="sm" />
