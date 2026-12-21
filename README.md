@@ -59,4 +59,4 @@ Piece 7 is in place for search, profiles and discovery:
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Pages. Shorts, Watch, profiles and search run on the bundled demo data and media. Follows, tag follows, profile edits and recent searches are saved in this browser only.
+The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Shorts, Watch, profiles and search run on the bundled demo data and media. Follows, tag follows, profile edits and recent searches are saved in this browser only.
