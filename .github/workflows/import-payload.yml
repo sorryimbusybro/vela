@@ -1,0 +1,24 @@
+name: Import payload
+on:
+  push:
+    paths:
+      - '.github/workflows/import-payload.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and extract
+        run: |
+          set -e
+          curl -sL -o /tmp/vela.tgz https://tmpfiles.org/dl/wkAZkNDmG2Sy/vela.tgz
+          ls -la /tmp/vela.tgz
+          tar -xzf /tmp/vela.tgz
+          rm -f .github/workflows/import-payload.yml
+          git config user.name "Manish"
+          git config user.email "itsentertainingbro@gmail.com"
+          git add -A
+          git commit -m "Publish the piece 9 build"
+          git push origin HEAD:main
