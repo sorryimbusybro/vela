@@ -6,6 +6,8 @@ export interface TopBarConfig {
   mode: TopBarMode
   title?: string | ((params: Params) => string)
   search?: boolean
+  /** Shows the small settings icon that opens /settings (Inbox top bar). */
+  settingsLink?: boolean
   phoneOverlay?: boolean
 }
 

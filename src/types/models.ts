@@ -10,7 +10,10 @@ export type ContentStatus = 'ready' | 'processing' | 'failed'
 
 export type Topic = 'News' | 'Music' | 'Gaming' | 'Tech' | 'Food' | 'Travel' | 'Film' | 'Sport' | 'Study' | 'Comedy'
 
-export type NotificationType = 'like' | 'comment' | 'reply' | 'follow' | 'mention' | 'upload'
+export type NotificationType = 'like' | 'comment' | 'reply' | 'follow' | 'mention' | 'upload' | 'save'
+
+/** Who is allowed to comment on or message the signed-in user. */
+export type Audience = 'everyone' | 'followers' | 'nobody'
 
 /** A person or channel. PLAN.md calls this entity User. */
 export interface User {
@@ -157,6 +160,12 @@ export interface Notification {
   actorId: string
   contentId?: string
   commentId?: string
+  /** Follow actions: the person who was followed. */
+  targetUserId?: string
+  /** Save actions: shelf name. */
+  detail?: string
+  /** Local rows come from actions in this browser. Seed rows stay below them. */
+  source?: 'seed' | 'local'
   read: boolean
   createdAt: string
 }
@@ -177,6 +186,18 @@ export interface Settings {
   timeBudgetMin: number | null
   textScale: 'normal' | 'large'
   reducedMotion: boolean
+  defaultSpeed: number
+  privateAccount: boolean
+  commentsAudience: Audience
+  messagesAudience: Audience
+  showActivityStatus: boolean
+  notifyLikes: boolean
+  notifyComments: boolean
+  notifyFollows: boolean
+  notifyMessages: boolean
+  pauseAllNotifications: boolean
+  highContrast: boolean
+  captionsDefault: boolean
 }
 
 export interface RecentSearch {
@@ -189,6 +210,9 @@ export interface ProfileEdit {
   name: string
   bio: string
   link: string | null
+  handle: string
+  /** Square JPEG data URL stored on this device, or null for the seed avatar. */
+  avatarUrl: string | null
 }
 
 export interface Sound {
@@ -224,6 +248,8 @@ export interface ChatMessage {
   senderId: string
   text: string
   createdAt: string
+  /** Null until the read receipt fires. Older saved messages may not have the field. */
+  readAt?: string | null
 }
 
 /** Seed conversation with one person. `unread` is cleared when the chat is opened. */
@@ -231,4 +257,12 @@ export interface SeedConversation {
   userId: string
   unread: number
   messages: Array<{ id: string; senderId: string; text: string; createdAt: string }>
+}
+
+/** A message request from a person the demo user does not follow. */
+export interface SeedMessageRequest {
+  id: string
+  userId: string
+  text: string
+  createdAt: string
 }

@@ -35,6 +35,12 @@ Piece 8 is in place for upload, the saved library and inbox basics:
 - **Inbox** at `/inbox`: Activity and Messages tabs. Activity rows show the actor avatar, one line of text, the post thumbnail where it fits, the time and an unread dot; opening a row marks it read. Messages lists seeded conversations with avatar, name, last line and time, and opens a chat at `/inbox/chat/:userId` with a composer that appends local messages. The message button on profiles opens that chat.
 - **Shell wiring:** the create button opens `/upload`, the saved icon on your profile opens `/shelf`, the side rail Library, Watch later and History links open real screens, and `/library` and `/history` redirect to `/shelf` and `/activity?view=history`.
 
+Piece 9 is in place for the full inbox and real settings:
+
+- **Inbox** at `/inbox`: top bar with Inbox, a search icon and a settings icon that opens `/settings`. Activity and Messages tabs carry unread counts. Activity has filter chips (All, Likes, Comments, Follows, Mentions), rows grouped by day (Today, Yesterday, date) with avatar, one line of text with the handle in medium weight, a thumbnail where it fits, clock time and an unread dot. Tapping a row opens the post in a sheet, or the short, watch page or profile, and marks it read. A small overflow menu holds Mark all as read. Each filter has its own one-line empty state. Liking, commenting, following and saving in this browser add local rows at the top of Today from the store, newest first, with seeded rows kept below; the shell badge and tab counts follow. Messages has a search field, a New message people picker from store people, conversation rows with avatar, name, last line, time and unread dot, and a Requests view with Accept and Decline for people you do not follow (accepted requests join the conversation list). Chat has a back arrow, avatar, name, View profile link, day groups, time under every bubble, own bubbles right in burgundy tint with read ticks (single then double), other bubbles in surface 2, and a composer with an input, send and an emoji button that inserts the plain text `:)`. Messages survive a reload; Escape closes a chat and in-app back works.
+- **Settings** at `/settings` and `/settings/:section`: sidebar with eight sections on desktop; stacked sections on phone, with a single section at `/settings/:section` and the back arrow. **Account**: avatar upload with a square crop preview stored locally, display name, handle with @ prefix, live allowed-character and taken checks, bio counter, link, Save updates the profile everywhere and shows a toast. **Privacy**: private account (adds a Private account label on your profile), who can comment (Everyone, Followers, Nobody — the comment sheet shows a plain line instead of the composer), who can message (Everyone, Followers, Nobody — controls New message and Requests), show activity status (the active line in chats). **Playback**: autoplay next (videos and Shorts start on their own, Watch advances when one ends), start muted, default speed 0.5x to 2x, data saver (lighter preloading in Watch and Shorts); all read by both players. **Notifications**: likes, comments, follows, messages and Pause all, respected when local inbox rows are created or counted. **Appearance**: Light / Dark / System segmented control that really changes the app and is remembered, plus reduce motion. **Accessibility**: larger text, high contrast and captions default on through root classes and tokens; Watch opens with captions and a CC switch. **Data**: storage used line, Clear watched history, Clear drafts and Reset demo data, each with a confirm row inside the sheet (no `confirm()`). **About**: version, repository link, licence note and "Made by Manish". Every switch and field saves to localStorage and is read back after reload.
+- **Menus:** the profile three-dot menu has Edit profile, Your activity and Settings. The shell avatar menu has Your profile, Your activity, Settings and Sign out; Sign out clears nothing and shows the plain line that this demo has no account.
+
 ## Docs
 
 - [Research](docs/RESEARCH.md): what TikTok, Instagram and YouTube do, with numbers and sources.
@@ -71,8 +77,16 @@ Piece 8 is in place for upload, the saved library and inbox basics:
 
 ![Vela library on a desktop in light theme](docs/screenshots/shelf-desktop-light.png)
 
+![Vela inbox activity on a phone in dark theme](docs/screenshots/inbox-phone-dark.png)
+
+![Vela inbox activity on a desktop in light theme](docs/screenshots/inbox-desktop-light.png)
+
+![Vela settings account section on a phone in dark theme](docs/screenshots/settings-phone-dark.png)
+
+![Vela settings account section on a desktop in light theme](docs/screenshots/settings-desktop-light.png)
+
 ## Live app
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Shorts, Watch, profiles, search, the library and inbox run on the bundled demo data and media. Uploads, drafts, shelves, chats, follows, profile edits and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the saved range and duration; playback of the full clip is unchanged. Playlists, stories, mood pages for uploads and the remaining inbox extras wait for a later piece.
+The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the saved range and duration; playback of the full clip is unchanged. Playlists, stories, mood pages for uploads, the time budget screen and the remaining polish pass wait for a later piece.

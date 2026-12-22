@@ -15,7 +15,6 @@ import { AtProfilePage, ProfilePage, ProfileRedirect } from './features/profiles
 import { SearchPage } from './features/search/SearchPage'
 import { TagPage } from './features/search/TagPage'
 import { SettingsPage } from './features/settings/SettingsPage'
-import { SettingsSectionPage } from './features/settings/SettingsSectionPage'
 import { ShortsPage } from './features/shorts/ShortsPage'
 import { StoryPage } from './features/stories/StoryPage'
 import { UploadPage } from './features/upload/UploadPage'
@@ -70,7 +69,11 @@ const routes: RouteObject[] = [
         // The create screen draws its own top bar: X, Create post, Post.
         handle: { hideBottomBarOnPhone: true } satisfies RouteHandle,
       },
-      { path: 'inbox', element: <InboxPage />, handle: { topBar: { mode: 'title', title: 'Inbox' } } satisfies RouteHandle },
+      {
+        path: 'inbox',
+        element: <InboxPage />,
+        handle: { topBar: { mode: 'title', title: 'Inbox', search: true, settingsLink: true } } satisfies RouteHandle,
+      },
       {
         path: 'inbox/chat/:chatId',
         element: <ChatPage />,
@@ -101,7 +104,7 @@ const routes: RouteObject[] = [
       { path: 'settings', element: <SettingsPage />, handle: { topBar: { mode: 'back', title: 'Settings' } } satisfies RouteHandle },
       {
         path: 'settings/:section',
-        element: <SettingsSectionPage />,
+        element: <SettingsPage />,
         handle: { topBar: { mode: 'back', title: sectionTitle } } satisfies RouteHandle,
       },
       { path: 'notifications', element: <Navigate to="/inbox" replace />, handle: { topBar: { mode: 'back', title: 'Inbox' } } satisfies RouteHandle },

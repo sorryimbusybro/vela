@@ -1,5 +1,5 @@
-import { ArrowLeft, MessageCircle, Send } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ArrowLeft, Check, CheckCheck, MessageCircle, Send, Smile } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { ButtonLink } from '../../components/ui/Button'
@@ -7,11 +7,34 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { IconButton } from '../../components/ui/IconButton'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
-import { relativeTime } from '../../lib/format'
+import { dayKey, shiftDay } from '../../lib/time'
 import { actions, useAppState } from '../../store/appStore'
 import { getConversation, getSessionUser } from '../../store/selectors'
 
-/** Chat view: seed messages plus locally sent messages. The composer appends to local state. */
+function dayLabel(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return 'Earlier'
+  const key = dayKey(date)
+  const today = dayKey()
+  if (key === today) return 'Today'
+  if (key === shiftDay(today, -1)) return 'Yesterday'
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+  })
+}
+
+function clockTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+}
+
+/**
+ * Chat view: seed messages, accepted requests and locally sent messages. Bubbles are grouped by
+ * day with a time under each one, own messages sit right in a burgundy tint with read ticks.
+ */
 export function ChatPage() {
   const { chatId = '' } = useParams()
   const navigate = useNavigate()
@@ -20,23 +43,43 @@ export function ChatPage() {
   const me = getSessionUser(state)
   const [text, setText] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   usePageTitle(conversation ? conversation.user.name : 'Chat')
 
   const messageCount = conversation?.messages.length ?? 0
+  const hasUnreadOwn = conversation?.messages.some((message) => message.senderId === me.id && !message.read) ?? false
+
+  const goBack = useCallback(() => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (idx > 0) navigate(-1)
+    else navigate('/inbox?tab=messages')
+  }, [navigate])
+
+  // Escape closes the chat, unless a sheet or dialog is open on top of it.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (document.querySelector('[role="dialog"]')) return
+      goBack()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [goBack])
 
   useEffect(() => {
     if (chatId) actions.markChatRead(chatId)
   }, [chatId])
 
+  // Read receipts: a sent message gets its second tick shortly after it lands.
+  useEffect(() => {
+    if (!chatId || !hasUnreadOwn) return
+    const timer = window.setTimeout(() => actions.markMyChatMessagesRead(chatId), 700)
+    return () => window.clearTimeout(timer)
+  }, [chatId, hasUnreadOwn, messageCount])
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end' })
   }, [messageCount])
-
-  const goBack = () => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
-    if (idx > 0) navigate(-1)
-    else navigate('/inbox?tab=messages')
-  }
 
   if (!conversation) {
     return (
@@ -69,6 +112,53 @@ export function ChatPage() {
     setText('')
   }
 
+  // The emoji button inserts a plain-text face, never an image or a glyph.
+  const insertEmoticon = () => {
+    setText((prev) => {
+      const needsSpace = prev.length > 0 && !/\s$/.test(prev)
+      return `${prev}${needsSpace ? ' ' : ''}:)`
+    })
+    inputRef.current?.focus()
+  }
+
+  let lastDay = ''
+  const messageNodes: ReactNode[] = []
+  for (const message of conversation.messages) {
+    const key = dayKey(new Date(message.createdAt))
+    if (key !== lastDay) {
+      lastDay = key
+      messageNodes.push(
+        <p key={`day-${key}-${message.id}`} className="self-center py-1 text-meta text-text-3">
+          {dayLabel(message.createdAt)}
+        </p>,
+      )
+    }
+    const mine = message.senderId === me.id
+    messageNodes.push(
+      <div key={message.id} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+        <div
+          className={cn(
+            'max-w-[78%] rounded-md px-3.5 py-2 text-body-sm',
+            mine ? 'bg-accent-soft text-text' : 'bg-surface-2 text-text',
+          )}
+        >
+          <p className="whitespace-pre-wrap break-words">{message.text}</p>
+          <p className={cn('mt-1 flex items-center gap-1 text-[11px] leading-4 text-text-3', mine && 'justify-end')}>
+            <time dateTime={message.createdAt}>{clockTime(message.createdAt)}</time>
+            {mine ? (
+              message.read ? (
+                <CheckCheck size={14} strokeWidth={2} aria-hidden="true" className="shrink-0 text-accent" />
+              ) : (
+                <Check size={14} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+              )
+            ) : null}
+            {mine ? <span className="sr-only">{message.read ? 'Read' : 'Sent'}</span> : null}
+          </p>
+        </div>
+      </div>,
+    )
+  }
+
   return (
     <div className="flex h-dvh flex-col">
       <header className="shrink-0 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
@@ -79,9 +169,20 @@ export function ChatPage() {
           <Link to={`/u/${conversation.user.handle}`} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm py-1">
             <Avatar name={conversation.user.name} src={conversation.user.avatarUrl} size={32} alt="" />
             <span className="min-w-0">
-              <span className="block truncate text-body-strong font-semibold text-text hover:underline">{conversation.user.name}</span>
-              <span className="block truncate text-meta text-text-2">@{conversation.user.handle}</span>
+              <span className="block truncate text-body-strong font-semibold text-text hover:underline">
+                {conversation.user.name}
+              </span>
+              <span className="block truncate text-meta text-text-2">
+                @{conversation.user.handle}
+                {state.settings.showActivityStatus ? ' · Active recently' : ''}
+              </span>
             </span>
+          </Link>
+          <Link
+            to={`/u/${conversation.user.handle}`}
+            className="shrink-0 rounded-sm px-2 py-1.5 text-meta font-medium text-accent hover:underline"
+          >
+            View profile
           </Link>
         </div>
       </header>
@@ -89,24 +190,7 @@ export function ChatPage() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2 px-4 py-4">
           <p className="pb-2 text-center text-meta text-text-3">Messages are kept on this device.</p>
-          {conversation.messages.map((message) => {
-            const mine = message.senderId === me.id
-            return (
-              <div key={message.id} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
-                <div
-                  className={cn(
-                    'max-w-[78%] rounded-md px-3.5 py-2 text-body-sm',
-                    mine ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text',
-                  )}
-                >
-                  <p className="whitespace-pre-wrap break-words">{message.text}</p>
-                  <p className={cn('mt-1 text-[11px] leading-4', mine ? 'text-on-accent/75' : 'text-text-3')}>
-                    <time dateTime={message.createdAt}>{relativeTime(message.createdAt)}</time>
-                  </p>
-                </div>
-              </div>
-            )
-          })}
+          {messageNodes}
           <div ref={bottomRef} />
         </div>
       </div>
@@ -115,8 +199,12 @@ export function ChatPage() {
         onSubmit={send}
         className="shrink-0 border-t border-line bg-bg pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 md:pb-3"
       >
-        <div className="mx-auto flex w-full max-w-[720px] items-center gap-2 px-4">
+        <div className="mx-auto flex w-full max-w-[720px] items-center gap-1.5 px-4">
+          <IconButton type="button" label="Insert emoji" onClick={insertEmoticon} className="text-text-2">
+            <Smile size={22} strokeWidth={1.75} aria-hidden="true" />
+          </IconButton>
           <input
+            ref={inputRef}
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder={`Message ${conversation.user.name}`}

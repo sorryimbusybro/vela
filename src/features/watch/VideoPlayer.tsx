@@ -5,14 +5,21 @@ import { formatDuration } from '../../lib/format'
 import { actions, useAppState } from '../../store/appStore'
 import type { ContentItem } from '../../types/models'
 
-const RATES = [0.75, 1, 1.25, 1.5, 2]
+const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2]
+
+function normalizeRate(value: number): number {
+  if (!Number.isFinite(value)) return 1
+  const clamped = Math.min(2, Math.max(0.5, value))
+  // Snap to a quarter step so the label and the speed list always agree.
+  return Math.round(clamped * 4) / 4
+}
 
 /**
  * Custom player for long videos: play and pause, seek bar with loaded buffer, time,
  * volume and mute, playback speed and fullscreen. Muted by default from settings.
  * Progress is saved to the store so a reload resumes near the last position.
  */
-export function VideoPlayer({ video }: { video: ContentItem }) {
+export function VideoPlayer({ video, onEnded }: { video: ContentItem; onEnded?: () => void }) {
   const state = useAppState()
   const media = video.media[0]
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -20,16 +27,20 @@ export function VideoPlayer({ video }: { video: ContentItem }) {
   const savedRef = useRef(state.watchProgress)
   savedRef.current = state.watchProgress
   const mutedRef = useRef(state.settings.mutedByDefault)
+  const autoplayRef = useRef(state.settings.autoplay)
+  autoplayRef.current = state.settings.autoplay
   const volumeRef = useRef(0.8)
-  const rateRef = useRef(1)
+  const initialRate = normalizeRate(state.settings.defaultSpeed)
+  const rateRef = useRef(initialRate)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
   const [duration, setDuration] = useState(0)
   const [buffered, setBuffered] = useState(0)
   const [muted, setMuted] = useState(state.settings.mutedByDefault)
   const [volume, setVolume] = useState(0.8)
-  const [rate, setRate] = useState(1)
+  const [rate, setRate] = useState(initialRate)
   const [fullscreen, setFullscreen] = useState(false)
+  const [captions, setCaptions] = useState(state.settings.captionsDefault)
   mutedRef.current = muted
   volumeRef.current = volume
   rateRef.current = rate
@@ -57,6 +68,11 @@ export function VideoPlayer({ video }: { video: ContentItem }) {
       el.muted = mutedRef.current
       el.volume = volumeRef.current
       el.playbackRate = rateRef.current
+      if (!autoplayRef.current) {
+        // Autoplay is off in Settings > Playback: wait for Play.
+        setPlaying(false)
+        return
+      }
       el.play()
         .then(() => actions.markSeen([video.id]))
         .catch(() => {
@@ -177,6 +193,8 @@ export function VideoPlayer({ video }: { video: ContentItem }) {
 
   if (!media) return null
 
+  const captionText = (video.caption || video.title || 'No captions for this video.').trim()
+
   return (
     <div
       ref={containerRef}
@@ -195,7 +213,7 @@ export function VideoPlayer({ video }: { video: ContentItem }) {
         poster={media.posterUrl}
         muted={muted}
         playsInline
-        preload="auto"
+        preload={state.settings.dataSaver ? 'metadata' : 'auto'}
         aria-label={media.alt}
         onClick={togglePlay}
         onDoubleClick={toggleFullscreen}
@@ -211,6 +229,7 @@ export function VideoPlayer({ video }: { video: ContentItem }) {
           setPlaying(false)
           const el = videoRef.current
           if (el && Number.isFinite(el.duration) && el.duration > 0) actions.setWatchProgress(video.id, el.duration, el.duration, true)
+          onEnded?.()
         }}
         className="size-full cursor-pointer object-contain"
       />
@@ -224,6 +243,14 @@ export function VideoPlayer({ video }: { video: ContentItem }) {
         >
           <Play size={30} fill="currentColor" className="translate-x-0.5" aria-hidden="true" />
         </button>
+      ) : null}
+
+      {captions ? (
+        <div className="pointer-events-none absolute inset-x-4 bottom-[76px] z-10 flex justify-center">
+          <p className="max-w-[92%] rounded-xs bg-scrim-strong px-2.5 py-1 text-center text-meta text-on-accent">
+            {captionText}
+          </p>
+        </div>
       ) : null}
 
       <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-scrim-strong/95 via-scrim-strong/60 to-transparent px-3 pb-2 pt-10 text-on-accent">
@@ -282,6 +309,18 @@ export function VideoPlayer({ video }: { video: ContentItem }) {
               className="h-1 w-14 cursor-pointer sm:w-20"
               style={{ accentColor: 'var(--accent)' }}
             />
+            <button
+              type="button"
+              onClick={() => setCaptions((on) => !on)}
+              aria-label={captions ? 'Turn captions off' : 'Turn captions on'}
+              aria-pressed={captions}
+              className={cn(
+                'h-10 min-w-10 rounded-full px-2 text-meta font-semibold transition-colors duration-[120ms] hover:bg-on-accent/15',
+                captions ? 'text-on-accent' : 'text-on-accent/60',
+              )}
+            >
+              CC
+            </button>
             <button
               type="button"
               onClick={cycleRate}

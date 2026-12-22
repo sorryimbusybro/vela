@@ -32,9 +32,11 @@ export const MOODS = [
 export type MoodId = (typeof MOODS)[number]['id']
 
 export const SETTINGS_SECTIONS = [
-  { id: 'appearance', label: 'Appearance' },
+  { id: 'account', label: 'Account' },
+  { id: 'privacy', label: 'Privacy' },
   { id: 'playback', label: 'Playback' },
-  { id: 'time', label: 'Time budget' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'appearance', label: 'Appearance' },
   { id: 'accessibility', label: 'Accessibility' },
   { id: 'data', label: 'Data' },
   { id: 'about', label: 'About' },

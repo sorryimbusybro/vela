@@ -1,6 +1,6 @@
 import { repository } from '../data/repository'
 import { hashString, seedLikeCount } from '../lib/rank'
-import type { Comment, ContentItem, User } from '../types/models'
+import type { Comment, ContentItem, Notification, User } from '../types/models'
 import type { AppState } from '../types/store'
 
 /** Pure read helpers over seed data + local state. Safe to call in render. */
@@ -17,6 +17,8 @@ export function withProfileEdit(state: AppState, user: User | undefined): User |
       name: state.profileEdits.name,
       bio: state.profileEdits.bio,
       link: state.profileEdits.link,
+      handle: state.profileEdits.handle,
+      avatarUrl: state.profileEdits.avatarUrl ?? user.avatarUrl,
     }
   }
   return user
@@ -32,6 +34,9 @@ export function resolveUser(state: AppState, idOrHandle: string): User | undefin
   if (!raw) return undefined
   const byId = repository.getUser(raw)
   if (byId) return withProfileEdit(state, byId)
+  // The demo user's edited handle also resolves, even when the seed handle changed.
+  const own = withProfileEdit(state, repository.getUser(state.sessionUserId))
+  if (own && own.handle.toLowerCase() === raw.toLowerCase()) return own
   const byHandle = repository.getUserByHandle(raw)
   return withProfileEdit(state, byHandle)
 }
@@ -164,12 +169,73 @@ export function getFollowingUsers(state: AppState, userId: string): User[] {
   return followUsers(state, userId, 'following')
 }
 
-export function unreadNotifications(state: AppState, userId: string) {
-  return repository
+export type InboxNotification = Notification & { source: 'seed' | 'local' }
+
+/**
+ * Activity rows: local rows from this browser first (newest first), seed rows below.
+ * Read state lives in notificationsRead for both kinds.
+ */
+export function unreadNotifications(state: AppState, userId: string): InboxNotification[] {
+  const readSet = new Set(state.notificationsRead)
+  const local = state.notifications
+    .slice()
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((notification) => ({ ...notification, source: 'local' as const, read: notification.read || readSet.has(notification.id) }))
+  const seed = repository
     .getSeedNotifications()
     .filter((notification) => notification.actorId !== userId)
-    .map((notification) => ({ ...notification, read: notification.read || state.notificationsRead.includes(notification.id) }))
+    .map((notification) => ({ ...notification, source: 'seed' as const, read: notification.read || readSet.has(notification.id) }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return [...local, ...seed]
+}
+
+export interface InboxCounts {
+  activity: number
+  messages: number
+  requests: number
+  total: number
+}
+
+/** Unread counts for the Inbox tabs and the shell badge. */
+export function getInboxCounts(state: AppState): InboxCounts {
+  const activity = unreadNotifications(state, state.sessionUserId).filter((notification) => !notification.read).length
+  const chats = getConversations(state).reduce((sum, conversation) => sum + conversation.unread, 0)
+  const notifyOn = state.settings.notifyMessages && !state.settings.pauseAllNotifications
+  const requests = notifyOn ? getMessageRequests(state).length : 0
+  const messages = chats + requests
+  return { activity, messages, requests, total: activity + messages }
+}
+
+/** Pending message requests. Only people who can message you can send one. */
+export function getMessageRequests(state: AppState) {
+  if (state.settings.messagesAudience !== 'everyone') return []
+  return repository
+    .getSeedMessageRequests()
+    .filter((request) => !state.acceptedRequests.includes(request.id) && !state.declinedRequests.includes(request.id))
+    .map((request) => {
+      const user = getUser(state, request.userId)
+      return user ? { id: request.id, user, text: request.text, createdAt: request.createdAt } : null
+    })
+    .filter((request): request is NonNullable<typeof request> => Boolean(request))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+/** Whether the signed-in user can comment on an item, under Settings > Privacy > Who can comment. */
+export function getCommentPermission(state: AppState, item: ContentItem): { allowed: boolean; reason: string | null } {
+  if (item.commentsEnabled === false) return { allowed: false, reason: 'Comments are turned off for this post.' }
+  const audience = state.settings.commentsAudience
+  if (audience === 'everyone') return { allowed: true, reason: null }
+  if (audience === 'nobody') {
+    return {
+      allowed: false,
+      reason:
+        item.authorId === state.sessionUserId
+          ? 'Comments are turned off on your posts in Settings.'
+          : 'Comments are turned off in Settings.',
+    }
+  }
+  if (item.authorId === state.sessionUserId || isFollowing(state, item.authorId)) return { allowed: true, reason: null }
+  return { allowed: false, reason: 'Only people you follow can be commented on. Change this in Settings.' }
 }
 
 export function getSavedContent(state: AppState): ContentItem[] {
@@ -233,23 +299,37 @@ export function getWatchHistory(state: AppState) {
     .filter((entry): entry is typeof entry & { item: ContentItem } => Boolean(entry.item))
 }
 
+export interface ConversationMessage {
+  id: string
+  senderId: string
+  text: string
+  createdAt: string
+  /** Seed messages and accepted requests count as read. Local messages get a tick when readAt is set. */
+  read: boolean
+}
+
 export interface ConversationView {
   user: User
-  messages: Array<{ id: string; senderId: string; text: string; createdAt: string }>
+  messages: ConversationMessage[]
   lastText: string
   lastAt: string
   lastFromMe: boolean
   unread: number
 }
 
-/** Seed conversations merged with locally sent messages, newest conversation first. */
+/** Seed conversations, accepted requests and locally started chats, newest conversation first. */
 export function getConversations(state: AppState): ConversationView[] {
   const seed = repository.getSeedConversations()
-  const userIds = new Set<string>([...seed.map((conversation) => conversation.userId), ...state.chatMessages.map((message) => message.userId)])
+  const accepted = repository.getSeedMessageRequests().filter((request) => state.acceptedRequests.includes(request.id))
+  const userIds = new Set<string>([
+    ...seed.map((conversation) => conversation.userId),
+    ...accepted.map((request) => request.userId),
+    ...state.chatMessages.map((message) => message.userId),
+  ])
   const list: ConversationView[] = []
   for (const userId of userIds) {
     const view = getConversation(state, userId)
-    if (view) list.push(view)
+    if (view && view.messages.length > 0) list.push(view)
   }
   return list.sort((a, b) => b.lastAt.localeCompare(a.lastAt))
 }
@@ -258,8 +338,23 @@ export function getConversation(state: AppState, userId: string): ConversationVi
   const user = getUser(state, userId)
   if (!user) return null
   const seedConversation = repository.getSeedConversations().find((conversation) => conversation.userId === userId)
+  const acceptedRequest = repository
+    .getSeedMessageRequests()
+    .find((request) => request.userId === userId && state.acceptedRequests.includes(request.id))
   const local = state.chatMessages.filter((message) => message.userId === userId)
-  const messages = [...(seedConversation?.messages ?? []), ...local].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const messages: ConversationMessage[] = [
+    ...(seedConversation?.messages ?? []).map((message) => ({ ...message, read: true })),
+    ...(acceptedRequest
+      ? [{ id: acceptedRequest.id, senderId: acceptedRequest.userId, text: acceptedRequest.text, createdAt: acceptedRequest.createdAt, read: true }]
+      : []),
+    ...local.map((message) => ({
+      id: message.id,
+      senderId: message.senderId,
+      text: message.text,
+      createdAt: message.createdAt,
+      read: message.readAt !== null && message.readAt !== undefined,
+    })),
+  ].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const last = messages[messages.length - 1]
   const read = state.readChats.includes(userId)
   return {
@@ -268,7 +363,7 @@ export function getConversation(state: AppState, userId: string): ConversationVi
     lastText: last?.text ?? '',
     lastAt: last?.createdAt ?? '',
     lastFromMe: last?.senderId === state.sessionUserId,
-    unread: read ? 0 : (seedConversation?.unread ?? 0),
+    unread: read ? 0 : (seedConversation?.unread ?? 0) + (acceptedRequest ? 1 : 0),
   }
 }
 

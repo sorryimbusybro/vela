@@ -1,4 +1,17 @@
-import { ArrowLeft, Bell, History, Link2, MoreHorizontal, Pencil, Search, Settings, Share2, Upload } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bell,
+  CircleUserRound,
+  History,
+  Link2,
+  LogOut,
+  MoreHorizontal,
+  Pencil,
+  Search,
+  Settings,
+  Share2,
+  Upload,
+} from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useMatches, useNavigate, useParams } from 'react-router'
 import { cn } from '../../lib/cn'
@@ -147,6 +160,9 @@ export function TopBar() {
   const scrolled = useScrolled()
   const state = useAppState()
   const me = getSessionUser(state)
+  const toast = useToast()
+  const [accountOpen, setAccountOpen] = useState(false)
+  const closeAccount = useCallback(() => setAccountOpen(false), [])
   const config = findTopBar(matches)
 
   if (!config) return null
@@ -169,6 +185,7 @@ export function TopBar() {
   const showLockup = config.mode === 'lockup'
 
   return (
+    <>
     <header
       className={cn(
         'sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)] transition-[border-color] duration-150',
@@ -220,17 +237,66 @@ export function TopBar() {
           <IconLink to="/inbox" label="Inbox" className="text-text">
             <Bell size={24} strokeWidth={1.75} aria-hidden="true" />
           </IconLink>
-          <Link to="/profile" aria-label="Your profile" className="ml-1 rounded-full">
+          {config.settingsLink ? (
+            <IconLink to="/settings" label="Settings" className="text-text">
+              <Settings size={24} strokeWidth={1.75} aria-hidden="true" />
+            </IconLink>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setAccountOpen(true)}
+            aria-label="Account menu"
+            aria-haspopup="dialog"
+            className="ml-1 rounded-full"
+          >
             <Avatar name={me.name} src={me.avatarUrl} size={32} alt={me.name} />
-          </Link>
+          </button>
         </div>
 
         {config.search ? (
-          <IconLink to="/search" label="Search" className="-mr-2.5 text-text md:hidden">
+          <IconLink
+            to="/search"
+            label="Search"
+            className={cn('text-text md:hidden', !config.settingsLink && '-mr-2.5')}
+          >
             <Search size={24} strokeWidth={1.75} aria-hidden="true" />
+          </IconLink>
+        ) : null}
+        {config.settingsLink ? (
+          <IconLink to="/settings" label="Settings" className="-mr-2.5 text-text md:hidden">
+            <Settings size={24} strokeWidth={1.75} aria-hidden="true" />
           </IconLink>
         ) : null}
       </div>
     </header>
+    {/* Shell avatar menu: account-style entries. Sign out is a plain line; the demo has no account. */}
+    <Sheet open={accountOpen} onClose={closeAccount} title={me.name} description={`@${me.handle}`}>
+      <div className="flex flex-col pb-1">
+        <Link to="/profile" onClick={closeAccount} className={MENU_ROW}>
+          <CircleUserRound size={18} strokeWidth={1.75} aria-hidden="true" />
+          Your profile
+        </Link>
+        <Link to="/activity" onClick={closeAccount} className={MENU_ROW}>
+          <History size={18} strokeWidth={1.75} aria-hidden="true" />
+          Your activity
+        </Link>
+        <Link to="/settings" onClick={closeAccount} className={MENU_ROW}>
+          <Settings size={18} strokeWidth={1.75} aria-hidden="true" />
+          Settings
+        </Link>
+        <button
+          type="button"
+          onClick={() => {
+            closeAccount()
+            toast.show('This demo has no account. Signing out clears nothing.')
+          }}
+          className={MENU_ROW}
+        >
+          <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
+          Sign out
+        </button>
+      </div>
+    </Sheet>
+    </>
   )
 }

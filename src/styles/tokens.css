@@ -65,3 +65,46 @@
   --scrim-strong: rgb(0 0 0 / 0.8);
   --video-scrim: linear-gradient(to top, rgb(0 0 0 / 0.72), transparent);
 }
+
+/* Accessibility settings: root classes switch tokens, never raw colours in components. */
+html.text-large {
+  font-size: 112.5%;
+}
+
+html.high-contrast:not(.dark) {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eeeeef;
+  --surface-3: #e0e0e3;
+  --line: #8a8a94;
+  --line-strong: #3f3f48;
+  --text: #000000;
+  --text-2: #2e2e36;
+  --text-3: #42424b;
+  --accent: #6a1426;
+  --accent-hover: #590f1f;
+  --accent-press: #4a0c19;
+  --accent-soft: #f6e7ea;
+  --accent-fill: #6a1426;
+  --accent-fill-hover: #590f1f;
+  --accent-fill-press: #4a0c19;
+}
+
+html.dark.high-contrast {
+  --bg: #000000;
+  --surface: #0f0f11;
+  --surface-2: #1d1d21;
+  --surface-3: #2b2b31;
+  --line: #6c6c7a;
+  --line-strong: #b6b6c4;
+  --text: #ffffff;
+  --text-2: #d8d8e1;
+  --text-3: #c4c4d0;
+  --accent: #e07b90;
+  --accent-hover: #ee8fa3;
+  --accent-press: #cc667c;
+  --accent-soft: #3d1a22;
+  --accent-fill: #a32a41;
+  --accent-fill-hover: #b7334c;
+  --accent-fill-press: #8f2237;
+}

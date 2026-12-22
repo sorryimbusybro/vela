@@ -32,6 +32,9 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
   const completedRef = useRef(false)
   const mutedRef = useRef(muted)
   mutedRef.current = muted
+  const settingsRef = useRef(state.settings)
+  settingsRef.current = state.settings
+  const dataSaver = state.settings.dataSaver
   const [paused, setPaused] = useState(true)
   const [progress, setProgress] = useState(0)
   const [commentsOpen, setCommentsOpen] = useState(false)
@@ -71,6 +74,12 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
         }
       }
       video.muted = mutedRef.current
+      video.playbackRate = Math.min(2, Math.max(0.5, Number(settingsRef.current.defaultSpeed) || 1))
+      if (!settingsRef.current.autoplay) {
+        // Autoplay is off in Settings > Playback: stay paused until Play.
+        setPaused(true)
+        return
+      }
       video.play().then(() => setPaused(false)).catch(() => {
         // Unmuted autoplay can be blocked by the browser. Fall back to muted play.
         if (!video.muted) {
@@ -147,17 +156,18 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
     >
       <video
         ref={videoRef}
-        src={near ? media.url : undefined}
+        src={near || active ? media.url : undefined}
         poster={media.posterUrl}
         muted={muted}
         loop
         playsInline
-        preload={active ? 'auto' : near ? 'metadata' : 'none'}
+        preload={active ? (dataSaver ? 'metadata' : 'auto') : near ? 'metadata' : 'none'}
         aria-hidden="true"
         tabIndex={-1}
         onLoadedData={() => {
           if (videoRef.current && Number.isFinite(videoRef.current.duration)) {
             videoRef.current.muted = mutedRef.current
+            videoRef.current.playbackRate = Math.min(2, Math.max(0.5, Number(settingsRef.current.defaultSpeed) || 1))
           }
         }}
         onTimeUpdate={(event) => {

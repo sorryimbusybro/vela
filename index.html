@@ -19,9 +19,17 @@
         var dark = true
         try {
           var raw = JSON.parse(localStorage.getItem('vela:v2') || '{}')
-          var saved = raw && raw.version === 2 && raw.state && raw.state.settings ? raw.state.settings.theme : null
+          var settings = raw && raw.version === 2 && raw.state && raw.state.settings ? raw.state.settings : null
+          var saved = settings ? settings.theme : null
           if (saved === 'light') dark = false
           else if (saved !== 'dark') dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          if (settings) {
+            var root = document.documentElement.classList
+            if (settings.textScale === 'large') root.add('text-large')
+            if (settings.highContrast) root.add('high-contrast')
+            if (settings.reducedMotion) root.add('reduce-motion')
+            if (settings.captionsDefault) root.add('captions-on')
+          }
         } catch (error) {
           dark = true
         }

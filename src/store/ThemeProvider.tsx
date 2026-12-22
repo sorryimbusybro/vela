@@ -32,6 +32,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [resolved])
 
+  // Accessibility and motion choices apply through root classes and tokens.
+  const { textScale, highContrast, reducedMotion, captionsDefault } = settings
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('text-large', textScale === 'large')
+    root.classList.toggle('high-contrast', highContrast)
+    root.classList.toggle('reduce-motion', reducedMotion)
+    root.classList.toggle('captions-on', captionsDefault)
+  }, [textScale, highContrast, reducedMotion, captionsDefault])
+
   const setChoice = useCallback((next: ThemeChoice) => {
     actions.updateSettings({ theme: next })
   }, [])

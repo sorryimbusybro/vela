@@ -6,6 +6,7 @@ import type {
   Draft,
   Follow,
   Like,
+  Notification,
   Playlist,
   ProfileEdit,
   RecentSearch,
@@ -29,6 +30,11 @@ export interface AppState {
   watchProgress: WatchProgress[]
   watchSessions: WatchSession[]
   notificationsRead: string[]
+  /** Activity rows created by actions in this browser (likes, comments, follows, saves). */
+  notifications: Notification[]
+  /** Seed message request ids that were accepted or declined. */
+  acceptedRequests: string[]
+  declinedRequests: string[]
   recentSearches: RecentSearch[]
   followedTags: string[]
   savedProfiles: string[]

@@ -1,6 +1,6 @@
 import { BadgeCheck, Bookmark, CirclePlay, Heart, Share2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -54,6 +54,7 @@ function UpNextCard({ video }: { video: ContentItem }) {
 export function WatchPage() {
   usePageTitle('Watch')
   const { id = '' } = useParams()
+  const navigate = useNavigate()
   const state = useAppState()
   const toast = useToast()
   const [shelfOpen, setShelfOpen] = useState(false)
@@ -103,7 +104,18 @@ export function WatchPage() {
     <div className="mx-auto w-full max-w-[1280px] pb-10 md:px-6 md:py-6 xl:px-8">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">
-          <VideoPlayer key={video.id} video={video} />
+          <VideoPlayer
+            key={video.id}
+            video={video}
+            onEnded={
+              state.settings.autoplay
+                ? () => {
+                    const next = upNext[0]
+                    if (next) navigate(`/watch/${next.id}`)
+                  }
+                : undefined
+            }
+          />
 
           <div className="px-4 pt-3 md:px-0 md:pt-4">
             <h1 className="text-title-2 text-text md:text-title-1">{video.title ?? video.caption}</h1>

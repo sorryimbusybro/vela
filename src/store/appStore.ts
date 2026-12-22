@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { repository } from '../data/repository'
 import { ME_ID } from '../data/seed'
-import { getLocalFile, MISSING_MEDIA_URL } from '../lib/localMedia'
+import { deleteLocalFile, getLocalFile, MISSING_MEDIA_URL } from '../lib/localMedia'
 import { writeStoredState, readStoredState, clearStoredState } from '../lib/storage'
 import { dayKey } from '../lib/time'
-import type { Collection, ContentItem, Draft, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
+import type { Collection, ContentItem, Draft, Notification, NotificationType, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
 import type { AppState } from '../types/store'
 
 const DEFAULT_SETTINGS: Settings = {
@@ -16,6 +16,18 @@ const DEFAULT_SETTINGS: Settings = {
   timeBudgetMin: 30,
   textScale: 'normal',
   reducedMotion: false,
+  defaultSpeed: 1,
+  privateAccount: false,
+  commentsAudience: 'everyone',
+  messagesAudience: 'everyone',
+  showActivityStatus: true,
+  notifyLikes: true,
+  notifyComments: true,
+  notifyFollows: true,
+  notifyMessages: true,
+  pauseAllNotifications: false,
+  highContrast: false,
+  captionsDefault: false,
 }
 
 function defaultTimeBudget(): TimeBudget {
@@ -41,6 +53,9 @@ export function createDefaultState(): AppState {
     watchProgress: [],
     watchSessions: [],
     notificationsRead: [],
+    notifications: [],
+    acceptedRequests: [],
+    declinedRequests: [],
     recentSearches: [],
     followedTags: [],
     savedProfiles: [],
@@ -81,6 +96,20 @@ function isProfileEdit(value: unknown): value is ProfileEdit {
   if (!value || typeof value !== 'object') return false
   const record = value as Record<string, unknown>
   return typeof record.name === 'string' && typeof record.bio === 'string' && (record.link === null || typeof record.link === 'string')
+}
+
+/** Older stored edits have no handle or avatar. Fill them from the seed user. */
+function normalizeProfileEdit(value: unknown): ProfileEdit | null {
+  if (!isProfileEdit(value)) return null
+  const record = value as unknown as Record<string, unknown>
+  const base = repository.getUser(ME_ID)
+  return {
+    name: value.name,
+    bio: value.bio,
+    link: value.link,
+    handle: typeof record.handle === 'string' && record.handle.trim() ? record.handle : (base?.handle ?? 'manish'),
+    avatarUrl: typeof record.avatarUrl === 'string' ? record.avatarUrl : null,
+  }
 }
 
 function uniqueById<T extends { id: string }>(items: T[]): T[] {
@@ -131,13 +160,16 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
     recentSearches: Array.isArray(stored.recentSearches) ? stored.recentSearches : base.recentSearches,
     followedTags: Array.isArray(stored.followedTags) ? stored.followedTags : base.followedTags,
     savedProfiles: Array.isArray(stored.savedProfiles) ? stored.savedProfiles : base.savedProfiles,
-    profileEdits: isProfileEdit(stored.profileEdits) ? stored.profileEdits : base.profileEdits,
+    profileEdits: normalizeProfileEdit(stored.profileEdits) ?? base.profileEdits,
     seen: Array.isArray(stored.seen) ? stored.seen : base.seen,
     playlists: Array.isArray(stored.playlists) ? stored.playlists : base.playlists,
     collections,
     drafts: Array.isArray(stored.drafts) ? stored.drafts : base.drafts,
     chatMessages: Array.isArray(stored.chatMessages) ? stored.chatMessages : base.chatMessages,
     readChats: Array.isArray(stored.readChats) ? stored.readChats : base.readChats,
+    notifications: Array.isArray(stored.notifications) ? stored.notifications : base.notifications,
+    acceptedRequests: Array.isArray(stored.acceptedRequests) ? stored.acceptedRequests : base.acceptedRequests,
+    declinedRequests: Array.isArray(stored.declinedRequests) ? stored.declinedRequests : base.declinedRequests,
     notInterested: Array.isArray(stored.notInterested) ? stored.notInterested : base.notInterested,
     catchUpAt: typeof stored.catchUpAt === 'string' ? stored.catchUpAt : base.catchUpAt,
   }
@@ -227,6 +259,40 @@ function makeId(prefix: string): string {
   return `${prefix}_${random}`
 }
 
+/** Notification switches gate every activity row created by a local action. */
+function notifyAllowed(settings: Settings, type: NotificationType): boolean {
+  if (settings.pauseAllNotifications) return false
+  if (type === 'like') return settings.notifyLikes
+  if (type === 'comment' || type === 'reply') return settings.notifyComments
+  if (type === 'follow') return settings.notifyFollows
+  return true
+}
+
+/** Newest local row first. Seed rows are read separately and always stay below. */
+function withLocalNotification(
+  current: AppState,
+  input: { type: NotificationType; contentId?: string; commentId?: string; targetUserId?: string; detail?: string },
+): Notification[] {
+  if (!notifyAllowed(current.settings, input.type)) return current.notifications
+  const entry: Notification = {
+    id: makeId('nt_local'),
+    type: input.type,
+    actorId: current.sessionUserId,
+    contentId: input.contentId,
+    commentId: input.commentId,
+    targetUserId: input.targetUserId,
+    detail: input.detail,
+    read: false,
+    createdAt: nowIso(),
+    source: 'local',
+  }
+  return [entry, ...current.notifications]
+}
+
+function shelfName(current: AppState, collectionId: string): string {
+  return current.collections.find((collection) => collection.id === collectionId)?.name ?? 'Saved'
+}
+
 export const actions = {
   toggleLike(contentId: string): boolean {
     let liked = false
@@ -236,6 +302,7 @@ export const actions = {
       return {
         ...current,
         likes: exists ? current.likes.filter((like) => like.contentId !== contentId) : [...current.likes, { contentId, createdAt: nowIso() }],
+        notifications: exists ? current.notifications : withLocalNotification(current, { type: 'like', contentId }),
       }
     })
     return liked
@@ -247,11 +314,15 @@ export const actions = {
     setState((current) => {
       const exists = current.saves.some((save) => save.contentId === contentId)
       saved = !exists
+      const targetShelf = collectionId ?? 'col_saved'
       return {
         ...current,
         saves: exists
           ? current.saves.filter((save) => save.contentId !== contentId)
-          : [...current.saves, { contentId, createdAt: nowIso(), collectionId: collectionId ?? 'col_saved' }],
+          : [...current.saves, { contentId, createdAt: nowIso(), collectionId: targetShelf }],
+        notifications: exists
+          ? current.notifications
+          : withLocalNotification(current, { type: 'save', contentId, detail: shelfName(current, targetShelf) }),
       }
     })
     return saved
@@ -263,7 +334,11 @@ export const actions = {
       const exists = current.saves.some((save) => save.contentId === contentId && save.collectionId === collectionId)
       if (on) {
         if (exists) return current
-        return { ...current, saves: [...current.saves, { contentId, createdAt: nowIso(), collectionId }] }
+        return {
+          ...current,
+          saves: [...current.saves, { contentId, createdAt: nowIso(), collectionId }],
+          notifications: withLocalNotification(current, { type: 'save', contentId, detail: shelfName(current, collectionId) }),
+        }
       }
       if (!exists) return current
       return {
@@ -349,9 +424,55 @@ export const actions = {
       ...current,
       chatMessages: [
         ...current.chatMessages,
-        { id: makeId('dm_local'), userId, senderId: current.sessionUserId, text: clean, createdAt: nowIso() },
+        { id: makeId('dm_local'), userId, senderId: current.sessionUserId, text: clean, createdAt: nowIso(), readAt: null },
       ],
     }))
+  },
+
+  /** Read receipts for locally sent messages in one chat. */
+  markMyChatMessagesRead(userId: string): void {
+    if (!userId) return
+    setState((current) => {
+      const pending = current.chatMessages.some(
+        (message) => message.userId === userId && message.senderId === current.sessionUserId && message.readAt === null,
+      )
+      if (!pending) return current
+      const readAt = nowIso()
+      return {
+        ...current,
+        chatMessages: current.chatMessages.map((message) =>
+          message.userId === userId && message.senderId === current.sessionUserId && message.readAt === null
+            ? { ...message, readAt }
+            : message,
+        ),
+      }
+    })
+  },
+
+  acceptRequest(requestId: string): void {
+    if (!requestId) return
+    setState((current) =>
+      current.acceptedRequests.includes(requestId)
+        ? current
+        : {
+            ...current,
+            acceptedRequests: [...current.acceptedRequests, requestId],
+            declinedRequests: current.declinedRequests.filter((id) => id !== requestId),
+          },
+    )
+  },
+
+  declineRequest(requestId: string): void {
+    if (!requestId) return
+    setState((current) =>
+      current.declinedRequests.includes(requestId) && !current.acceptedRequests.includes(requestId)
+        ? current
+        : {
+            ...current,
+            declinedRequests: Array.from(new Set([...current.declinedRequests, requestId])),
+            acceptedRequests: current.acceptedRequests.filter((id) => id !== requestId),
+          },
+    )
   },
 
   markChatRead(userId: string): void {
@@ -373,11 +494,16 @@ export const actions = {
     setState((current) => {
       const exists = current.follows.some((follow) => follow.userId === current.sessionUserId && follow.targetId === targetId)
       following = !exists
+      if (exists || targetId === current.sessionUserId) {
+        return {
+          ...current,
+          follows: current.follows.filter((follow) => !(follow.userId === current.sessionUserId && follow.targetId === targetId)),
+        }
+      }
       return {
         ...current,
-        follows: exists
-          ? current.follows.filter((follow) => !(follow.userId === current.sessionUserId && follow.targetId === targetId))
-          : [...current.follows, { userId: current.sessionUserId, targetId, notify, createdAt: nowIso() }],
+        follows: [...current.follows, { userId: current.sessionUserId, targetId, notify, createdAt: nowIso() }],
+        notifications: withLocalNotification(current, { type: 'follow', targetUserId: targetId }),
       }
     })
     return following
@@ -412,6 +538,11 @@ export const actions = {
           likedByMe: false,
         },
       ],
+      notifications: withLocalNotification(current, {
+        type: input.parentId ? 'reply' : 'comment',
+        contentId: input.contentId,
+        commentId: id,
+      }),
     }))
     return id
   },
@@ -519,16 +650,25 @@ export const actions = {
     return saved
   },
 
-  updateProfile(patch: { name?: string; bio?: string; link?: string | null }): void {
+  updateProfile(patch: { name?: string; bio?: string; link?: string | null; handle?: string; avatarUrl?: string | null }): void {
     setState((current) => {
       const base = repository.getUser(current.sessionUserId)
       if (!base) return current
-      const previous: ProfileEdit = current.profileEdits ?? { name: base.name, bio: base.bio, link: base.link }
+      const previous: ProfileEdit = current.profileEdits ?? {
+        name: base.name,
+        bio: base.bio,
+        link: base.link,
+        handle: base.handle,
+        avatarUrl: null,
+      }
       const name = (patch.name ?? previous.name).trim().slice(0, 40) || base.name
       const bio = (patch.bio ?? previous.bio).trim().slice(0, 150)
       const rawLink = patch.link === undefined ? previous.link : patch.link
       const link = rawLink && rawLink.trim() ? rawLink.trim().slice(0, 200) : null
-      return { ...current, profileEdits: { name, bio, link } }
+      const rawHandle = (patch.handle ?? previous.handle).trim().replace(/^@/, '').toLowerCase()
+      const handle = rawHandle || base.handle
+      const avatarUrl = patch.avatarUrl === undefined ? previous.avatarUrl : patch.avatarUrl
+      return { ...current, profileEdits: { name, bio, link, handle, avatarUrl } }
     })
   },
 
@@ -643,14 +783,30 @@ export const actions = {
 
   markNotificationsRead(ids: string[]): void {
     if (ids.length === 0) return
-    setState((current) => ({
-      ...current,
-      notificationsRead: Array.from(new Set([...current.notificationsRead, ...ids])),
-    }))
+    setState((current) => {
+      const missing = ids.filter((id) => !current.notificationsRead.includes(id))
+      if (missing.length === 0) return current
+      return { ...current, notificationsRead: [...current.notificationsRead, ...missing] }
+    })
   },
 
   markAllNotificationsRead(ids: string[]): void {
-    setState((current) => ({ ...current, notificationsRead: Array.from(new Set([...current.notificationsRead, ...ids])) }))
+    setState((current) => {
+      const missing = ids.filter((id) => !current.notificationsRead.includes(id))
+      if (missing.length === 0) return current
+      return { ...current, notificationsRead: [...current.notificationsRead, ...missing] }
+    })
+  },
+
+  /** Remove every draft and its stored files. */
+  clearDrafts(): void {
+    setState((current) => {
+      if (current.drafts.length === 0) return current
+      for (const draft of current.drafts) {
+        for (const key of draft.mediaKeys) void deleteLocalFile(key)
+      }
+      return { ...current, drafts: [] }
+    })
   },
 
   toggleNotInterested(contentId: string): void {
@@ -679,6 +835,14 @@ export const actions = {
 
   /** Reset everything local. Seed data stays in code and is never edited. */
   resetDemoData(): void {
+    for (const item of state.uploads) {
+      for (const media of item.media) {
+        if (media.storageKey) void deleteLocalFile(media.storageKey)
+      }
+    }
+    for (const draft of state.drafts) {
+      for (const key of draft.mediaKeys) void deleteLocalFile(key)
+    }
     clearStoredState()
     state = createDefaultState()
     writeStoredState(state)

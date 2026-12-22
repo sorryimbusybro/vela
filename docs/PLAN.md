@@ -372,14 +372,15 @@ Docs, README and the public repo.
 - **Shipped:** `/upload` with the TikTok-style create screen (own top bar, square or 16:9 dropzone, drag and drop, photo strip with drag reorder and remove X, video player with frame strip, trim handles and cover picker, caption autocomplete and hashtag chips, Type, Visibility, Comments, Location, Add to shelf with inline create, Save to drafts, Post, toast with an Open link, plain error lines, `?type=short` and `?draft=` deep links). Files live in IndexedDB, metadata in the store; reloads keep posts and drafts. `/shelf` and `/shelf/:id` with shelf chips, shelf cards, 3/5 column grid, shared save sheet (checks on shelves holding the item), long-press or Edit multi-select, remove, move, create, rename, delete with a confirm row. `/activity` with six rows and filtered grids or lists. `/inbox` with Activity and Messages tabs, seeded conversations, `/inbox/chat/:userId`, unread clear on open, profile Message button linked. `/library` and `/history` redirect; side rail and create/saved buttons point at the new screens.
 - **Still open for a later piece:** cross-posting one file to several shapes in one post (a single upload has one kind), comment threads on uploaded posts use the same sheet but uploads carry no seeded comments, time budget and catch-up stay at their piece 6/7 state, and trim sets the saved range and duration while Watch plays the whole clip.
 
-### Piece 9: Inbox, settings and polish
+### Piece 9: Inbox, settings and polish (done)
 
-- Activity list with unread badges, mark read on open, upload notifications for followed channels.
-- Settings: appearance, playback, time budget, accessibility, data and reset demo data, about.
-- Offline state, error toasts, not found page.
-- Accessibility pass: focus rings, labels, keyboard paths, contrast, reduced motion, 200% zoom.
-- Performance pass: lazy routes, preload next short, image sizes, no layout shift.
-- **Done when:** all screens match the empty, loading and error states in `DESIGN.md`, and keyboard and screen reader passes complete on the main flows.
+- Activity list with unread badges, mark read on open, day groups, filters and real rows from local actions.
+- Messages with search, a people picker, requests with Accept and Decline, richer chat with day groups, read ticks, plain-text emoji and Escape/back paths.
+- Settings: Account, Privacy, Playback, Notifications, Appearance, Accessibility, Data and About, all wired to real behaviour and persisted.
+- Shell menus: profile three-dot has Settings and Your activity; shell avatar menu has Settings, Your activity and Sign out.
+- **Done when:** the checks below hold at 390 and 1440 in dark and light, typecheck, lint and both builds pass, and the live site is verified.
+- **Shipped:** `/inbox` top bar with search and settings icons, Activity/Messages tabs with unread counts, Activity filter chips, day groups (Today, Yesterday, date), rows with medium-weight handle, thumbnail, clock time and unread dot, post sheet or short/watch/profile targets, Mark all as read in an overflow menu, one-line empty states per filter. Local notifications from like, comment/reply, follow and save rows sit above the seeded rows; unread counts drive tab and shell badges. Messages: search, New message people picker, conversation rows, Requests view with Accept/Decline, private message-request seeds. Chat: View profile link, day groups, time under each bubble, right-aligned burgundy-tint own bubbles, single then double read ticks, emoji button inserting plain text `:)`, Escape closes and back works. Settings at `/settings` (stacked on phone) and `/settings/:section` (sidebar sections on desktop): Account with square-crop avatar upload, handle check and Save; Privacy switches and segmented controls that change the comment composer, messages and requests, chat activity line and a private profile label; Playback read by VideoPlayer (autoplay, speed, data saver) and Shorts (autoplay, speed, muted, data saver); Notification switches and Pause all gating local rows; theme segmented control and reduce motion; larger text, high contrast and captions default through root classes and tokens; storage line and three clear actions with confirm rows inside sheets; About. Shell avatar menu with Sign out plain line. README and screenshots updated.
+- **Still open for a later piece:** time budget screen, offline/PWA polish, catch-up refinements, folder-level data export, and an account system (Sign out is a demo plain line by design).
 
 ### Piece 10: Ship and optional Supabase
 

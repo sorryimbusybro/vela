@@ -8,7 +8,7 @@ import { Input } from '../../components/ui/Input'
 import { cn } from '../../lib/cn'
 import { formatCount, relativeTime } from '../../lib/format'
 import { actions, useAppState } from '../../store/appStore'
-import { getCommentsFor, getUser } from '../../store/selectors'
+import { getCommentPermission, getCommentsFor, getUser } from '../../store/selectors'
 import type { Comment, ContentItem } from '../../types/models'
 
 function CommentRow({
@@ -18,7 +18,7 @@ function CommentRow({
 }: {
   comment: Comment
   reply?: boolean
-  onReply: (comment: Comment, handle: string) => void
+  onReply?: (comment: Comment, handle: string) => void
 }) {
   const state = useAppState()
   const author = getUser(state, comment.authorId)
@@ -54,15 +54,17 @@ function CommentRow({
             <Heart size={14} strokeWidth={1.75} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
             {likeCount > 0 ? <span className="tabular-nums">{formatCount(likeCount)}</span> : <span>Like</span>}
           </button>
-          <button
-            type="button"
-            aria-label={`Reply to ${author.name}`}
-            onClick={() => onReply(comment, author.handle)}
-            className="inline-flex h-7 items-center gap-1 rounded-sm px-1.5 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text"
-          >
-            <Reply size={14} strokeWidth={1.75} aria-hidden="true" />
-            Reply
-          </button>
+          {onReply ? (
+            <button
+              type="button"
+              aria-label={`Reply to ${author.name}`}
+              onClick={() => onReply(comment, author.handle)}
+              className="inline-flex h-7 items-center gap-1 rounded-sm px-1.5 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text"
+            >
+              <Reply size={14} strokeWidth={1.75} aria-hidden="true" />
+              Reply
+            </button>
+          ) : null}
         </div>
       </div>
     </li>
@@ -95,6 +97,8 @@ export function CommentsSheet({
   onCloseRef.current = onClose
   const titleId = useId()
   const comments = getCommentsFor(state, item.threadId)
+  // Settings > Privacy > Who can comment decides whether the composer appears.
+  const permission = getCommentPermission(state, item)
   const roots = comments.filter((comment) => !comment.parentId || !comments.some((parent) => parent.id === comment.parentId))
   const repliesOf = (commentId: string) => comments.filter((comment) => comment.parentId === commentId)
 
@@ -205,9 +209,14 @@ export function CommentsSheet({
               {roots.map((comment) => (
                 <li key={comment.id} className="flex flex-col gap-4">
                   <ul className="flex flex-col gap-4">
-                    <CommentRow comment={comment} onReply={startReply} />
+                    <CommentRow comment={comment} onReply={permission.allowed ? startReply : undefined} />
                     {repliesOf(comment.id).map((reply) => (
-                      <CommentRow key={reply.id} comment={reply} reply onReply={startReply} />
+                      <CommentRow
+                        key={reply.id}
+                        comment={reply}
+                        reply
+                        onReply={permission.allowed ? startReply : undefined}
+                      />
                     ))}
                   </ul>
                 </li>
@@ -217,29 +226,35 @@ export function CommentsSheet({
         </div>
 
         <footer className="shrink-0 border-t border-line bg-surface px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 md:pb-3">
-          {replyTo ? (
-            <div className="mb-2 flex items-center justify-between gap-2 text-meta text-text-2">
-              <span className="truncate">Replying to @{replyTo.handle}</span>
-              <button type="button" onClick={() => setReplyTo(null)} className="font-medium text-accent hover:underline">
-                Cancel
-              </button>
-            </div>
-          ) : null}
-          <form onSubmit={submit} className="flex items-center gap-2">
-            <Input
-              ref={inputRef}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder={replyTo ? `Reply to @${replyTo.handle}…` : 'Add a comment…'}
-              aria-label={replyTo ? `Reply to @${replyTo.handle}` : 'Add a comment'}
-              autoComplete="off"
-              maxLength={500}
-              wrapperClassName="flex-1"
-            />
-            <Button type="submit" size="md" disabled={!text.trim()} className="h-11 md:h-11">
-              Post
-            </Button>
-          </form>
+          {!permission.allowed ? (
+            <p className="text-body-sm text-text-2">{permission.reason}</p>
+          ) : (
+            <>
+              {replyTo ? (
+                <div className="mb-2 flex items-center justify-between gap-2 text-meta text-text-2">
+                  <span className="truncate">Replying to @{replyTo.handle}</span>
+                  <button type="button" onClick={() => setReplyTo(null)} className="font-medium text-accent hover:underline">
+                    Cancel
+                  </button>
+                </div>
+              ) : null}
+              <form onSubmit={submit} className="flex items-center gap-2">
+                <Input
+                  ref={inputRef}
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  placeholder={replyTo ? `Reply to @${replyTo.handle}…` : 'Add a comment…'}
+                  aria-label={replyTo ? `Reply to @${replyTo.handle}` : 'Add a comment'}
+                  autoComplete="off"
+                  maxLength={500}
+                  wrapperClassName="flex-1"
+                />
+                <Button type="submit" size="md" disabled={!text.trim()} className="h-11 md:h-11">
+                  Post
+                </Button>
+              </form>
+            </>
+          )}
         </footer>
       </div>
     </div>,

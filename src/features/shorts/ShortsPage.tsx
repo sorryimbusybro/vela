@@ -105,7 +105,7 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
             key={short.id}
             short={short}
             active={index === active}
-            near={Math.abs(index - active) <= 1}
+            near={!state.settings.dataSaver && Math.abs(index - active) <= 1}
             muted={muted}
             getSaved={getSaved}
             onBlocked={onBlocked}

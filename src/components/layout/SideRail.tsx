@@ -15,7 +15,7 @@ import { MOODS } from '../../config'
 import { cn } from '../../lib/cn'
 import { MOOD_ICONS } from '../../lib/moodIcons'
 import { useAppState } from '../../store/appStore'
-import { getSessionUser, unreadNotifications } from '../../store/selectors'
+import { getInboxCounts, getSessionUser } from '../../store/selectors'
 import { Badge } from '../ui/Badge'
 import { Logo, SailMark } from '../ui/Logo'
 
@@ -59,7 +59,7 @@ export function SideRail() {
   const libraryType = params.get('type')
   const collection = params.get('collection')
   const me = getSessionUser(state)
-  const unread = unreadNotifications(state, me.id).filter((notification) => !notification.read).length
+  const unread = getInboxCounts(state).total
   const youActive = ['/profile', `/u/${me.handle}`, `/u/${me.id}`, `/@${me.handle}`, `/@${me.id}`].includes(pathname)
 
   return (

@@ -1,4 +1,4 @@
-import { BadgeCheck, Bookmark, ChevronDown, ExternalLink, LayoutGrid, Link2, MessageCircle, Share2, UserPlus } from 'lucide-react'
+import { BadgeCheck, Bookmark, ChevronDown, ExternalLink, LayoutGrid, Link2, Lock, MessageCircle, Share2, UserPlus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
@@ -183,6 +183,12 @@ export function ProfilePage() {
           ) : null}
         </p>
         {user.bio ? <p className="mt-2 line-clamp-2 max-w-[440px] text-body-sm text-text-2">{user.bio}</p> : null}
+        {isOwn && state.settings.privateAccount ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface-2 px-2 py-1 text-meta font-medium text-text-2">
+            <Lock size={13} strokeWidth={1.75} aria-hidden="true" />
+            Private account
+          </p>
+        ) : null}
         {user.link ? (
           <a
             href={user.link}

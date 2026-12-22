@@ -194,7 +194,8 @@ export function UploadPage() {
   const [kind, setKind] = useState<Kind>(initialType === 'short' ? 'short' : initialType === 'video' ? 'video' : 'post')
   const [caption, setCaption] = useState('')
   const [visibility, setVisibility] = useState<'public' | 'followers'>('public')
-  const [commentsEnabled, setCommentsEnabled] = useState(true)
+  // New uploads follow Settings > Privacy > Who can comment: Nobody starts with comments off.
+  const [commentsEnabled, setCommentsEnabled] = useState(state.settings.commentsAudience !== 'nobody')
   const [location, setLocation] = useState('')
   const [selectedShelves, setSelectedShelves] = useState<string[]>([])
   const [creatingShelf, setCreatingShelf] = useState(false)

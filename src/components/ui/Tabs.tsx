@@ -6,6 +6,7 @@ export interface TabItem {
   label: string
   to?: string
   active: boolean
+  count?: number
   onClick?: () => void
 }
 
@@ -22,6 +23,16 @@ interface TabsProps {
  * Tabs follow Instagram/X: a quiet 48px row, 15px labels, and a short 3px rounded
  * indicator centered under the active label. No chunky full-width underline.
  */
+function TabCount({ count }: { count?: number }) {
+  if (!count || count <= 0) return null
+  return (
+    <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-fill px-1 text-[10px] font-semibold leading-none tabular-nums text-on-accent">
+      {count > 99 ? '99+' : count}
+      <span className="sr-only"> unread</span>
+    </span>
+  )
+}
+
 export function Tabs({ items, label, variant = 'home', equal = true, className }: TabsProps) {
   return (
     <nav
@@ -44,6 +55,7 @@ export function Tabs({ items, label, variant = 'home', equal = true, className }
           return (
             <Link key={key} to={item.to} aria-current={item.active ? 'page' : undefined} className={classes}>
               {item.label}
+              <TabCount count={item.count} />
             </Link>
           )
         }
@@ -56,6 +68,7 @@ export function Tabs({ items, label, variant = 'home', equal = true, className }
             className={classes}
           >
             {item.label}
+            <TabCount count={item.count} />
           </button>
         )
       })}

@@ -1,4 +1,4 @@
-import type { SeedConversation } from '../../types/models'
+import type { SeedConversation, SeedMessageRequest } from '../../types/models'
 
 /** Seed direct messages for the demo user (u_me). Written by hand, one conversation per person. */
 export const CONVERSATIONS: SeedConversation[] = [
@@ -35,5 +35,27 @@ export const CONVERSATIONS: SeedConversation[] = [
       { id: 'dm_09', senderId: 'u_me', text: 'What is the quietest route for a 5k near the harbor?', createdAt: '2026-12-18T07:10:00.000Z' },
       { id: 'dm_10', senderId: 'u_diego', text: 'Along the water to the lighthouse and back. Before 7am it is empty.', createdAt: '2026-12-18T07:22:00.000Z' },
     ],
+  },
+]
+
+/** Message requests from people the demo user does not follow. */
+export const MESSAGE_REQUESTS: SeedMessageRequest[] = [
+  {
+    id: 'mr_01',
+    userId: 'u_kenji',
+    text: 'Hey, I saw your harbor shot. Would it be okay if I used it as a cover for a loop I made?',
+    createdAt: '2026-12-21T18:15:00.000Z',
+  },
+  {
+    id: 'mr_02',
+    userId: 'u_noor',
+    text: 'Do you still shoot film? I have two rolls of 400 going spare if you want them.',
+    createdAt: '2026-12-20T09:40:00.000Z',
+  },
+  {
+    id: 'mr_03',
+    userId: 'u_devon',
+    text: 'That spreadsheet template you posted, is it still online anywhere?',
+    createdAt: '2026-12-18T21:05:00.000Z',
   },
 ]

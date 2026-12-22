@@ -4,7 +4,7 @@ import { MY_HANDLE } from '../../config'
 import { cn } from '../../lib/cn'
 import { Avatar } from '../ui/Avatar'
 import { useAppState } from '../../store/appStore'
-import { getSessionUser, unreadNotifications } from '../../store/selectors'
+import { getInboxCounts, getSessionUser } from '../../store/selectors'
 import { Badge } from '../ui/Badge'
 
 const SLOT = 'flex h-14 flex-col items-center justify-center gap-0.5 transition-colors duration-[120ms] ease-out'
@@ -17,7 +17,7 @@ export function BottomBar() {
   const { pathname } = useLocation()
   const state = useAppState()
   const me = getSessionUser(state)
-  const unread = unreadNotifications(state, me.id).filter((notification) => !notification.read).length
+  const unread = getInboxCounts(state).total
   const youPaths = ['/profile', `/u/${MY_HANDLE}`, '/u/u_me', `/@${MY_HANDLE}`, '/@u_me']
   const active = {
     home: pathname === '/',
