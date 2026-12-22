@@ -47,6 +47,8 @@ export interface Media {
   height: number
   alt: string
   credit?: string
+  /** IndexedDB key for a file the user uploaded on this device. */
+  storageKey?: string
 }
 
 /** One content table holds shorts, videos, posts and stories. */
@@ -71,6 +73,11 @@ export interface ContentItem {
   status: ContentStatus
   /** Story only. Seed stories stay active in demo mode. */
   expiresAt?: string | null
+  /** Upload only: plain text location, comment switch and trimmed range. */
+  location?: string | null
+  commentsEnabled?: boolean
+  trimStartSec?: number
+  trimEndSec?: number
 }
 
 export type Post = ContentItem & { kind: 'post' }
@@ -96,6 +103,7 @@ export interface Like {
   createdAt: string
 }
 
+/** A save is one item in one shelf. The same item can sit in several shelves. */
 export interface Save {
   contentId: string
   createdAt: string
@@ -116,7 +124,7 @@ export interface WatchSession {
   contentId: string
 }
 
-/** A shelf in One Shelf: Watch later, Liked, Saved or a user collection. */
+/** A shelf in One Shelf: Watch later, Favourites, Saved or a custom shelf. */
 export interface Collection {
   id: string
   name: string
@@ -189,4 +197,38 @@ export interface Sound {
   artist: string
   durationSec: number
   usageCount: number
+}
+
+/** Local draft from the Create screen. Files live in IndexedDB under mediaKeys. */
+export interface Draft {
+  id: string
+  kind: 'short' | 'video' | 'post'
+  caption: string
+  visibility: Visibility
+  commentsEnabled: boolean
+  location: string
+  collectionIds: string[]
+  mediaKeys: string[]
+  mediaTypes: Array<'video' | 'image'>
+  posterDataUrl: string | null
+  trimStartSec: number
+  trimEndSec: number
+  durationSec: number | null
+  createdAt: string
+}
+
+/** A locally sent direct message. Seed messages live in data/seed/messages.ts. */
+export interface ChatMessage {
+  id: string
+  userId: string
+  senderId: string
+  text: string
+  createdAt: string
+}
+
+/** Seed conversation with one person. `unread` is cleared when the chat is opened. */
+export interface SeedConversation {
+  userId: string
+  unread: number
+  messages: Array<{ id: string; senderId: string; text: string; createdAt: string }>
 }

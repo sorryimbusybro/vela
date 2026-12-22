@@ -3,9 +3,10 @@ import { AppShell } from './components/layout/AppShell'
 import { MOODS, SETTINGS_SECTIONS } from './config'
 import { HomePage } from './features/home/HomePage'
 import { CatchUpPage } from './features/inbox/CatchUpPage'
+import { ChatPage } from './features/inbox/ChatPage'
 import { InboxPage } from './features/inbox/InboxPage'
-import { HistoryPage } from './features/library/HistoryPage'
-import { LibraryPage } from './features/library/LibraryPage'
+import { ActivityPage } from './features/library/ActivityPage'
+import { ShelfPage } from './features/library/ShelfPage'
 import { MoodPage } from './features/moods/MoodPage'
 import { PlaylistEditorPage } from './features/playlists/PlaylistEditorPage'
 import { PlaylistPage } from './features/playlists/PlaylistPage'
@@ -66,12 +67,22 @@ const routes: RouteObject[] = [
       {
         path: 'upload',
         element: <UploadPage />,
-        handle: { topBar: { mode: 'back', title: 'Upload' }, hideBottomBarOnPhone: true } satisfies RouteHandle,
+        // The create screen draws its own top bar: X, Create post, Post.
+        handle: { hideBottomBarOnPhone: true } satisfies RouteHandle,
       },
       { path: 'inbox', element: <InboxPage />, handle: { topBar: { mode: 'title', title: 'Inbox' } } satisfies RouteHandle },
+      {
+        path: 'inbox/chat/:chatId',
+        element: <ChatPage />,
+        // Chat draws its own header and composer.
+        handle: { hideBottomBarOnPhone: true } satisfies RouteHandle,
+      },
       { path: 'catchup', element: <CatchUpPage />, handle: { topBar: { mode: 'back', title: 'Catch-up' } } satisfies RouteHandle },
-      { path: 'library', element: <LibraryPage />, handle: { topBar: { mode: 'back', title: 'Library' } } satisfies RouteHandle },
-      { path: 'history', element: <HistoryPage />, handle: { topBar: { mode: 'back', title: 'History' } } satisfies RouteHandle },
+      { path: 'shelf', element: <ShelfPage />, handle: {} satisfies RouteHandle },
+      { path: 'shelf/:id', element: <ShelfPage />, handle: {} satisfies RouteHandle },
+      { path: 'activity', element: <ActivityPage />, handle: { topBar: { mode: 'back', title: 'Your activity' } } satisfies RouteHandle },
+      { path: 'library', element: <Navigate to="/shelf" replace />, handle: { topBar: { mode: 'back', title: 'Library' } } satisfies RouteHandle },
+      { path: 'history', element: <Navigate to="/activity?view=history" replace />, handle: { topBar: { mode: 'back', title: 'History' } } satisfies RouteHandle },
       {
         path: 'playlists/:id',
         element: <PlaylistPage />,

@@ -78,19 +78,21 @@ export function HomePage() {
     () => state.follows.filter((follow) => follow.userId === me.id).map((follow) => follow.targetId),
     [state.follows, me.id],
   )
+  const ownIds = useMemo(() => state.uploads.map((item) => item.id), [state.uploads])
 
   const feed = useMemo(() => {
     const selectedMood = mood as Mood | null
-    if (tab === 'posts') return rankPosts(items, { mood: selectedMood, followedIds })
-    if (tab === 'videos') return rankVideos(items, { mood: selectedMood })
+    if (tab === 'posts') return rankPosts(items, { mood: selectedMood, followedIds, ownIds })
+    if (tab === 'videos') return rankVideos(items, { mood: selectedMood, ownIds })
     if (tab === 'subscribed') return rankSubscribed(items, { mood: selectedMood, followedIds })
     return rankMix(items, {
       mood: selectedMood,
       followedIds,
       seen: state.seen,
       notInterested: state.notInterested,
+      ownIds,
     })
-  }, [tab, items, mood, followedIds, state.seen, state.notInterested])
+  }, [tab, items, mood, followedIds, ownIds, state.seen, state.notInterested])
 
   const groups = useMemo(() => {
     if (tab !== 'subscribed') return []

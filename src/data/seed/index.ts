@@ -4,3 +4,5 @@ export { POSTS, SHORTS, STORIES, VIDEOS, ALL_SEED_CONTENT, CONTENT_BY_ID } from 
 export { COMMENTS } from './comments'
 export { PLAYLISTS, SYSTEM_COLLECTIONS } from './playlists'
 export { NOTIFICATIONS } from './notifications'
+export { CONVERSATIONS } from './messages'
+export { TRENDING_SEARCHES } from './search'

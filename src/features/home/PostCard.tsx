@@ -8,6 +8,7 @@ import { seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
 import { getCommentsFor, getUser, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
+import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { CommentsSheet } from './CommentsSheet'
 
 function Caption({ text }: { text: string }) {
@@ -164,6 +165,7 @@ export function PostCard({ item, eager = false }: { item: ContentItem; eager?: b
   const comments = getCommentsFor(state, item.threadId)
   const likeCount = seedLikeCount(item.id) + (liked ? 1 : 0)
   const [commentsOpen, setCommentsOpen] = useState(false)
+  const [shelfOpen, setShelfOpen] = useState(false)
 
   if (!author) return null
 
@@ -220,9 +222,9 @@ export function PostCard({ item, eager = false }: { item: ContentItem; eager?: b
         </button>
         <button
           type="button"
-          aria-pressed={saved}
-          aria-label={saved ? `Remove post by ${authorLabel} from saved` : `Save post by ${authorLabel}`}
-          onClick={() => actions.toggleSave(item.id)}
+          aria-haspopup="dialog"
+          aria-label={saved ? `Save post by ${authorLabel} to a shelf, saved now` : `Save post by ${authorLabel} to a shelf`}
+          onClick={() => setShelfOpen(true)}
           className={cn(actionClass(saved), 'ml-auto')}
         >
           <Bookmark size={22} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
@@ -242,6 +244,7 @@ export function PostCard({ item, eager = false }: { item: ContentItem; eager?: b
       </p>
 
       <CommentsSheet open={commentsOpen} onClose={() => setCommentsOpen(false)} item={item} authorName={authorLabel} />
+      <SaveToShelfSheet item={item} open={shelfOpen} onClose={() => setShelfOpen(false)} />
     </article>
   )
 }

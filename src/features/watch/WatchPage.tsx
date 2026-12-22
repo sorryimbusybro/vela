@@ -1,19 +1,19 @@
 import { BadgeCheck, Bookmark, CirclePlay, Heart, Share2 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { HashtagText } from '../../components/ui/HashtagText'
 import { useToast } from '../../components/ui/Toast'
-import { repository } from '../../data/repository'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDate, formatDuration } from '../../lib/format'
 import { rankVideos, seedLikeCount, seedViewCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
-import { getUser, isFollowing, isLiked, isSaved } from '../../store/selectors'
+import { getAllContent, getUser, isFollowing, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
+import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { VideoPlayer } from './VideoPlayer'
 
 function actionClass(active: boolean): string {
@@ -24,7 +24,8 @@ function actionClass(active: boolean): string {
 }
 
 function UpNextCard({ video }: { video: ContentItem }) {
-  const author = repository.getUser(video.authorId)
+  const state = useAppState()
+  const author = getUser(state, video.authorId)
   const media = video.media[0]
   if (!author || !media) return null
   return (
@@ -55,7 +56,8 @@ export function WatchPage() {
   const { id = '' } = useParams()
   const state = useAppState()
   const toast = useToast()
-  const videos = useMemo(() => repository.getSeedContent().filter((item) => item.kind === 'video'), [])
+  const [shelfOpen, setShelfOpen] = useState(false)
+  const videos = useMemo(() => getAllContent(state).filter((item) => item.kind === 'video'), [state])
   const video = videos.find((item) => item.id === id)
   const upNext = useMemo(() => rankVideos(videos.filter((item) => item.id !== id), { mood: null }), [videos, id])
 
@@ -150,9 +152,9 @@ export function WatchPage() {
               </button>
               <button
                 type="button"
-                aria-pressed={saved}
-                aria-label={saved ? 'Remove video from saved' : 'Save video'}
-                onClick={() => actions.toggleSave(video.id)}
+                aria-haspopup="dialog"
+                aria-label={saved ? 'Save video to a shelf, saved now' : 'Save video to a shelf'}
+                onClick={() => setShelfOpen(true)}
                 className={actionClass(saved)}
               >
                 <Bookmark size={18} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
@@ -179,6 +181,7 @@ export function WatchPage() {
           </ul>
         </aside>
       </div>
+      <SaveToShelfSheet item={video} open={shelfOpen} onClose={() => setShelfOpen(false)} />
     </div>
   )
 }

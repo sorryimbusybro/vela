@@ -362,15 +362,15 @@ Docs, README and the public repo.
 - **Done when:** search finds people, videos, shorts, posts, playlists and tags, and profile tabs show the right items for each format.
 - **Shipped:** TikTok-style profile at `/@handle`, `/u/:id` and `/profile` (centred top bar, 96px avatar, verified badge, stats, Follow / Following with unfollow sheet, friends or message button, Edit profile, tab bar, square grid, likes tab, empty states). People rows in search and follower lists with Follow buttons. Search at `/search` with live debounce, Enter, flat group chips, recent searches and trending terms. Tag pages at `/tag/:name` with count, Follow button and the same tab bar. Follows, tag follows and recent searches persist in the store. Flat burgundy app icon with the white flame, V and play triangle, regenerated for PWA, maskable, Apple touch and favicon.
 
-### Piece 8: Upload, One Shelf and the new features
+### Piece 8: Upload, One Shelf and inbox basics (done)
 
-- Upload flow with file pick, shapes (Short, Video, Photo post), cross-post, cover, caption, tags, mood, visibility and publish.
-- Cross-posted items share a thread. Comments show on every shape.
-- One Shelf: saved items across formats, filters, collections, continue watching.
-- Time budget: setting, ring, Shorts pause card.
-- Moods: five feeds and chips.
-- Catch-up: queue and "Mark all as seen".
-- **Done when:** one uploaded file can appear as a short, a video and a post with one shared comment thread, and every new feature reads and writes the store correctly.
+- Upload flow with file pick, type (Short, Video, Photo post), cover, caption with @ and # autocomplete, tags, visibility, comment switch, location, shelves and publish or save to drafts.
+- One Shelf: saved items across formats, shelf chips and cards, a 3 or 5 column grid, a save-to-shelf sheet on posts, shorts and videos, edit mode with multi-select, remove, move, create, rename and delete shelves.
+- Your activity: Your posts, Drafts, Liked, Saved, Comments and Watch history with real counts and filtered views.
+- Inbox basics: Activity list with unread dots, folded into the tabs, and Messages with seeded conversations and a local chat composer.
+- **Done when:** an uploaded video is on the feed, profile, chosen shelves and Your activity after a reload, shelves stay in sync from every save button, and activity and chat read and write the store.
+- **Shipped:** `/upload` with the TikTok-style create screen (own top bar, square or 16:9 dropzone, drag and drop, photo strip with drag reorder and remove X, video player with frame strip, trim handles and cover picker, caption autocomplete and hashtag chips, Type, Visibility, Comments, Location, Add to shelf with inline create, Save to drafts, Post, toast with an Open link, plain error lines, `?type=short` and `?draft=` deep links). Files live in IndexedDB, metadata in the store; reloads keep posts and drafts. `/shelf` and `/shelf/:id` with shelf chips, shelf cards, 3/5 column grid, shared save sheet (checks on shelves holding the item), long-press or Edit multi-select, remove, move, create, rename, delete with a confirm row. `/activity` with six rows and filtered grids or lists. `/inbox` with Activity and Messages tabs, seeded conversations, `/inbox/chat/:userId`, unread clear on open, profile Message button linked. `/library` and `/history` redirect; side rail and create/saved buttons point at the new screens.
+- **Still open for a later piece:** cross-posting one file to several shapes in one post (a single upload has one kind), comment threads on uploaded posts use the same sheet but uploads carry no seeded comments, time budget and catch-up stay at their piece 6/7 state, and trim sets the saved range and duration while Watch plays the whole clip.
 
 ### Piece 9: Inbox, settings and polish
 

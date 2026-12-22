@@ -6,11 +6,15 @@ import '@fontsource/instrument-serif/400-italic.css'
 import './styles/index.css'
 import { App } from './App'
 import { registerPwa } from './lib/pwa'
+import { hydrateUploadMedia } from './store/appStore'
 
 registerPwa()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Uploaded files live in IndexedDB. Swap in fresh object URLs before the first paint.
+hydrateUploadMedia().finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})

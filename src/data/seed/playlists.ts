@@ -45,6 +45,6 @@ export const PLAYLISTS: Playlist[] = [
 
 export const SYSTEM_COLLECTIONS: Collection[] = [
   { id: 'col_watch_later', name: 'Watch later', createdAt: '2026-01-01T00:00:00.000Z', isSystem: true },
-  { id: 'col_liked', name: 'Liked', createdAt: '2026-01-01T00:00:00.000Z', isSystem: true },
-  { id: 'col_saved', name: 'Saved', createdAt: '2026-01-01T00:00:00.000Z', isSystem: true },
+  { id: 'col_favourites', name: 'Favourites', createdAt: '2026-01-01T00:00:01.000Z', isSystem: true },
+  { id: 'col_saved', name: 'Saved', createdAt: '2026-01-01T00:00:02.000Z', isSystem: true },
 ]

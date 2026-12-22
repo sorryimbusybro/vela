@@ -1,7 +1,9 @@
 import type {
+  ChatMessage,
   Collection,
   Comment,
   ContentItem,
+  Draft,
   Follow,
   Like,
   Playlist,
@@ -35,6 +37,9 @@ export interface AppState {
   seen: string[]
   playlists: Playlist[]
   collections: Collection[]
+  drafts: Draft[]
+  chatMessages: ChatMessage[]
+  readChats: string[]
   notInterested: string[]
   catchUpAt: string | null
 }

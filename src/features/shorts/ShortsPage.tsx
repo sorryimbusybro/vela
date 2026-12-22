@@ -3,8 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { SHORTS_TABS, type ShortsTab } from '../../config'
 import { repository } from '../../data/repository'
+import { SHORTS_TABS, type ShortsTab } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { rankShorts } from '../../lib/rank'
@@ -174,7 +174,13 @@ export function ShortsPage() {
     () => state.follows.filter((follow) => follow.userId === me.id).map((follow) => follow.targetId),
     [state.follows, me.id],
   )
-  const shorts = useMemo(() => rankShorts(repository.getSeedContent(), { tab, followedIds }), [tab, followedIds])
+  // Depend on uploads and follows, not the whole state: watching a short marks it seen, and that
+  // state change must not rebuild the feed list.
+  const ownIds = useMemo(() => state.uploads.map((item) => item.id), [state.uploads])
+  const shorts = useMemo(
+    () => rankShorts([...state.uploads, ...repository.getSeedContent()], { tab, followedIds, ownIds }),
+    [state.uploads, tab, followedIds, ownIds],
+  )
 
   return (
     <section className="relative mx-auto h-dvh w-full max-w-[430px] overflow-hidden bg-bg md:h-[calc(100dvh-56px)] md:border-x md:border-line xl:h-[calc(100dvh-64px)]">

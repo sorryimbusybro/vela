@@ -52,6 +52,10 @@ export function isSaved(state: AppState, contentId: string): boolean {
   return state.saves.some((save) => save.contentId === contentId)
 }
 
+export function isSavedIn(state: AppState, contentId: string, collectionId: string): boolean {
+  return state.saves.some((save) => save.contentId === contentId && save.collectionId === collectionId)
+}
+
 export function isFollowing(state: AppState, targetId: string): boolean {
   if (targetId === state.sessionUserId) return false
   return state.follows.some((follow) => follow.userId === state.sessionUserId && follow.targetId === targetId)
@@ -170,11 +174,102 @@ export function unreadNotifications(state: AppState, userId: string) {
 
 export function getSavedContent(state: AppState): ContentItem[] {
   const all = getAllContent(state)
-  return state.saves
+  const seen = new Set<string>()
+  const out: ContentItem[] = []
+  for (const save of state.saves.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+    if (seen.has(save.contentId)) continue
+    const item = all.find((entry) => entry.id === save.contentId)
+    if (!item) continue
+    seen.add(save.contentId)
+    out.push(item)
+  }
+  return out
+}
+
+/** Saved items in one shelf, newest save first. One cell per item even if saved twice. */
+export function getShelfContent(state: AppState, collectionId: string): ContentItem[] {
+  const all = getAllContent(state)
+  const seen = new Set<string>()
+  const out: ContentItem[] = []
+  for (const save of state.saves.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+    if ((save.collectionId ?? 'col_saved') !== collectionId || seen.has(save.contentId)) continue
+    const item = all.find((entry) => entry.id === save.contentId)
+    if (!item) continue
+    seen.add(save.contentId)
+    out.push(item)
+  }
+  return out
+}
+
+/** Unique item count for every shelf id. */
+export function getShelfCounts(state: AppState): Record<string, number> {
+  const known = new Set(getAllContent(state).map((item) => item.id))
+  const perShelf = new Map<string, Set<string>>()
+  for (const save of state.saves) {
+    if (!known.has(save.contentId)) continue
+    const shelfId = save.collectionId ?? 'col_saved'
+    const set = perShelf.get(shelfId) ?? new Set<string>()
+    set.add(save.contentId)
+    perShelf.set(shelfId, set)
+  }
+  return Object.fromEntries(Array.from(perShelf.entries()).map(([id, set]) => [id, set.size]))
+}
+
+/** Own local comments, newest first. */
+export function getOwnComments(state: AppState) {
+  return state.comments
+    .filter((comment) => comment.authorId === state.sessionUserId)
     .slice()
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .map((save) => all.find((item) => item.id === save.contentId))
-    .filter((item): item is ContentItem => Boolean(item))
+}
+
+/** Watched items, newest first, with saved progress. */
+export function getWatchHistory(state: AppState) {
+  const all = getAllContent(state)
+  return state.watchProgress
+    .slice()
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map((entry) => ({ ...entry, item: all.find((item) => item.id === entry.contentId) }))
+    .filter((entry): entry is typeof entry & { item: ContentItem } => Boolean(entry.item))
+}
+
+export interface ConversationView {
+  user: User
+  messages: Array<{ id: string; senderId: string; text: string; createdAt: string }>
+  lastText: string
+  lastAt: string
+  lastFromMe: boolean
+  unread: number
+}
+
+/** Seed conversations merged with locally sent messages, newest conversation first. */
+export function getConversations(state: AppState): ConversationView[] {
+  const seed = repository.getSeedConversations()
+  const userIds = new Set<string>([...seed.map((conversation) => conversation.userId), ...state.chatMessages.map((message) => message.userId)])
+  const list: ConversationView[] = []
+  for (const userId of userIds) {
+    const view = getConversation(state, userId)
+    if (view) list.push(view)
+  }
+  return list.sort((a, b) => b.lastAt.localeCompare(a.lastAt))
+}
+
+export function getConversation(state: AppState, userId: string): ConversationView | null {
+  const user = getUser(state, userId)
+  if (!user) return null
+  const seedConversation = repository.getSeedConversations().find((conversation) => conversation.userId === userId)
+  const local = state.chatMessages.filter((message) => message.userId === userId)
+  const messages = [...(seedConversation?.messages ?? []), ...local].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const last = messages[messages.length - 1]
+  const read = state.readChats.includes(userId)
+  return {
+    user,
+    messages,
+    lastText: last?.text ?? '',
+    lastAt: last?.createdAt ?? '',
+    lastFromMe: last?.senderId === state.sessionUserId,
+    unread: read ? 0 : (seedConversation?.unread ?? 0),
+  }
 }
 
 export function getLikedContent(state: AppState): ContentItem[] {

@@ -80,7 +80,7 @@ export function SideRail() {
           to="/inbox"
           icon={Bell}
           label="Inbox"
-          active={pathname === '/inbox' || pathname === '/catchup'}
+          active={pathname === '/inbox' || pathname.startsWith('/inbox/') || pathname === '/catchup'}
           badge={unread}
         />
         <RailItem to="/profile" icon={CircleUserRound} label="You" active={youActive} />
@@ -88,12 +88,7 @@ export function SideRail() {
 
       <nav aria-label="Library" className="flex flex-col gap-2">
         <GroupLabel>Library</GroupLabel>
-        <RailItem
-          to="/library"
-          icon={Bookmark}
-          label="Library"
-          active={pathname === '/library' && !libraryType && !collection}
-        />
+        <RailItem to="/shelf" icon={Bookmark} label="Library" active={pathname === '/shelf'} />
         <RailItem
           to="/library?type=playlists"
           icon={ListVideo}
@@ -101,18 +96,23 @@ export function SideRail() {
           active={pathname === '/library' && libraryType === 'playlists'}
         />
         <RailItem
-          to="/library?collection=watch-later"
+          to="/shelf/col_watch_later"
           icon={Clock}
           label="Watch later"
-          active={pathname === '/library' && collection === 'watch-later'}
+          active={pathname === '/shelf/col_watch_later'}
         />
         <RailItem
-          to="/library?collection=liked"
+          to="/profile?tab=liked"
           icon={Heart}
           label="Liked"
-          active={pathname === '/library' && collection === 'liked'}
+          active={pathname === '/profile' && collection === 'liked'}
         />
-        <RailItem to="/history" icon={History} label="History" active={pathname === '/history'} />
+        <RailItem
+          to="/activity?view=history"
+          icon={History}
+          label="History"
+          active={pathname === '/activity'}
+        />
       </nav>
 
       <nav aria-label="Moods" className="flex flex-col gap-2">

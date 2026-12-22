@@ -22,7 +22,7 @@ export function BottomBar() {
   const active = {
     home: pathname === '/',
     shorts: pathname.startsWith('/shorts'),
-    inbox: pathname === '/inbox' || pathname === '/catchup',
+    inbox: pathname === '/inbox' || pathname.startsWith('/inbox/') || pathname === '/catchup',
     you: youPaths.includes(pathname) || pathname === '/settings' || pathname.startsWith('/settings/'),
   }
 

@@ -1,7 +1,8 @@
-import type { Collection, Comment, ContentItem, Notification, Playlist, PlaylistItem, Sound, User } from '../types/models'
+import type { Collection, Comment, ContentItem, Notification, Playlist, PlaylistItem, SeedConversation, Sound, User } from '../types/models'
 import {
   ALL_SEED_CONTENT,
   COMMENTS,
+  CONVERSATIONS,
   CONTENT_BY_ID,
   ME_ID,
   NOTIFICATIONS,
@@ -26,6 +27,7 @@ export interface VelaRepository {
   getSeedComments(): Comment[]
   getSeedPlaylists(): Playlist[]
   getSeedNotifications(): Notification[]
+  getSeedConversations(): SeedConversation[]
   getSounds(): Sound[]
   getSystemCollections(): Collection[]
   getSeedFollows(): Array<{ userId: string; targetId: string }>
@@ -47,6 +49,7 @@ export const seedRepository: VelaRepository = {
   getSeedComments: () => COMMENTS,
   getSeedPlaylists: () => PLAYLISTS,
   getSeedNotifications: () => NOTIFICATIONS,
+  getSeedConversations: () => CONVERSATIONS,
   getSounds: () => SOUNDS,
   getSystemCollections: () => SYSTEM_COLLECTIONS,
   getSeedFollows: () => SEED_FOLLOWS,

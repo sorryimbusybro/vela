@@ -58,13 +58,29 @@ export function seedViewCount(id: string): number {
 }
 
 /** Shorts feed order: seeded shuffle per session, so a refresh keeps the same order. */
+/** Your own uploads go first, in upload order (newest first). Nothing else moves. */
+function ownFirst(list: ContentItem[], ownIds: string[] | undefined): ContentItem[] {
+  if (!ownIds || ownIds.length === 0) return list
+  const byId = new Map(list.map((item) => [item.id, item]))
+  const own: ContentItem[] = []
+  for (const id of ownIds) {
+    const item = byId.get(id)
+    if (item) {
+      own.push(item)
+      byId.delete(id)
+    }
+  }
+  if (own.length === 0) return list
+  return [...own, ...list.filter((item) => byId.has(item.id))]
+}
+
 export function rankShorts(
   items: ContentItem[],
-  options: { tab: 'foryou' | 'following'; followedIds: string[]; seed?: number },
+  options: { tab: 'foryou' | 'following'; followedIds: string[]; ownIds?: string[]; seed?: number },
 ): ContentItem[] {
   const followed = new Set(options.followedIds)
   const pool = items.filter(
-    (item) => item.kind === 'short' && (options.tab === 'foryou' || followed.has(item.authorId)),
+    (item) => item.kind === 'short' && (options.tab === 'foryou' || followed.has(item.authorId) || (options.ownIds ?? []).includes(item.id)),
   )
   const random = mulberry32((options.seed ?? getSessionSeed()) ^ hashString(`shorts:${options.tab}`))
   const list = [...pool]
@@ -72,7 +88,7 @@ export function rankShorts(
     const swap = Math.floor(random() * (index + 1))
     ;[list[index], list[swap]] = [list[swap], list[index]]
   }
-  return list
+  return ownFirst(list, options.ownIds)
 }
 
 export interface FeedOptions {
@@ -80,6 +96,7 @@ export interface FeedOptions {
   followedIds: string[]
   seen: string[]
   notInterested: string[]
+  ownIds?: string[]
   seed?: number
 }
 
@@ -113,28 +130,31 @@ export function rankMix(items: ContentItem[], options: FeedOptions): ContentItem
   const seenIds = new Set(options.seen)
   const unseen = wanted.filter((item) => !seenIds.has(item.id))
   const seenItems = wanted.filter((item) => seenIds.has(item.id))
-  return [...shuffle(unseen), ...shuffle(seenItems), ...hidden]
+  return [...ownFirst([...shuffle(unseen), ...shuffle(seenItems)], options.ownIds), ...hidden]
 }
 
-/** Posts: people you follow first, then recommended, newest first inside each group. */
+/** Posts: your own posts first, then people you follow, then recommended, newest first inside each group. */
 export function rankPosts(
   items: ContentItem[],
-  options: { mood: Mood | null; followedIds: string[] },
+  options: { mood: Mood | null; followedIds: string[]; ownIds?: string[] },
 ): ContentItem[] {
   const followed = new Set(options.followedIds)
+  const own = new Set(options.ownIds ?? [])
   const posts = items.filter((item) => item.kind === 'post' && matchesMood(item, options.mood))
   const byNewest = (a: ContentItem, b: ContentItem) => b.createdAt.localeCompare(a.createdAt)
   return [
-    ...posts.filter((item) => followed.has(item.authorId)).sort(byNewest),
-    ...posts.filter((item) => !followed.has(item.authorId)).sort(byNewest),
+    ...posts.filter((item) => own.has(item.id)).sort(byNewest),
+    ...posts.filter((item) => !own.has(item.id) && followed.has(item.authorId)).sort(byNewest),
+    ...posts.filter((item) => !own.has(item.id) && !followed.has(item.authorId)).sort(byNewest),
   ]
 }
 
-/** Videos: mood filter, newest first. */
-export function rankVideos(items: ContentItem[], options: { mood: Mood | null }): ContentItem[] {
-  return items
+/** Videos: mood filter, your own uploads first, then newest first. */
+export function rankVideos(items: ContentItem[], options: { mood: Mood | null; ownIds?: string[] }): ContentItem[] {
+  const sorted = items
     .filter((item) => item.kind === 'video' && matchesMood(item, options.mood))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return ownFirst(sorted, options.ownIds)
 }
 
 /** Subscribed: newest first from followed channels. Caller groups by day. */

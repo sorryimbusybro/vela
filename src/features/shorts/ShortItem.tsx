@@ -12,6 +12,7 @@ import { actions, useAppState } from '../../store/appStore'
 import { getCommentsFor, getUser, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem, WatchProgress } from '../../types/models'
 import { CommentsSheet } from '../home/CommentsSheet'
+import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 
 interface ShortItemProps {
   short: ContentItem
@@ -34,6 +35,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
   const [paused, setPaused] = useState(true)
   const [progress, setProgress] = useState(0)
   const [commentsOpen, setCommentsOpen] = useState(false)
+  const [shelfOpen, setShelfOpen] = useState(false)
 
   const liked = isLiked(state, short.id)
   const saved = isSaved(state, short.id)
@@ -231,9 +233,9 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
 
             <button
               type="button"
-              aria-pressed={saved}
-              aria-label={saved ? `Remove short by ${author.name} from saved` : `Save short by ${author.name}`}
-              onClick={() => actions.toggleSave(short.id)}
+              aria-haspopup="dialog"
+              aria-label={saved ? `Save short by ${author.name} to a shelf, saved now` : `Save short by ${author.name} to a shelf`}
+              onClick={() => setShelfOpen(true)}
               className="flex flex-col items-center gap-1 rounded-lg text-on-accent"
             >
               <span
@@ -296,6 +298,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
       ) : null}
 
       <CommentsSheet open={commentsOpen} onClose={() => setCommentsOpen(false)} item={short} authorName={author.name} />
+      <SaveToShelfSheet item={short} open={shelfOpen} onClose={() => setShelfOpen(false)} />
     </section>
   )
 }

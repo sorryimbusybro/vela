@@ -27,6 +27,14 @@ Piece 7 is in place for search, profiles and discovery:
 - **Tags** at `/tag/:name`: post count, a Follow button for the tag and the same tab bar and grid.
 - **App icon:** the Vela mark is now a flat burgundy rounded square with the white flame, V and play triangle. The PWA icons (192, 512, maskable), Apple touch icon, favicon and in-app logo use the same flat artwork.
 
+Piece 8 is in place for upload, the saved library and inbox basics:
+
+- **Create post** at `/upload` (deep link `/upload?type=short` preselects Short): own top bar with X, centred "Create post" and a "Post" text button that stays disabled until there is content. A square dropzone on phone, 16:9 on desktop, with file picker and drag and drop. Several photos or one video, with plain error lines for wrong types and size limits (50 MB video, 10 MB photo, up to 10 photos). Video preview shows a real player, play and pause, a thumbnail scrubber and a trim handle pair for start and end. Photo preview is a strip with drag to reorder and a remove X on each tile. Caption box with @ people and # tag autocomplete from the store, a counter and hashtag suggestion chips. Type row (Short, Video, Post) preselected from the file, visibility (Everyone, Followers), comment switch, plain text location and a cover chooser beside the caption. "Add to shelf" chips with inline shelf creation. Bottom bar with bordered "Save to drafts" and solid burgundy "Post". Posted items go to the feed (your own items show first), your profile grid, the chosen shelves and Your activity. A toast confirms with an "Open" link. Drafts appear under Your activity and reopen in the create screen. Uploaded files live in IndexedDB on this device, so posts survive a reload.
+- **One Shelf** at `/shelf` and `/shelf/:id`: header "Your library", flat shelf chips, an edit button and a shortcut to Your activity. Horizontal shelf cards with a cover, name and item count, then a 3-column phone or 5-column desktop grid of square cells with 2px gaps. Every save button on posts, shorts and videos opens a shelf sheet with checks on the shelves already holding the item. Edit mode (or a long press) selects several items to remove or move to another shelf; counts update. Custom shelves can be created, renamed and deleted with a confirm row inside the sheet. System shelves: Watch later, Favourites, Saved. Calm empty state with a link to the feed.
+- **Your activity** at `/activity` (from the profile three-dot menu and Your library): rows for Your posts, Drafts, Liked, Saved, Comments and Watch history, each with a count and a chevron into a filtered grid or list from real store data.
+- **Inbox** at `/inbox`: Activity and Messages tabs. Activity rows show the actor avatar, one line of text, the post thumbnail where it fits, the time and an unread dot; opening a row marks it read. Messages lists seeded conversations with avatar, name, last line and time, and opens a chat at `/inbox/chat/:userId` with a composer that appends local messages. The message button on profiles opens that chat.
+- **Shell wiring:** the create button opens `/upload`, the saved icon on your profile opens `/shelf`, the side rail Library, Watch later and History links open real screens, and `/library` and `/history` redirect to `/shelf` and `/activity?view=history`.
+
 ## Docs
 
 - [Research](docs/RESEARCH.md): what TikTok, Instagram and YouTube do, with numbers and sources.
@@ -55,8 +63,16 @@ Piece 7 is in place for search, profiles and discovery:
 
 ![Vela search results on a desktop in light theme](docs/screenshots/search-desktop-light.png)
 
+![Vela create post screen on a phone in dark theme](docs/screenshots/upload-phone-dark.png)
+
+![Vela create post screen on a desktop in light theme](docs/screenshots/upload-desktop-light.png)
+
+![Vela library on a phone in dark theme](docs/screenshots/shelf-phone-dark.png)
+
+![Vela library on a desktop in light theme](docs/screenshots/shelf-desktop-light.png)
+
 ## Live app
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Shorts, Watch, profiles and search run on the bundled demo data and media. Follows, tag follows, profile edits and recent searches are saved in this browser only.
+The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Shorts, Watch, profiles, search, the library and inbox run on the bundled demo data and media. Uploads, drafts, shelves, chats, follows, profile edits and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the saved range and duration; playback of the full clip is unchanged. Playlists, stories, mood pages for uploads and the remaining inbox extras wait for a later piece.

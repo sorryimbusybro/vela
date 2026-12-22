@@ -4,14 +4,21 @@ import { cn } from '../../lib/cn'
 
 type ToastTone = 'default' | 'success' | 'error'
 
+interface ToastAction {
+  label: string
+  /** App path such as `/watch/c_up_1`. The base is added here. */
+  to: string
+}
+
 interface ToastItem {
   id: number
   message: string
   tone: ToastTone
+  action?: ToastAction
 }
 
 interface ToastValue {
-  show: (message: string, options?: { tone?: ToastTone; durationMs?: number }) => void
+  show: (message: string, options?: { tone?: ToastTone; durationMs?: number; action?: ToastAction }) => void
 }
 
 const ToastContext = createContext<ToastValue | null>(null)
@@ -32,9 +39,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const show = useCallback(
-    (message: string, options?: { tone?: ToastTone; durationMs?: number }) => {
+    (message: string, options?: { tone?: ToastTone; durationMs?: number; action?: ToastAction }) => {
       const id = nextId.current++
-      const item: ToastItem = { id, message, tone: options?.tone ?? 'default' }
+      const item: ToastItem = { id, message, tone: options?.tone ?? 'default', action: options?.action }
       setToasts((current) => [...current.slice(-2), item])
       window.setTimeout(() => dismiss(id), options?.durationMs ?? 3500)
     },
@@ -42,6 +49,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo(() => ({ show }), [show])
+  const base = import.meta.env.BASE_URL
 
   return (
     <ToastContext.Provider value={value}>
@@ -69,6 +77,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 className={toast.tone === 'error' ? 'shrink-0 text-danger' : toast.tone === 'success' ? 'shrink-0 text-success' : 'shrink-0 text-text-2'}
               />
               <span className="min-w-0">{toast.message}</span>
+              {toast.action ? (
+                <a
+                  href={`${base}${toast.action.to.replace(/^\//, '')}`}
+                  onClick={() => dismiss(toast.id)}
+                  className="ml-1 shrink-0 rounded-sm px-1 text-body-sm font-semibold text-accent underline-offset-2 hover:underline"
+                >
+                  {toast.action.label}
+                </a>
+              ) : null}
             </div>
           )
         })}

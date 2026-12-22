@@ -230,7 +230,7 @@ export function ProfilePage() {
               <button type="button" onClick={shareProfile} aria-label="Share profile" title="Share profile" className={SQUARE_BUTTON}>
                 <Share2 size={20} strokeWidth={1.75} aria-hidden="true" />
               </button>
-              <Link to="/library" aria-label="Saved library" title="Saved library" className={SQUARE_BUTTON}>
+              <Link to="/shelf" aria-label="Saved library" title="Saved library" className={SQUARE_BUTTON}>
                 <Bookmark size={20} strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </>
@@ -255,7 +255,7 @@ export function ProfilePage() {
                   <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
                 </button>
               </div>
-              <Link to="/inbox" aria-label={`Message ${user.name}`} title={`Message ${user.name}`} className={SQUARE_BUTTON}>
+              <Link to={`/inbox/chat/${user.id}`} aria-label={`Message ${user.name}`} title={`Message ${user.name}`} className={SQUARE_BUTTON}>
                 <MessageCircle size={20} strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </>

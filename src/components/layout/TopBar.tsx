@@ -1,4 +1,4 @@
-import { ArrowLeft, Bell, Link2, MoreHorizontal, Pencil, Search, Settings, Share2, Upload } from 'lucide-react'
+import { ArrowLeft, Bell, History, Link2, MoreHorizontal, Pencil, Search, Settings, Share2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useMatches, useNavigate, useParams } from 'react-router'
 import { cn } from '../../lib/cn'
@@ -100,6 +100,10 @@ function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
               <Link to={`/@${handle}?edit=1`} onClick={closeMenu} className={MENU_ROW}>
                 <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
                 Edit profile
+              </Link>
+              <Link to="/activity" onClick={closeMenu} className={MENU_ROW}>
+                <History size={18} strokeWidth={1.75} aria-hidden="true" />
+                Your activity
               </Link>
               <Link to="/settings" onClick={closeMenu} className={MENU_ROW}>
                 <Settings size={18} strokeWidth={1.75} aria-hidden="true" />

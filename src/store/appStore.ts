@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { repository } from '../data/repository'
 import { ME_ID } from '../data/seed'
+import { getLocalFile, MISSING_MEDIA_URL } from '../lib/localMedia'
 import { writeStoredState, readStoredState, clearStoredState } from '../lib/storage'
 import { dayKey } from '../lib/time'
-import type { ContentItem, Playlist, ProfileEdit, Settings, TimeBudget } from '../types/models'
+import type { Collection, ContentItem, Draft, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
 import type { AppState } from '../types/store'
 
 const DEFAULT_SETTINGS: Settings = {
@@ -48,9 +49,32 @@ export function createDefaultState(): AppState {
     seen: [],
     playlists: [],
     collections: repository.getSystemCollections().map((collection) => ({ ...collection })),
+    drafts: [],
+    chatMessages: [],
+    readChats: [],
     notInterested: [],
     catchUpAt: null,
   }
+}
+
+/** System shelves always exist; custom shelves from storage are kept after them. */
+function mergeCollections(base: Collection[], stored: unknown): Collection[] {
+  if (!Array.isArray(stored)) return base
+  const storedList = stored.filter(
+    (entry): entry is Collection =>
+      !!entry && typeof entry === 'object' && typeof (entry as Collection).id === 'string' && typeof (entry as Collection).name === 'string',
+  )
+  const storedById = new Map(storedList.map((collection) => [collection.id, collection]))
+  const systems = base
+    .filter((collection) => collection.isSystem)
+    .map((collection) => {
+      const saved = storedById.get(collection.id)
+      return saved ? { ...collection, name: saved.name || collection.name, createdAt: saved.createdAt ?? collection.createdAt } : collection
+    })
+  const customs = storedList
+    .filter((collection) => !collection.isSystem)
+    .map((collection) => ({ ...collection, isSystem: false }))
+  return [...systems, ...customs]
 }
 
 function isProfileEdit(value: unknown): value is ProfileEdit {
@@ -80,6 +104,15 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
   const settings = { ...base.settings, ...(stored.settings ?? {}) }
   const timeBudget = { ...base.timeBudget, ...(stored.timeBudget ?? {}) }
   if (settings.timeBudgetMin === undefined) settings.timeBudgetMin = timeBudget.dailyMinutes
+  const collections = mergeCollections(base.collections, stored.collections)
+  const knownCollectionIds = new Set(collections.map((collection) => collection.id))
+  // Old saves with no shelf (or an old system shelf) land in Saved.
+  const storedSaves: Save[] = Array.isArray(stored.saves)
+    ? stored.saves.map((save) => ({
+        ...save,
+        collectionId: save.collectionId && knownCollectionIds.has(save.collectionId) ? save.collectionId : 'col_saved',
+      }))
+    : base.saves
   const merged: AppState = {
     ...base,
     ...stored,
@@ -88,7 +121,7 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
     sessionUserId: stored.sessionUserId || base.sessionUserId,
     follows: Array.isArray(stored.follows) ? stored.follows : base.follows,
     likes: Array.isArray(stored.likes) ? stored.likes : base.likes,
-    saves: Array.isArray(stored.saves) ? stored.saves : base.saves,
+    saves: storedSaves,
     comments: Array.isArray(stored.comments) ? stored.comments : base.comments,
     commentLikes: Array.isArray(stored.commentLikes) ? stored.commentLikes : base.commentLikes,
     uploads: Array.isArray(stored.uploads) ? stored.uploads : base.uploads,
@@ -101,7 +134,10 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
     profileEdits: isProfileEdit(stored.profileEdits) ? stored.profileEdits : base.profileEdits,
     seen: Array.isArray(stored.seen) ? stored.seen : base.seen,
     playlists: Array.isArray(stored.playlists) ? stored.playlists : base.playlists,
-    collections: Array.isArray(stored.collections) && stored.collections.length > 0 ? stored.collections : base.collections,
+    collections,
+    drafts: Array.isArray(stored.drafts) ? stored.drafts : base.drafts,
+    chatMessages: Array.isArray(stored.chatMessages) ? stored.chatMessages : base.chatMessages,
+    readChats: Array.isArray(stored.readChats) ? stored.readChats : base.readChats,
     notInterested: Array.isArray(stored.notInterested) ? stored.notInterested : base.notInterested,
     catchUpAt: typeof stored.catchUpAt === 'string' ? stored.catchUpAt : base.catchUpAt,
   }
@@ -147,6 +183,41 @@ export function useAppState(): AppState {
   return useSyncExternalStore(subscribe, getState, getState)
 }
 
+/**
+ * Replace stored upload file references with fresh object URLs from IndexedDB.
+ * Runs once before the first render, so uploaded media survives a reload.
+ */
+export async function hydrateUploadMedia(): Promise<void> {
+  const current = state
+  if (current.uploads.length === 0) return
+  const cache = new Map<string, string>()
+  let changed = false
+  const uploads = await Promise.all(
+    current.uploads.map(async (item) => {
+      if (!item.media.some((media) => media.storageKey)) return item
+      const media = await Promise.all(
+        item.media.map(async (entry) => {
+          if (!entry.storageKey) return entry
+          let url = cache.get(entry.storageKey)
+          if (!url) {
+            const blob = await getLocalFile(entry.storageKey).catch(() => undefined)
+            url = blob ? URL.createObjectURL(blob) : MISSING_MEDIA_URL
+            cache.set(entry.storageKey, url)
+          }
+          return url === entry.url ? entry : { ...entry, url }
+        }),
+      )
+      if (media.every((entry, index) => entry === item.media[index])) return item
+      changed = true
+      return { ...item, media }
+    }),
+  )
+  if (changed) {
+    state = { ...state, uploads }
+    listeners.forEach((listener) => listener())
+  }
+}
+
 function nowIso(): string {
   return new Date().toISOString()
 }
@@ -170,7 +241,8 @@ export const actions = {
     return liked
   },
 
-  toggleSave(contentId: string, collectionId: string | null = null): boolean {
+  /** Quick bookmark toggle: adds to one shelf or removes the item from every shelf. */
+  toggleSave(contentId: string, collectionId: string | null = 'col_saved'): boolean {
     let saved = false
     setState((current) => {
       const exists = current.saves.some((save) => save.contentId === contentId)
@@ -179,10 +251,114 @@ export const actions = {
         ...current,
         saves: exists
           ? current.saves.filter((save) => save.contentId !== contentId)
-          : [...current.saves, { contentId, createdAt: nowIso(), collectionId }],
+          : [...current.saves, { contentId, createdAt: nowIso(), collectionId: collectionId ?? 'col_saved' }],
       }
     })
     return saved
+  },
+
+  /** Put one item in a shelf, or take it out of that shelf. Other shelves are not touched. */
+  setSaveIn(contentId: string, collectionId: string, on: boolean): void {
+    setState((current) => {
+      const exists = current.saves.some((save) => save.contentId === contentId && save.collectionId === collectionId)
+      if (on) {
+        if (exists) return current
+        return { ...current, saves: [...current.saves, { contentId, createdAt: nowIso(), collectionId }] }
+      }
+      if (!exists) return current
+      return {
+        ...current,
+        saves: current.saves.filter((save) => !(save.contentId === contentId && save.collectionId === collectionId)),
+      }
+    })
+  },
+
+  /** Remove items from one shelf, or from every shelf when collectionId is null. */
+  removeSaves(contentIds: string[], collectionId: string | null): void {
+    if (contentIds.length === 0) return
+    const ids = new Set(contentIds)
+    setState((current) => ({
+      ...current,
+      saves: current.saves.filter(
+        (save) => !(ids.has(save.contentId) && (collectionId === null || save.collectionId === collectionId)),
+      ),
+    }))
+  },
+
+  /** Move items into a shelf. fromCollectionId null means take them out of every shelf first. */
+  moveSaves(contentIds: string[], toCollectionId: string, fromCollectionId: string | null): void {
+    if (contentIds.length === 0) return
+    const ids = new Set(contentIds)
+    const time = nowIso()
+    setState((current) => {
+      const rest = current.saves.filter(
+        (save) => !(ids.has(save.contentId) && (fromCollectionId === null || save.collectionId === fromCollectionId)),
+      )
+      const already = new Set(rest.filter((save) => save.collectionId === toCollectionId).map((save) => save.contentId))
+      const additions: Save[] = contentIds
+        .filter((id) => !already.has(id))
+        .map((contentId) => ({ contentId, createdAt: time, collectionId: toCollectionId }))
+      return { ...current, saves: [...rest, ...additions] }
+    })
+  },
+
+  createCollection(name: string): string {
+    const id = makeId('col_local')
+    const clean = name.trim().slice(0, 24) || 'New shelf'
+    setState((current) => ({
+      ...current,
+      collections: [...current.collections, { id, name: clean, createdAt: nowIso(), isSystem: false }],
+    }))
+    return id
+  },
+
+  renameCollection(id: string, name: string): void {
+    const clean = name.trim().slice(0, 24)
+    if (!clean) return
+    setState((current) => ({
+      ...current,
+      collections: current.collections.map((collection) => (collection.id === id ? { ...collection, name: clean } : collection)),
+    }))
+  },
+
+  /** Delete a custom shelf. System shelves cannot be deleted. Items on it stay in other shelves. */
+  deleteCollection(id: string): void {
+    setState((current) => {
+      const target = current.collections.find((collection) => collection.id === id)
+      if (!target || target.isSystem) return current
+      return {
+        ...current,
+        collections: current.collections.filter((collection) => collection.id !== id),
+        saves: current.saves.filter((save) => save.collectionId !== id),
+      }
+    })
+  },
+
+  addDraft(draft: Draft): void {
+    setState((current) => ({ ...current, drafts: uniqueById([draft, ...current.drafts.filter((entry) => entry.id !== draft.id)]) }))
+  },
+
+  removeDraft(id: string): void {
+    setState((current) => ({ ...current, drafts: current.drafts.filter((draft) => draft.id !== id) }))
+  },
+
+  sendMessage(userId: string, text: string): void {
+    const clean = text.trim().slice(0, 1000)
+    if (!userId || !clean) return
+    setState((current) => ({
+      ...current,
+      chatMessages: [
+        ...current.chatMessages,
+        { id: makeId('dm_local'), userId, senderId: current.sessionUserId, text: clean, createdAt: nowIso() },
+      ],
+    }))
+  },
+
+  markChatRead(userId: string): void {
+    if (!userId) return
+    setState((current) =>
+      current.readChats.includes(userId) ? current : { ...current, readChats: [...current.readChats, userId] },
+    )
   },
 
   moveSave(contentId: string, collectionId: string | null): void {
@@ -378,10 +554,13 @@ export const actions = {
 
   markSeen(contentIds: string[]): void {
     if (contentIds.length === 0) return
-    setState((current) => ({
-      ...current,
-      seen: Array.from(new Set([...current.seen, ...contentIds])),
-    }))
+    setState((current) => {
+      if (contentIds.every((id) => current.seen.includes(id))) return current
+      return {
+        ...current,
+        seen: Array.from(new Set([...current.seen, ...contentIds])),
+      }
+    })
   },
 
   markCaughtUp(at: string = nowIso()): void {
