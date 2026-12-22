@@ -1,0 +1,31 @@
+name: Import payload
+
+on:
+  push:
+    paths:
+      - '.github/workflows/import-payload.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Import tarball
+        run: |
+          PAGE="https://tmpfiles.org/w7ASkLi6hGwc/vela.tgz"
+          DL=$(curl -sL "$PAGE" | grep -oE 'https://tmpfiles.org/dl/[^"]+' | head -1)
+          echo "Download: $DL"
+          curl -sL "$DL" -o /tmp/vela.tgz
+          ls -la /tmp/vela.tgz
+          tar -xzf /tmp/vela.tgz -C .
+          rm -f .github/workflows/import-payload.yml
+          git config user.name "Manish"
+          git config user.email "itsentertainingbro@gmail.com"
+          git add -A
+          git commit -m "Publish the piece 8 build"
+          git push origin HEAD:main
