@@ -91,7 +91,6 @@ export function BottomBar() {
               src={me.avatarUrl}
               alt={me.name}
               size={24}
-              className={cn(active.you && 'ring-2 ring-accent ring-offset-2 ring-offset-bg')}
             />
             <SlotLabel active={active.you}>You</SlotLabel>
           </Link>

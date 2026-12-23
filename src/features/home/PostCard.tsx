@@ -1,16 +1,28 @@
-import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle } from 'lucide-react'
-import { useRef, useState, type TouchEvent } from 'react'
-import { Link } from 'react-router'
+import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle, Repeat2, Share2 } from 'lucide-react'
+import { useEffect, useRef, useState, type TouchEvent } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { SoundCredit } from '../../components/ui/SoundCredit'
+import { useToast } from '../../components/ui/Toast'
+import { useRecordView } from '../../hooks/useRecordView'
 import { cn } from '../../lib/cn'
 import { formatCount, relativeTime } from '../../lib/format'
-import { seedLikeCount } from '../../lib/rank'
+import { contentPath } from '../../lib/links'
+import { seedLikeCount, seedRepostCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
-import { getCommentsFor, getUser, isLiked, isSaved } from '../../store/selectors'
+import {
+  getCommentsFor,
+  getContentById,
+  getViewCount,
+  getUser,
+  isLiked,
+  isReposted,
+  isSaved,
+} from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { CommentsSheet } from './CommentsSheet'
+import { ShareSheet } from './ShareSheet'
 
 function Caption({ text }: { text: string }) {
   const parts = text.split(/(#[A-Za-z0-9_]+)/g)
@@ -31,20 +43,50 @@ function Caption({ text }: { text: string }) {
 
 function actionClass(active: boolean): string {
   return cn(
-    'inline-flex h-11 items-center gap-1.5 rounded-full px-2.5 text-text-2 transition-[color,background-color,transform] duration-[120ms] ease-out hover:bg-surface-2 hover:text-text active:scale-[0.96]',
+    'inline-flex h-11 items-center gap-1 rounded-full px-2 text-text-2 transition-[color,background-color,transform] duration-[120ms] ease-out hover:bg-surface-2 hover:text-text active:scale-[0.96]',
     active && 'text-accent hover:text-accent',
   )
 }
 
-function PostMedia({ item, authorName, eager }: { item: ContentItem; authorName: string; eager: boolean }) {
+function PostMedia({
+  item,
+  authorName,
+  eager,
+  liked,
+}: {
+  item: ContentItem
+  authorName: string
+  eager: boolean
+  liked: boolean
+}) {
   const media = item.media
   const trackRef = useRef<HTMLDivElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
   const lastTap = useRef<{ time: number; x: number; y: number } | null>(null)
-  const liked = useAppState().likes.some((like) => like.contentId === item.id)
+  const [burst, setBurst] = useState<{ key: number; x: number; y: number } | null>(null)
+  const burstTimer = useRef<number | null>(null)
 
-  const likeOnDouble = () => {
+  useEffect(
+    () => () => {
+      if (burstTimer.current) window.clearTimeout(burstTimer.current)
+    },
+    [],
+  )
+
+  const likeOnDouble = (clientX?: number, clientY?: number) => {
     if (!liked) actions.toggleLike(item.id)
+    const frame = frameRef.current
+    let x = 50
+    let y = 50
+    if (frame && clientX !== undefined && clientY !== undefined) {
+      const rect = frame.getBoundingClientRect()
+      x = Math.min(92, Math.max(8, ((clientX - rect.left) / rect.width) * 100))
+      y = Math.min(92, Math.max(8, ((clientY - rect.top) / rect.height) * 100))
+    }
+    if (burstTimer.current) window.clearTimeout(burstTimer.current)
+    setBurst({ key: Date.now(), x, y })
+    burstTimer.current = window.setTimeout(() => setBurst(null), 780)
   }
 
   const goTo = (next: number) => {
@@ -72,7 +114,7 @@ function PostMedia({ item, authorName, eager }: { item: ContentItem; authorName:
     const now = Date.now()
     if (previous && now - previous.time < 300 && Math.abs(touch.clientX - previous.x) < 14 && Math.abs(touch.clientY - previous.y) < 14) {
       lastTap.current = null
-      likeOnDouble()
+      likeOnDouble(touch.clientX, touch.clientY)
     } else {
       lastTap.current = { time: now, x: touch.clientX, y: touch.clientY }
     }
@@ -83,9 +125,10 @@ function PostMedia({ item, authorName, eager }: { item: ContentItem; authorName:
 
   return (
     <div
+      ref={frameRef}
       className="relative select-none overflow-hidden bg-surface-2"
       style={{ aspectRatio: ratio }}
-      onDoubleClick={likeOnDouble}
+      onDoubleClick={(event) => likeOnDouble(event.clientX, event.clientY)}
       onTouchStart={onTouchStart}
     >
       <div
@@ -108,6 +151,18 @@ function PostMedia({ item, authorName, eager }: { item: ContentItem; authorName:
           </div>
         ))}
       </div>
+
+      {burst ? (
+        <span
+          key={burst.key}
+          aria-hidden="true"
+          data-like-burst="true"
+          className="like-burst pointer-events-none absolute z-10 text-accent"
+          style={{ left: `${burst.x}%`, top: `${burst.y}%` }}
+        >
+          <Heart size={92} fill="currentColor" strokeWidth={0} />
+        </span>
+      ) : null}
 
       {media.length > 1 ? (
         <>
@@ -158,22 +213,105 @@ function PostMedia({ item, authorName, eager }: { item: ContentItem; authorName:
   )
 }
 
-export function PostCard({ item, eager = false }: { item: ContentItem; eager?: boolean }) {
+function QuotedCard({ quotedId }: { quotedId: string }) {
   const state = useAppState()
+  const quoted = getContentById(state, quotedId)
+  const author = quoted ? getUser(state, quoted.authorId) : undefined
+  if (!quoted || !author) return null
+  const media = quoted.media[0]
+  return (
+    <Link
+      to={contentPath(quoted)}
+      className="mt-2 flex items-center gap-3 rounded-md border border-line p-3 transition-colors duration-[120ms] hover:bg-surface-2"
+      aria-label={`Quoted ${quoted.kind} by ${author.name}`}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <Avatar name={author.name} src={author.avatarUrl} size={24} alt="" />
+          <span className="truncate text-meta font-semibold text-text">{author.name}</span>
+          <span className="truncate text-meta text-text-2">@{author.handle}</span>
+        </span>
+        <span className="mt-1 line-clamp-2 block text-body-sm text-text">
+          {(quoted.title ?? quoted.caption).trim() || 'Photo post'}
+        </span>
+      </span>
+      {media ? (
+        <img
+          src={media.posterUrl ?? media.url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="size-12 shrink-0 rounded-sm object-cover"
+        />
+      ) : null}
+    </Link>
+  )
+}
+
+export function PostCard({ item, eager = false, detail = false }: { item: ContentItem; eager?: boolean; detail?: boolean }) {
+  const state = useAppState()
+  const toast = useToast()
+  const [params, setParams] = useSearchParams()
+  const rootRef = useRecordView<HTMLElement>(item.id)
   const author = getUser(state, item.authorId)
   const liked = isLiked(state, item.id)
   const saved = isSaved(state, item.id)
+  const reposted = isReposted(state, item.id)
   const comments = getCommentsFor(state, item.threadId)
+  const views = getViewCount(state, item.id)
   const likeCount = seedLikeCount(item.id) + (liked ? 1 : 0)
+  const repostCount = seedRepostCount(item.id) + (reposted ? 1 : 0)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [shelfOpen, setShelfOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [likePop, setLikePop] = useState(false)
+  const likeTimer = useRef<number | null>(null)
+  const commentParam = params.get('comment')
+  const autoComments = params.get('comments') === '1'
+
+  useEffect(() => {
+    if (autoComments) setCommentsOpen(true)
+  }, [autoComments])
+
+  useEffect(
+    () => () => {
+      if (likeTimer.current) window.clearTimeout(likeTimer.current)
+    },
+    [],
+  )
 
   if (!author) return null
-
   const authorLabel = author.name
 
+  const toggleLike = () => {
+    actions.toggleLike(item.id)
+    setLikePop(true)
+    if (likeTimer.current) window.clearTimeout(likeTimer.current)
+    likeTimer.current = window.setTimeout(() => setLikePop(false), 340)
+  }
+
+  const toggleRepost = () => {
+    const next = actions.toggleRepost(item.id)
+    toast.show(next ? 'Reposted to your followers' : 'Repost removed', { tone: next ? 'success' : 'default' })
+  }
+
+  const closeComments = () => {
+    setCommentsOpen(false)
+    if (autoComments) {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          next.delete('comments')
+          next.delete('comment')
+          return next
+        },
+        { replace: true },
+      )
+    }
+  }
+
   return (
-    <article className="border-b border-line pb-2" aria-labelledby={`${item.id}-author`}>
+    <article ref={rootRef} className="border-b border-line pb-2" aria-labelledby={`${item.id}-author`}>
       <header className="flex items-center gap-2.5 px-4 py-2.5 md:px-0">
         <Link to={`/u/${author.handle}`} className="rounded-full" aria-label={`${author.name} profile`}>
           <Avatar name={author.name} src={author.avatarUrl} size={36} alt="" />
@@ -197,17 +335,23 @@ export function PostCard({ item, eager = false }: { item: ContentItem; eager?: b
         </div>
       </header>
 
-      <PostMedia item={item} authorName={authorLabel} eager={eager} />
+      <PostMedia item={item} authorName={authorLabel} eager={eager} liked={liked} />
 
       <div className="flex items-center gap-0.5 px-4 pt-2 md:px-0">
         <button
           type="button"
           aria-pressed={liked}
           aria-label={liked ? `Unlike post by ${authorLabel}, ${formatCount(likeCount)} likes` : `Like post by ${authorLabel}, ${formatCount(likeCount)} likes`}
-          onClick={() => actions.toggleLike(item.id)}
+          onClick={toggleLike}
           className={actionClass(liked)}
         >
-          <Heart size={22} strokeWidth={1.75} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
+          <Heart
+            size={22}
+            strokeWidth={1.75}
+            fill={liked ? 'currentColor' : 'none'}
+            aria-hidden="true"
+            className={cn(likePop && 'like-pop')}
+          />
           <span className="text-meta font-medium tabular-nums" aria-live="polite">
             {formatCount(likeCount)}
           </span>
@@ -219,7 +363,27 @@ export function PostCard({ item, eager = false }: { item: ContentItem; eager?: b
           className={actionClass(false)}
         >
           <MessageCircle size={22} strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-meta font-medium tabular-nums">{comments.length}</span>
+          <span className="text-meta font-medium tabular-nums">{formatCount(comments.length)}</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={reposted}
+          aria-label={reposted ? `Remove repost of ${authorLabel}'s post, ${formatCount(repostCount)} reposts` : `Repost ${authorLabel}'s post, ${formatCount(repostCount)} reposts`}
+          onClick={toggleRepost}
+          className={actionClass(reposted)}
+        >
+          <Repeat2 size={22} strokeWidth={1.75} aria-hidden="true" />
+          <span className="text-meta font-medium tabular-nums">{formatCount(repostCount)}</span>
+        </button>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`Share post by ${authorLabel}`}
+          onClick={() => setShareOpen(true)}
+          className={actionClass(false)}
+        >
+          <Share2 size={21} strokeWidth={1.75} aria-hidden="true" />
+          <span className="text-meta font-medium">Share</span>
         </button>
         <button
           type="button"
@@ -239,14 +403,27 @@ export function PostCard({ item, eager = false }: { item: ContentItem; eager?: b
         </Link>{' '}
         <Caption text={item.caption} />
       </p>
+      {item.sourceItemId ? (
+        <div className="px-4 md:px-0">
+          <QuotedCard quotedId={item.sourceItemId} />
+        </div>
+      ) : null}
       <SoundCredit soundId={item.soundId} authorId={item.authorId} className="px-4 pt-1.5 md:px-0" />
       <p className="px-4 pt-1 text-meta text-text-2 md:px-0">
+        <span className="tabular-nums">{detail ? views.toLocaleString('en-US') : formatCount(views)}</span> {views === 1 ? 'view' : 'views'} ·{' '}
         <span className="tabular-nums">{formatCount(likeCount)}</span> {likeCount === 1 ? 'like' : 'likes'} ·{' '}
         <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
       </p>
 
-      <CommentsSheet open={commentsOpen} onClose={() => setCommentsOpen(false)} item={item} authorName={authorLabel} />
+      <CommentsSheet
+        open={commentsOpen}
+        onClose={closeComments}
+        item={item}
+        authorName={authorLabel}
+        initialCommentId={commentsOpen ? commentParam : null}
+      />
       <SaveToShelfSheet item={item} open={shelfOpen} onClose={() => setShelfOpen(false)} />
+      <ShareSheet item={item} open={shareOpen} onClose={() => setShareOpen(false)} />
     </article>
   )
 }

@@ -56,7 +56,7 @@ export function SoundPickerSheet({ open, onClose, selectedId, onSelect }: SoundP
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search tracks and artists"
           aria-label="Search sounds"
-          className="h-10 w-full rounded-sm border border-line bg-surface-2 pl-9 pr-10 text-body text-text transition-colors duration-[120ms] ease-out placeholder:text-text-3 focus:border-accent focus:bg-surface focus-visible:outline-none"
+          className="h-10 w-full rounded-sm border border-line bg-surface-2 pl-9 pr-10 text-body text-text placeholder:text-text-3"
         />
         {query ? (
           <button

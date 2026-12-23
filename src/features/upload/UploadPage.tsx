@@ -1004,7 +1004,7 @@ export function UploadPage() {
                   maxLength={CAPTION_MAX}
                   placeholder="Write a caption. Add @ to mention someone or # for tags."
                   aria-label="Caption"
-                  className="min-h-[92px] w-full resize-y rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-body text-text transition-colors duration-[120ms] ease-out placeholder:text-text-3 hover:border-line-strong focus:border-accent focus:bg-surface"
+                  className="min-h-[92px] w-full resize-y rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-body text-text placeholder:text-text-3"
                 />
                 {suggest && suggestions.length > 0 ? (
                   <ul role="listbox" aria-label={suggest.type === '@' ? 'People' : 'Tags'} className="mt-1 overflow-hidden rounded-md border border-line bg-surface">

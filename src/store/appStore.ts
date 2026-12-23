@@ -70,6 +70,10 @@ export function createDefaultState(): AppState {
     readChats: [],
     notInterested: [],
     catchUpAt: null,
+    views: {},
+    reposts: [],
+    pinnedComments: [],
+    reportedComments: [],
   }
 }
 
@@ -173,6 +177,17 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
     declinedRequests: Array.isArray(stored.declinedRequests) ? stored.declinedRequests : base.declinedRequests,
     notInterested: Array.isArray(stored.notInterested) ? stored.notInterested : base.notInterested,
     catchUpAt: typeof stored.catchUpAt === 'string' ? stored.catchUpAt : base.catchUpAt,
+    views:
+      stored.views && typeof stored.views === 'object' && !Array.isArray(stored.views)
+        ? Object.fromEntries(
+            Object.entries(stored.views as Record<string, unknown>).filter(
+              (entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] > 0,
+            ),
+          )
+        : base.views,
+    reposts: Array.isArray(stored.reposts) ? stored.reposts : base.reposts,
+    pinnedComments: Array.isArray(stored.pinnedComments) ? stored.pinnedComments : base.pinnedComments,
+    reportedComments: Array.isArray(stored.reportedComments) ? stored.reportedComments : base.reportedComments,
   }
   return merged
 }
@@ -418,16 +433,41 @@ export const actions = {
     setState((current) => ({ ...current, drafts: current.drafts.filter((draft) => draft.id !== id) }))
   },
 
-  sendMessage(userId: string, text: string): void {
+  sendMessage(userId: string, text: string, replyToId?: string | null): string {
     const clean = text.trim().slice(0, 1000)
-    if (!userId || !clean) return
+    if (!userId || !clean) return ''
+    const id = makeId('dm_local')
     setState((current) => ({
       ...current,
       chatMessages: [
         ...current.chatMessages,
-        { id: makeId('dm_local'), userId, senderId: current.sessionUserId, text: clean, createdAt: nowIso(), readAt: null },
+        {
+          id,
+          userId,
+          senderId: current.sessionUserId,
+          text: clean,
+          createdAt: nowIso(),
+          readAt: null,
+          replyToId: replyToId ?? null,
+        },
       ],
     }))
+    return id
+  },
+
+  /** Delete one of your own locally sent messages. */
+  removeChatMessage(messageId: string): void {
+    if (!messageId) return
+    setState((current) => {
+      const target = current.chatMessages.find((message) => message.id === messageId)
+      if (!target || target.senderId !== current.sessionUserId) return current
+      return {
+        ...current,
+        chatMessages: current.chatMessages
+          .filter((message) => message.id !== messageId)
+          .map((message) => (message.replyToId === messageId ? { ...message, replyToId: null } : message)),
+      }
+    })
   },
 
   /** Read receipts for locally sent messages in one chat. */
@@ -519,7 +559,14 @@ export const actions = {
     }))
   },
 
-  addComment(input: { contentId: string; threadId?: string; text: string; parentId?: string | null }): string {
+  addComment(input: {
+    contentId: string
+    threadId?: string
+    text: string
+    parentId?: string | null
+    replyToId?: string | null
+    replyToHandle?: string | null
+  }): string {
     const id = makeId('cm_local')
     const text = input.text.trim()
     if (!text) return id
@@ -533,8 +580,11 @@ export const actions = {
           contentId: input.contentId,
           authorId: current.sessionUserId,
           parentId: input.parentId ?? null,
+          replyToId: input.replyToId ?? null,
+          replyToHandle: input.replyToHandle ?? null,
           text,
           createdAt: nowIso(),
+          editedAt: null,
           likeCount: 0,
           likedByMe: false,
         },
@@ -546,6 +596,76 @@ export const actions = {
       }),
     }))
     return id
+  },
+
+  /** Edit your own comment inside the edit window. Empty text is ignored. */
+  editComment(commentId: string, text: string): boolean {
+    const clean = text.trim()
+    if (!commentId || !clean) return false
+    let changed = false
+    setState((current) => {
+      const target = current.comments.find((comment) => comment.id === commentId)
+      if (!target || target.authorId !== current.sessionUserId || target.text === clean) return current
+      changed = true
+      return {
+        ...current,
+        comments: current.comments.map((comment) =>
+          comment.id === commentId ? { ...comment, text: clean, editedAt: nowIso() } : comment,
+        ),
+      }
+    })
+    return changed
+  },
+
+  /** Pin or unpin a comment. One pinned comment per thread: pinning replaces the old pin. */
+  togglePinComment(commentId: string, threadId: string): boolean {
+    let pinned = false
+    setState((current) => {
+      const already = current.pinnedComments.includes(commentId)
+      pinned = !already
+      const threadIds = new Set(
+        [...repository.getSeedComments(), ...current.comments]
+          .filter((comment) => comment.threadId === threadId)
+          .map((comment) => comment.id),
+      )
+      const others = current.pinnedComments.filter((id) => id !== commentId && !threadIds.has(id))
+      return {
+        ...current,
+        pinnedComments: already ? others : [...others, commentId],
+      }
+    })
+    return pinned
+  },
+
+  reportComment(commentId: string): void {
+    if (!commentId) return
+    setState((current) =>
+      current.reportedComments.includes(commentId)
+        ? current
+        : { ...current, reportedComments: [...current.reportedComments, commentId] },
+    )
+  },
+
+  /** Count one real view when a card is actually seen on screen. */
+  recordView(contentId: string): void {
+    if (!contentId) return
+    setState((current) => ({
+      ...current,
+      views: { ...current.views, [contentId]: (current.views[contentId] ?? 0) + 1 },
+    }))
+  },
+
+  toggleRepost(contentId: string): boolean {
+    let reposted = false
+    setState((current) => {
+      const exists = current.reposts.includes(contentId)
+      reposted = !exists
+      return {
+        ...current,
+        reposts: exists ? current.reposts.filter((id) => id !== contentId) : [...current.reposts, contentId],
+      }
+    })
+    return reposted
   },
 
   deleteComment(commentId: string): void {

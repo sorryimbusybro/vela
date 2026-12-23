@@ -191,7 +191,7 @@ export function SearchPage() {
               onChange={(event) => setInput(event.target.value)}
               placeholder="Search people, videos, sounds, tags"
               aria-label="Search Vela"
-              className="h-10 w-full rounded-sm border border-line bg-surface-2 pl-9 pr-10 text-body text-text transition-colors duration-[120ms] ease-out placeholder:text-text-3 hover:border-line-strong focus:border-accent focus:bg-surface focus-visible:outline-none"
+              className="h-10 w-full rounded-sm border border-line bg-surface-2 pl-9 pr-10 text-body text-text placeholder:text-text-3"
             />
             {input ? (
               <button

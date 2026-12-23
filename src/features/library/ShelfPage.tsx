@@ -9,9 +9,8 @@ import { useToast } from '../../components/ui/Toast'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatCount } from '../../lib/format'
-import { seedViewCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
-import { getSavedContent, getShelfContent, getShelfCounts } from '../../store/selectors'
+import { getSavedContent, getShelfContent, getShelfCounts, getViewCount } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { PostCard } from '../home/PostCard'
 
@@ -326,7 +325,7 @@ export function ShelfPage() {
                       {isVideo ? (
                         <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded-xs bg-scrim-strong/75 px-1 py-0.5 text-micro tabular-nums text-on-accent">
                           <Play size={12} fill="currentColor" aria-hidden="true" />
-                          {formatCount(seedViewCount(item.id))}
+                          {formatCount(getViewCount(state, item.id))}
                         </span>
                       ) : null}
                       {editing ? (

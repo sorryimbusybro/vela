@@ -1,9 +1,10 @@
-import { Search, SquarePen } from 'lucide-react'
+import { CheckCheck, MoreHorizontal, Search, SquarePen, UserRound } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { Chip, ChipRow } from '../../components/ui/Chip'
+import { IconButton } from '../../components/ui/IconButton'
 import { Input } from '../../components/ui/Input'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
@@ -24,6 +25,7 @@ export function MessagesList() {
   const [query, setQuery] = useState('')
   const [newOpen, setNewOpen] = useState(false)
   const [peopleQuery, setPeopleQuery] = useState('')
+  const [menuUserId, setMenuUserId] = useState<string | null>(null)
 
   const audience = state.settings.messagesAudience
   const conversations = getConversations(state)
@@ -32,6 +34,7 @@ export function MessagesList() {
   const requestCount = notifyOn ? requests.length : 0
 
   const closeNew = useCallback(() => setNewOpen(false), [])
+  const menuConversation = menuUserId ? conversations.find((conversation) => conversation.user.id === menuUserId) : undefined
   const setView = (next: 'messages' | 'requests') => {
     setParams(
       (prev) => {
@@ -120,10 +123,10 @@ export function MessagesList() {
           ) : (
             <ul className="flex flex-col px-4 pt-1 md:px-6">
               {filtered.map((conversation) => (
-                <li key={conversation.user.id} className="border-b border-line last:border-b-0">
+                <li key={conversation.user.id} className="flex items-center gap-1 border-b border-line last:border-b-0">
                   <Link
                     to={`/inbox/chat/${conversation.user.id}`}
-                    className="flex items-center gap-3 rounded-sm py-3 transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-sm py-3 transition-colors duration-[120ms] ease-out hover:bg-surface-2"
                   >
                     <Avatar
                       name={conversation.user.name}
@@ -152,6 +155,15 @@ export function MessagesList() {
                       </span>
                     </span>
                   </Link>
+                  <IconButton
+                    label={`Actions for conversation with ${conversation.user.name}`}
+                    aria-haspopup="dialog"
+                    size="sm"
+                    onClick={() => setMenuUserId(conversation.user.id)}
+                    className="shrink-0"
+                  >
+                    <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
+                  </IconButton>
                 </li>
               ))}
             </ul>
@@ -215,6 +227,50 @@ export function MessagesList() {
           )}
         </>
       )}
+
+      <Sheet
+        open={!!menuConversation}
+        onClose={() => setMenuUserId(null)}
+        title={menuConversation ? menuConversation.user.name : 'Conversation'}
+        description={menuConversation ? `@${menuConversation.user.handle}` : undefined}
+      >
+        {menuConversation ? (
+          <div role="menu" aria-label="Conversation actions" className="flex flex-col pb-1">
+            <button
+              type="button"
+              role="menuitem"
+              disabled={menuConversation.unread === 0}
+              onClick={() => {
+                actions.markChatRead(menuConversation.user.id)
+                setMenuUserId(null)
+                toast.show('Marked as read', { tone: 'success' })
+              }}
+              className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-[0.38]"
+            >
+              <CheckCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+              {menuConversation.unread > 0 ? `Mark as read (${menuConversation.unread})` : 'Already read'}
+            </button>
+            <Link
+              to={`/inbox/chat/${menuConversation.user.id}`}
+              role="menuitem"
+              onClick={() => setMenuUserId(null)}
+              className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
+            >
+              <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />
+              Open chat
+            </Link>
+            <Link
+              to={`/u/${menuConversation.user.handle}`}
+              role="menuitem"
+              onClick={() => setMenuUserId(null)}
+              className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
+            >
+              <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />
+              View profile
+            </Link>
+          </div>
+        ) : null}
+      </Sheet>
 
       <Sheet open={newOpen} onClose={closeNew} title="New message" description="Pick someone to message.">
         <div className="flex flex-col gap-3 pt-1">

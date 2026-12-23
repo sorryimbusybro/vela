@@ -51,10 +51,16 @@ export function seedLikeCount(id: string): number {
   return 18 + (hash % 860)
 }
 
-/** Demo view count for long videos. Stable per item id. */
+/** Demo view count for every item. Stable per item id; real local views are added in selectors. */
 export function seedViewCount(id: string): number {
   const hash = hashString(`view:${id}`)
   return 900 + (hash % 240000)
+}
+
+/** Demo repost count before the local repost is applied. */
+export function seedRepostCount(id: string): number {
+  const hash = hashString(`repost:${id}`)
+  return 4 + (hash % 140)
 }
 
 /** Shorts feed order: seeded shuffle per session, so a refresh keeps the same order. */

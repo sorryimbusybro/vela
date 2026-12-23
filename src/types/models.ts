@@ -93,9 +93,18 @@ export interface Comment {
   threadId: string
   contentId: string
   authorId: string
+  /** Root comment id for replies. Replies never nest deeper than one level. */
   parentId: string | null
+  /** Reply-to-comment id when this reply answers another reply. */
+  replyToId?: string | null
+  /** Handle shown in the "Replying to @name" chip on nested replies. */
+  replyToHandle?: string | null
   text: string
   createdAt: string
+  /** Shown with an "edited" note when the author changes the text. */
+  editedAt?: string | null
+  /** Seed pinned comments carry this flag. Local pins live in state.pinnedComments. */
+  pinned?: boolean
   likeCount: number
   likedByMe: boolean
 }
@@ -256,6 +265,8 @@ export interface ChatMessage {
   createdAt: string
   /** Null until the read receipt fires. Older saved messages may not have the field. */
   readAt?: string | null
+  /** Id of the message this one quotes in its reply preview. */
+  replyToId?: string | null
 }
 
 /** Seed conversation with one person. `unread` is cleared when the chat is opened. */

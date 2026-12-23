@@ -1,7 +1,7 @@
-import { Image as ImageIcon, Layers, RefreshCw, Rss, Sparkles, SquarePlay } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { CircleAlert, Image as ImageIcon, Layers, RefreshCw, Rss, Sparkles, SquarePlay } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { ButtonLink } from '../../components/ui/Button'
+import { Button, ButtonLink } from '../../components/ui/Button'
 import { ChipLink, ChipRow } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Tabs } from '../../components/ui/Tabs'
@@ -53,16 +53,36 @@ export function HomePage() {
   const mood: MoodId | null = isMood(moodParam) ? moodParam : null
   const moodMeta = mood ? MOODS.find((item) => item.id === mood) : null
   const [loading, setLoading] = useState(true)
+  const [feedError, setFeedError] = useState(false)
   const [storyIndex, setStoryIndex] = useState<number | null>(null)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setLoading(false), 420)
+    const timer = window.setTimeout(() => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setFeedError(true)
+        setLoading(false)
+      } else {
+        setLoading(false)
+      }
+    }, 420)
     return () => window.clearTimeout(timer)
+  }, [])
+
+  const retry = useCallback(() => {
+    setFeedError(false)
+    setLoading(true)
+    window.setTimeout(() => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) setFeedError(true)
+      setLoading(false)
+    }, 420)
   }, [])
 
   const refresh = () => {
     setLoading(true)
-    window.setTimeout(() => setLoading(false), 620)
+    window.setTimeout(() => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) setFeedError(true)
+      setLoading(false)
+    }, 620)
   }
 
   const pull = usePullToRefresh({ onRefresh: refresh, disabled: loading })
@@ -197,6 +217,17 @@ export function HomePage() {
           </span>
           <FeedSkeleton />
         </div>
+      ) : feedError ? (
+        <EmptyState
+          icon={CircleAlert}
+          title="Could not load the feed"
+          help="Check your connection and try again."
+          action={
+            <Button type="button" variant="secondary" size="sm" onClick={retry}>
+              Try again
+            </Button>
+          }
+        />
       ) : (
         <>
           <StoriesTray stories={stories} onOpen={(index) => setStoryIndex(index)} />

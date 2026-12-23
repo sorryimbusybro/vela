@@ -48,6 +48,14 @@ Piece 10 is in place for playback detail, the Shorts timeline and sound:
 - **Sound and music:** every post, short and video card, plus the Watch page, shows a sound credit line: note glyph, track and artist, a long title that scrolls once and rests, a play/pause button that runs the sound on its own even while the video is paused (with moving equalizer bars), and a link to the sound page. `/sound/:id` shows the cover, track, artist, play/pause, the number of posts that use it, and videos, shorts and posts with that sound (local uploads included). Search finds sounds by title or artist in Top results and a Sounds group. Create post has an "Add sound" picker with the bundled library, search, preview and an Original audio choice; the pick is saved on the draft and on the published post, so uploaded posts show a credit after a reload like seed content.
 - **Media:** 8 short loopable instrumental tracks live as MP3s in `public/media/sounds` with flat SVG covers in `public/media/sounds/covers`, about 1.9 MB in total. They are demo tones made for the app by `scripts/make-sounds.py`; no third-party audio is included. Never commit audio without the right to ship it.
 
+Piece 12 is in place: the polish pass Gen Z asked for. Research notes from the real apps are in [docs/RESEARCH-LIVE.md](docs/RESEARCH-LIVE.md).
+
+- **Text inputs:** one global rule in `src/styles/index.css` removes the outline, shadow, ring, border colour change and background change on focus, tap and hover for every input, textarea and select in the app: comments, chat, post captions, search, bio, handle, link, sound search and pickers. The caret stays in the accent colour and the field stays calm like YouTube's search. Keyboard focus outlines stay on buttons and links only; the old `focus:border-accent focus:bg-surface` classes were stripped from every field.
+- **Comments sheet** rebuilt to match YouTube, TikTok and Instagram: loading skeletons on open, an error line with Retry (for example while offline), a real empty state, Top / Newest sort, pinned comment on top with a pin glyph and "Pinned by @channel", a Creator label on the post author's comments, one level of replies behind `View N replies` / `Hide replies`, a `Replying to @name` line on replies to replies, @ mention autocomplete with avatars and arrow-key selection, an emoji strip, a 430+/500 counter, Enter to send on desktop and Shift+Enter for a newline, no empty or whitespace posts, a posting lock against double sends, an optimistic "Sending…" row that rolls back with Retry if the post fails, like with a heart pop and `Liked by @name and N others` (tap for the list), long press or right click to copy, and a flat action sheet: Copy text, Copy link to comment (`?comments=1&comment=<id>` opens the post, expands the thread and highlights the comment), Pin / Unpin, Edit (own, 15 minute window, marks the comment edited), Delete (own) and Report.
+- **Posts and feed:** cards have Like, Comment, Repost, Share and Save with counts from one store, a views line from the same view counter, double tap to like with a heart burst on the photo, and a share sheet with Copy link, Send in chat (sends the link in a DM), Save, Repost and Quote post (posts a local quote card with the original embedded). Posts have their own page at `/p/:id`, so comment and share links open straight to the post. Views count one real view when a card stays on screen, show exact on the post page and rounded on cards and the profile grid, and stay in step everywhere. Home feed has a skeleton, an empty state and an offline error state with Try again.
+- **Chat and activity:** chat has typing dots and a `typing…` header line, single tick = Delivered and double accent tick = Read, a `New messages · Mark as read` divider above the first unread message, swipe right or long press for message actions (Reply, Copy text, Delete own message), a quoted reply preview in the bubble and above the composer, an emoji strip, and a flat textarea composer with Enter to send and Shift+Enter for a newline. Messages list rows have an actions sheet with Mark as read, Open chat and View profile. Activity groups likes on the same post in one day into one row with stacked avatars, has an explicit Mark all read, and the Inbox badge equals unread activity plus unread messages plus pending requests.
+- **Sweep:** no glow on any field, keyboard focus rings only, no dead share buttons (Shorts and Watch now open the same share sheet), no horizontal overflow on 15 pages at 390, 0 console errors on normal loads.
+
 ## Docs
 
 - [Research](docs/RESEARCH.md): what TikTok, Instagram and YouTube do, with numbers and sources.
@@ -55,6 +63,7 @@ Piece 10 is in place for playback detail, the Shorts timeline and sound:
 - [Design](docs/DESIGN.md): Vela's colors, type, layout, components, navigation and gestures.
 - [Plan](docs/PLAN.md): features, routes, data model, build order and what done means.
 - [Design comparison](docs/COMPARISON.md): Vela vs YouTube, X, Reddit, TikTok and Kuaishou by element, with what changed in the finish pass.
+- [Live research](docs/RESEARCH-LIVE.md): what was opened in the real apps for the polish pass, signed out, and the build rules taken from it.
 
 ## Screenshots
 
@@ -96,8 +105,20 @@ Piece 10 is in place for playback detail, the Shorts timeline and sound:
 
 ![Vela settings account section on a desktop in light theme](docs/screenshots/settings-desktop-light.png)
 
+![Vela comments sheet on a phone in light theme](docs/screenshots/comments-phone-light.png)
+
+![Vela comments sheet on a desktop in dark theme](docs/screenshots/comments-desktop-dark.png)
+
+![Vela post actions with a double tap like on a phone in dark theme](docs/screenshots/post-actions-phone-dark.png)
+
+![Vela comment composer focused with the mention list on a phone in light theme](docs/screenshots/composer-focus-phone-light.png)
+
+![Vela chat with a quoted reply and typing dots on a phone in dark theme](docs/screenshots/chat-phone-dark.png)
+
+![Vela activity with grouped likes on a phone in light theme](docs/screenshots/notifications-phone-light.png)
+
 ## Live app
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the saved range and duration; playback of the full clip is unchanged. Playlists, stories, mood pages for uploads, the time budget screen and the remaining polish pass wait for piece 11, along with PWA/offline checks and the optional Supabase backend.
+The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the saved range and duration; playback of the full clip is unchanged. The polish pass (piece 12) is done. Still open from the plan: playlists pages, stories pages, the time budget screen, mood pages for uploads and the PWA/offline install checks. The optional Supabase backend comes next, as its own piece and only after Gen Z's input.

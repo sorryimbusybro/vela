@@ -48,6 +48,14 @@ export interface AppState {
   readChats: string[]
   notInterested: string[]
   catchUpAt: string | null
+  /** Views added on this device per content id. Seed counts come from seedViewCount. */
+  views: Record<string, number>
+  /** Content ids the demo user reposted. */
+  reposts: string[]
+  /** Locally pinned comment ids, one per thread. */
+  pinnedComments: string[]
+  /** Comments the demo user reported. */
+  reportedComments: string[]
 }
 
 export interface StoredEnvelope {

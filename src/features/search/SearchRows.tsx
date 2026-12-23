@@ -2,13 +2,15 @@ import { BadgeCheck, ChevronRight, Hash, Pause, Play } from 'lucide-react'
 import { Link } from 'react-router'
 import { repository } from '../../data/repository'
 import { formatCount, formatDate, formatDuration } from '../../lib/format'
-import { seedViewCount } from '../../lib/rank'
 import { toggleSound, usePlayingSoundId } from '../../lib/soundPlayer'
+import { useAppState } from '../../store/appStore'
+import { getViewCount } from '../../store/selectors'
 import type { ContentItem, Sound } from '../../types/models'
 
 /** Result rows for search: videos, shorts, posts and tags. */
 
 export function VideoRow({ item, onOpen }: { item: ContentItem; onOpen?: () => void }) {
+  const state = useAppState()
   const media = item.media[0]
   const author = repository.getUser(item.authorId)
   if (!media) return null
@@ -36,7 +38,7 @@ export function VideoRow({ item, onOpen }: { item: ContentItem; onOpen?: () => v
             ) : null}
           </span>
           <span className="block truncate text-meta text-text-2">
-            {formatCount(seedViewCount(item.id))} views · {formatDate(item.createdAt)}
+            {formatCount(getViewCount(state, item.id))} views · {formatDate(item.createdAt)}
           </span>
         </span>
       </Link>
@@ -45,6 +47,7 @@ export function VideoRow({ item, onOpen }: { item: ContentItem; onOpen?: () => v
 }
 
 export function ShortRow({ item, onOpen }: { item: ContentItem; onOpen?: () => void }) {
+  const state = useAppState()
   const media = item.media[0]
   const author = repository.getUser(item.authorId)
   if (!media) return null
@@ -59,7 +62,7 @@ export function ShortRow({ item, onOpen }: { item: ContentItem; onOpen?: () => v
           <img src={media.posterUrl ?? media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
           <span className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded-xs bg-scrim-strong/75 px-1 py-0.5 text-micro tabular-nums text-on-accent">
             <Play size={10} fill="currentColor" aria-hidden="true" />
-            {formatCount(seedViewCount(item.id))}
+            {formatCount(getViewCount(state, item.id))}
           </span>
         </span>
         <span className="min-w-0 flex-1">
@@ -71,7 +74,7 @@ export function ShortRow({ item, onOpen }: { item: ContentItem; onOpen?: () => v
             ) : null}
           </span>
           <span className="block truncate text-meta text-text-2">
-            @{author?.handle ?? 'vela'} · {formatCount(seedViewCount(item.id))} plays
+            @{author?.handle ?? 'vela'} · {formatCount(getViewCount(state, item.id))} views
           </span>
         </span>
       </Link>
@@ -80,6 +83,7 @@ export function ShortRow({ item, onOpen }: { item: ContentItem; onOpen?: () => v
 }
 
 export function PostRow({ item, onOpen }: { item: ContentItem; onOpen?: () => void }) {
+  const state = useAppState()
   const media = item.media[0]
   const author = repository.getUser(item.authorId)
   if (!media) return null
@@ -102,7 +106,7 @@ export function PostRow({ item, onOpen }: { item: ContentItem; onOpen?: () => vo
             ) : null}
           </span>
           <span className="block truncate text-meta text-text-2">
-            @{author?.handle ?? 'vela'} · Post
+            @{author?.handle ?? 'vela'} · {formatCount(getViewCount(state, item.id))} views
           </span>
         </span>
       </button>

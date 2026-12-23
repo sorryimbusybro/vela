@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { AppShell } from './components/layout/AppShell'
 import { MOODS, SETTINGS_SECTIONS } from './config'
 import { HomePage } from './features/home/HomePage'
+import { PostPage } from './features/home/PostPage'
 import { CatchUpPage } from './features/inbox/CatchUpPage'
 import { ChatPage } from './features/inbox/ChatPage'
 import { InboxPage } from './features/inbox/InboxPage'
@@ -57,6 +58,7 @@ const routes: RouteObject[] = [
         element: <WatchPage />,
         handle: { topBar: { mode: 'back', title: 'Watch' }, hideBottomBarOnPhone: true } satisfies RouteHandle,
       },
+      { path: 'p/:id', element: <PostPage />, handle: { topBar: { mode: 'back', title: 'Post' } } satisfies RouteHandle },
       { path: 'sound/:id', element: <SoundPage />, handle: { topBar: { mode: 'back', title: 'Sound' } } satisfies RouteHandle },
       { path: 'search', element: <SearchPage /> },
       { path: 'tag/:tag', element: <TagPage />, handle: { topBar: { mode: 'back', title: (params) => `#${params.tag ?? ''}` } } satisfies RouteHandle },

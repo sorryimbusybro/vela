@@ -1,20 +1,21 @@
-import { BadgeCheck, Bookmark, CirclePlay, Heart, Share2 } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { BadgeCheck, Bookmark, CirclePlay, Heart, MessageCircle, Share2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { HashtagText } from '../../components/ui/HashtagText'
 import { SoundCredit } from '../../components/ui/SoundCredit'
 import { Switch } from '../../components/ui/Switch'
-import { useToast } from '../../components/ui/Toast'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDate, formatDuration } from '../../lib/format'
-import { rankVideos, seedLikeCount, seedViewCount } from '../../lib/rank'
+import { rankVideos, seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
-import { getAllContent, getUser, isFollowing, isLiked, isSaved } from '../../store/selectors'
+import { getAllContent, getCommentsFor, getUser, getViewCount, isFollowing, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
+import { CommentsSheet } from '../home/CommentsSheet'
+import { ShareSheet } from '../home/ShareSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { VideoPlayer } from './VideoPlayer'
 
@@ -45,7 +46,7 @@ function UpNextCard({ video }: { video: ContentItem }) {
           <p className="line-clamp-2 text-body-sm font-semibold text-text group-hover:text-accent">{video.title ?? video.caption}</p>
           <p className="mt-1 truncate text-meta text-text-2">{author.name}</p>
           <p className="truncate text-meta text-text-2">
-            {formatCount(seedViewCount(video.id))} views · {formatDate(video.createdAt)}
+            {formatCount(getViewCount(state, video.id))} views · {formatDate(video.createdAt)}
           </p>
         </div>
       </Link>
@@ -58,8 +59,29 @@ export function WatchPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const state = useAppState()
-  const toast = useToast()
   const [shelfOpen, setShelfOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [commentsOpen, setCommentsOpen] = useState(false)
+  const [anchorComment, setAnchorComment] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
+  const autoComments = params.get('comments') === '1'
+  const commentParam = params.get('comment')
+
+  // Shared comment links on a video open the comments sheet with the anchored thread expanded.
+  useEffect(() => {
+    if (!autoComments || !id) return
+    if (commentParam) setAnchorComment(commentParam)
+    setCommentsOpen(true)
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('comments')
+        next.delete('comment')
+        return next
+      },
+      { replace: true },
+    )
+  }, [autoComments, commentParam, id, setParams])
   const videos = useMemo(() => getAllContent(state).filter((item) => item.kind === 'video'), [state])
   const video = videos.find((item) => item.id === id)
   const upNext = useMemo(() => rankVideos(videos.filter((item) => item.id !== id), { mood: null }), [videos, id])
@@ -88,20 +110,9 @@ export function WatchPage() {
   const saved = isSaved(state, video.id)
   const following = isFollowing(state, author.id)
   const likeCount = seedLikeCount(video.id) + (liked ? 1 : 0)
-
-  const share = async () => {
-    const url = `${window.location.origin}${import.meta.env.BASE_URL}watch/${video.id}`
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: video.title ?? 'Vela video', text: video.caption, url })
-        return
-      }
-      await navigator.clipboard.writeText(url)
-      toast.show('Link copied', { tone: 'success' })
-    } catch {
-      // The share sheet was dismissed. Nothing to do.
-    }
-  }
+  const commentCount = getCommentsFor(state, video.threadId).length
+  const viewCount = getViewCount(state, video.id)
+  const share = () => setShareOpen(true)
 
   return (
     <div className="mx-auto w-full max-w-[1280px] pb-10 md:px-6 md:py-6 xl:px-8">
@@ -112,7 +123,7 @@ export function WatchPage() {
           <div className="px-4 pt-3 md:px-0 md:pt-4">
             <h1 className="text-title-2 text-text md:text-title-1">{video.title ?? video.caption}</h1>
             <p className="mt-1 text-meta text-text-2">
-              {formatCount(seedViewCount(video.id))} views · <time dateTime={video.createdAt}>{formatDate(video.createdAt)}</time>
+              {formatCount(viewCount)} views · <time dateTime={video.createdAt}>{formatDate(video.createdAt)}</time>
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -157,6 +168,19 @@ export function WatchPage() {
               <button
                 type="button"
                 aria-haspopup="dialog"
+                aria-label={`Comments on video, ${commentCount} comments`}
+                onClick={() => setCommentsOpen(true)}
+                className={actionClass(false)}
+              >
+                <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
+                <span className="tabular-nums" aria-live="polite">
+                  {formatCount(commentCount)}
+                </span>
+                <span className="sr-only">comments</span>
+              </button>
+              <button
+                type="button"
+                aria-haspopup="dialog"
                 aria-label={saved ? 'Save video to a shelf, saved now' : 'Save video to a shelf'}
                 onClick={() => setShelfOpen(true)}
                 className={actionClass(saved)}
@@ -164,7 +188,7 @@ export function WatchPage() {
                 <Bookmark size={18} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
                 {saved ? 'Saved' : 'Save'}
               </button>
-              <button type="button" aria-label="Share video" onClick={share} className={actionClass(false)}>
+              <button type="button" aria-haspopup="dialog" aria-label="Share video" onClick={share} className={actionClass(false)}>
                 <Share2 size={18} strokeWidth={1.75} aria-hidden="true" />
                 Share
               </button>
@@ -197,6 +221,17 @@ export function WatchPage() {
         </aside>
       </div>
       <SaveToShelfSheet item={video} open={shelfOpen} onClose={() => setShelfOpen(false)} />
+      <CommentsSheet
+        open={commentsOpen}
+        onClose={() => {
+          setCommentsOpen(false)
+          setAnchorComment(null)
+        }}
+        item={video}
+        authorName={author.name}
+        initialCommentId={anchorComment}
+      />
+      <ShareSheet item={video} open={shareOpen} onClose={() => setShareOpen(false)} />
     </div>
   )
 }

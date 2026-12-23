@@ -7,6 +7,7 @@ import { IconButton } from '../../components/ui/IconButton'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { repository } from '../../data/repository'
+import { cn } from '../../lib/cn'
 import { dayKey, shiftDay } from '../../lib/time'
 import { actions, useAppState } from '../../store/appStore'
 import { getContentById, getSessionUser, getUser, unreadNotifications, type InboxNotification } from '../../store/selectors'
@@ -201,12 +202,32 @@ export function ActivityList() {
     )
   }
 
-  const groups: Array<{ day: string; label: string; items: InboxNotification[] }> = []
+  // Likes on the same post in the same day fold into one grouped row ("@maya and @ava liked your post").
+  const flattened: Array<{ key: string; day: string; items: InboxNotification[] }> = []
   for (const row of filtered) {
-    const key = dayKey(new Date(row.createdAt))
-    const last = groups[groups.length - 1]
-    if (last && last.day === key) last.items.push(row)
-    else groups.push({ day: key, label: dayLabel(row.createdAt), items: [row] })
+    const day = dayKey(new Date(row.createdAt))
+    if (row.type === 'like' && row.contentId) {
+      const existing = flattened.find(
+        (group) => group.day === day && group.items[0].type === 'like' && group.items[0].contentId === row.contentId,
+      )
+      if (existing) {
+        existing.items.push(row)
+        continue
+      }
+    }
+    flattened.push({ key: row.id, day, items: [row] })
+  }
+  const dayBuckets: Array<{ day: string; label: string; groups: typeof flattened }> = []
+  for (const group of flattened) {
+    const last = dayBuckets[dayBuckets.length - 1]
+    if (last && last.day === group.day) last.groups.push(group)
+    else dayBuckets.push({ day: group.day, label: dayLabel(group.items[0].createdAt), groups: [group] })
+  }
+
+  const markAllRead = () => {
+    actions.markAllNotificationsRead(rows.map((row) => row.id))
+    setMenuOpen(false)
+    toast.show('All activity marked as read', { tone: 'success' })
   }
 
   return (
@@ -249,11 +270,7 @@ export function ActivityList() {
                   role="menuitem"
                   type="button"
                   disabled={!hasUnread}
-                  onClick={() => {
-                    actions.markAllNotificationsRead(rows.map((row) => row.id))
-                    setMenuOpen(false)
-                    toast.show('All activity marked as read', { tone: 'success' })
-                  }}
+                  onClick={markAllRead}
                   className="flex h-10 w-full items-center gap-2 rounded-sm px-2.5 text-left text-body-sm text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-[0.38]"
                 >
                   <CheckCheck size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -265,34 +282,75 @@ export function ActivityList() {
         </div>
       </div>
 
+      {hasUnread ? (
+        <div className="flex justify-end px-4 pb-1 md:px-6">
+          <button
+            type="button"
+            onClick={markAllRead}
+            className="rounded-sm px-1 py-1 text-meta font-medium text-accent hover:underline"
+          >
+            Mark all read
+          </button>
+        </div>
+      ) : null}
+
       {filtered.length === 0 ? (
         <p className="px-4 py-14 text-center text-body-sm text-text-2 md:px-6">{EMPTY_LINE[filter]}</p>
       ) : (
-        groups.map((group) => (
-          <section key={group.day} aria-label={group.label}>
-            <h3 className="px-4 pb-1 pt-3 text-meta font-medium text-text-2 md:px-6">{group.label}</h3>
+        dayBuckets.map((bucket) => (
+          <section key={bucket.day} aria-label={bucket.label}>
+            <h3 className="px-4 pb-1 pt-3 text-meta font-medium text-text-2 md:px-6">{bucket.label}</h3>
             <ul className="flex flex-col px-4 md:px-6">
-              {group.items.map((notification) => {
-                const actor = getUser(state, notification.actorId)
+              {bucket.groups.map((group) => {
+                const first = group.items[0]
+                const actors = group.items
+                  .map((entry) => getUser(state, entry.actorId))
+                  .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+                const actor = actors[0]
                 if (!actor) return null
-                const own = notification.actorId === me.id
-                const content = notification.contentId ? getContentById(state, notification.contentId) : undefined
+                const own = group.items.every((entry) => entry.actorId === me.id)
+                const content = first.contentId ? getContentById(state, first.contentId) : undefined
                 const media = content?.media[0]
-                const comment = notification.commentId ? comments.find((entry) => entry.id === notification.commentId) : undefined
-                const target = notification.targetUserId ? getUser(state, notification.targetUserId) : undefined
-                const to = rowTarget(state, notification, content, actor.handle)
-                const showThumb = !!media && !!content && notification.type !== 'follow'
+                const comment = first.commentId ? comments.find((entry) => entry.id === first.commentId) : undefined
+                const target = first.targetUserId ? getUser(state, first.targetUserId) : undefined
+                const to = rowTarget(state, first, content, actor.handle)
+                const showThumb = !!media && !!content && first.type !== 'follow'
                 const opensPost = !!content && content.kind === 'post'
-                const text = own
-                  ? localText(notification, content, comment?.text, target?.handle)
-                  : seedText(notification, actor.handle, content, comment?.text)
+                const unread = group.items.some((entry) => !entry.read)
+                const word = content ? CONTENT_WORD[content.kind] : 'post'
+                const grouped = group.items.length > 1 && !own && first.type === 'like'
+                const text = grouped ? (
+                  <>
+                    {actors.slice(0, 2).map((entry, index) => (
+                      <span key={entry.id} className="font-medium text-text">
+                        {index > 0 ? ' and ' : ''}@{entry.handle}
+                      </span>
+                    ))}
+                    {actors.length > 2 ? <span className="font-medium text-text"> and {actors.length - 2} others</span> : null}{' '}
+                    liked your {word}
+                  </>
+                ) : own ? (
+                  localText(first, content, comment?.text, target?.handle)
+                ) : (
+                  seedText(first, actor.handle, content, comment?.text)
+                )
                 const inner = (
                   <>
-                    <Avatar name={actor.name} src={actor.avatarUrl} size={40} alt={`${actor.name} avatar`} />
+                    {actors.length > 1 ? (
+                      <span className="flex shrink-0 items-center" aria-hidden="true">
+                        {actors.slice(0, 3).map((entry, index) => (
+                          <span key={entry.id} className={cn('rounded-full border-2 border-bg', index > 0 && '-ml-3')}>
+                            <Avatar name={entry.name} src={entry.avatarUrl} size={32} alt="" />
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      <Avatar name={actor.name} src={actor.avatarUrl} size={40} alt={`${actor.name} avatar`} />
+                    )}
                     <span className="min-w-0 flex-1 text-body-sm text-text">
                       <span className="line-clamp-2">{text}</span>
                       <span className="mt-0.5 block text-meta text-text-2">
-                        <time dateTime={notification.createdAt}>{clockTime(notification.createdAt)}</time>
+                        <time dateTime={first.createdAt}>{clockTime(first.createdAt)}</time>
                       </span>
                     </span>
                     {showThumb && media ? (
@@ -304,20 +362,21 @@ export function ActivityList() {
                         className="size-11 shrink-0 rounded-sm border border-line object-cover"
                       />
                     ) : null}
-                    {!notification.read ? (
-                      <span className="size-2 shrink-0 rounded-full bg-accent" role="img" aria-label="Unread" />
-                    ) : null}
+                    {unread ? <span className="size-2 shrink-0 rounded-full bg-accent" role="img" aria-label="Unread" /> : null}
                   </>
                 )
                 const rowClass =
                   'flex w-full items-center gap-3 rounded-sm py-3 text-left transition-colors duration-[120ms] ease-out hover:bg-surface-2'
+                const markGroup = () => actions.markNotificationsRead(group.items.map((entry) => entry.id))
+                const ariaLabel = grouped ? `${actors.map((entry) => `@${entry.handle}`).join(', ')} liked your ${word}${unread ? ', unread' : ''}` : undefined
                 return (
-                  <li key={notification.id} className="border-b border-line last:border-b-0">
+                  <li key={group.key} className="border-b border-line last:border-b-0">
                     {opensPost && content ? (
                       <button
                         type="button"
+                        aria-label={ariaLabel}
                         onClick={() => {
-                          actions.markNotificationsRead([notification.id])
+                          markGroup()
                           setOpenPost(content)
                         }}
                         className={rowClass}
@@ -325,11 +384,11 @@ export function ActivityList() {
                         {inner}
                       </button>
                     ) : to ? (
-                      <Link to={to} onClick={() => actions.markNotificationsRead([notification.id])} className={rowClass}>
+                      <Link to={to} aria-label={ariaLabel} onClick={markGroup} className={rowClass}>
                         {inner}
                       </Link>
                     ) : (
-                      <button type="button" onClick={() => actions.markNotificationsRead([notification.id])} className={rowClass}>
+                      <button type="button" aria-label={ariaLabel} onClick={markGroup} className={rowClass}>
                         {inner}
                       </button>
                     )}

@@ -391,14 +391,25 @@ Docs, README and the public repo.
 - Sweep: no bare browser controls, no "not built yet" text left, playlists and stories placeholder copy says "coming soon", volume/speed/mute/theme live in the store, no layout jump on control fade, no horizontal overflow at 390 or 1440.
 - **Done when:** lint, typecheck, both builds pass; the live site plays, scrubs, changes speed, opens a sound page, plays a short, keeps mute across reload and logs 0 console errors; screenshots `watch-phone-dark`, `watch-desktop-light`, `shorts-phone-dark` and `sound-phone-dark` are reviewed.
 - **Shipped:** custom `VideoPlayer` (scrub bar with hover/drag grow, time bubble, buffered track and keyboard range; `current / total`; play/pause, skip ±10 and next; volume hover slider with saved `settings.volume` and persisted mute; speed menu 0.25x–2x that writes `settings.defaultSpeed`; fullscreen and double click; PiP when `document.pictureInPictureEnabled`; CC and captions default; global shortcuts with toasts and focus handling; Autoplay next switch and End screen with Replay and next card with a 5s countdown; 2.5s idle fade and wake; data saver preload). Rewritten `ShortItem` (24px bottom range input with `touch-action: none`, grow + elapsed/total bubble, tap/hold 2x with "2x speed" pill and release restore, brief glyph, remembered mute, loop kept, sound credit overlay). Sound system: `src/lib/soundPlayer.ts` shared Audio controller, `SoundCredit` with marquee and equalizer, `/sound/:id` page, search sound rows and Sounds group, `SoundPickerSheet` in Create post with preview and Original audio, `soundId` kept on drafts and uploads. 8 demo MP3 tracks and covers in `public/media/sounds`. Seed posts, shorts and videos all carry a sound. README, PLAN and CREDITS updated; screenshots reviewed.
-- **Still open for piece 11:** final Pages deploy and live-link check, PWA install check on Android and desktop, offline launch check, time budget screen, playlists pages, stories pages and the final polish pass.
+- **Still open after piece 12:** PWA install check on Android and desktop, offline launch check, time budget screen, playlists pages, stories pages and mood pages for uploads.
 
-### Piece 11: Ship and optional Supabase
+### Piece 12: Polish pass (done)
 
-- Final Pages deploy with the live link in the README.
+Gen Z asked for anti-AI look in everything, smooth and easy use, extreme comments, perfect posts, minimal inputs with no glow, and every small detail of chats and notifications right, based on deep research of the successful apps.
+
+- **Research first:** `docs/RESEARCH-LIVE.md` records what loaded signed out on YouTube (watch page and comments), TikTok (explore) and what was login or network gated (X, Reddit, Instagram), plus the behaviour confirmed from their own help pages and teardown notes; it ends with the build rules used.
+- **Inputs:** a global rule removes outline, shadow, border colour and background change on focus, tap and hover for every input, textarea and select; caret in accent colour; keyboard rings on buttons and links only. All `focus:border-*`, `focus:bg-*` and input `focus-visible:outline-*` classes removed.
+- **Comments:** skeletons, error with Retry, empty state, Top / Newest sort, pinned comment with "Pinned by", Creator label, one-level replies behind View N replies / Hide replies, `Replying to @name` on nested replies, @ mentions with avatars, emoji strip, counter, Enter send and Shift+Enter newline, whitespace block, double-send lock, optimistic row with rollback and Retry, like with heart pop and Liked by line and list, long press / right click copy, action sheet (copy, share link with `?comments=1&comment=<id>`, pin, edit in 15 minute window with edited mark, delete, report).
+- **Posts and feed:** view counts that add one view when a card is seen and agree across card, post page and profile grid; double tap like burst; Repost; Share sheet (copy link, send in chat, save, repost, quote post creating a local quote card); comment count from one selector; `/p/:id` post page for links; home feed error state with Retry.
+- **Chat and inbox:** typing dots and header line, Delivered / Read ticks, unread divider with Mark as read, swipe right or long press actions (reply, copy, delete own), quoted reply preview in the bubble and composer, emoji strip, textarea composer; Messages list action sheet with Mark as read; Activity liked-post grouping with stacked avatars, explicit Mark all read, badge counts agree with tabs and rows; no dead taps.
+- **Checks:** `npm run lint` 0 errors and the 4 fast-refresh warnings, typecheck, `npm run build`, `VITE_BASE=/vela/ npm run build`; 15 pages have no horizontal overflow at 390; inputs calm in a focus sweep; 0 console errors on normal loads; live site verified after deploy (comment, reply, like, share link, chat, badge counts, no input glow). Screenshots `comments-phone-light`, `comments-desktop-dark`, `post-actions-phone-dark`, `composer-focus-phone-light`, `chat-phone-dark`, `notifications-phone-light` reviewed.
+- **Still open:** playlists pages, stories pages, time budget screen, mood pages for uploads, PWA/offline install checks, real device touch check for hold 2x and swipe reply, and the optional Supabase piece (only after Gen Z's input).
+
+### Piece 11: Ship checks and optional Supabase (next)
+
 - PWA install check on Android and desktop. Offline launch check.
-- Finish what is left from the plan: time budget screen, playlists pages, stories viewer/create and a final polish pass.
-- Optional Supabase: own project, tables that match the entities, row-level security, storage bucket for uploads, auth. Keys only in secrets and `.env.local`. Demo mode stays the default if keys are absent.
+- Finish what is left from the plan: time budget screen, playlists pages, stories viewer/create and mood pages for uploads.
+- Optional Supabase (own piece, do not start without Gen Z's input): own project, tables that match the entities, row-level security, storage bucket for uploads, auth. Keys only in secrets and `.env.local`. Demo mode stays the default if keys are absent.
 
 ## 8. What done looks like for each screen
 

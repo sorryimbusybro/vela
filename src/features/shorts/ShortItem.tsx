@@ -1,10 +1,9 @@
 import { BadgeCheck, Bookmark, FastForward, Heart, MessageCircle, Pause, Play, Share2 } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { HashtagText } from '../../components/ui/HashtagText'
 import { SoundCredit } from '../../components/ui/SoundCredit'
-import { useToast } from '../../components/ui/Toast'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDuration, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
@@ -12,6 +11,7 @@ import { actions, useAppState } from '../../store/appStore'
 import { getCommentsFor, getUser, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem, WatchProgress } from '../../types/models'
 import { CommentsSheet } from '../home/CommentsSheet'
+import { ShareSheet } from '../home/ShareSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 
 interface ShortItemProps {
@@ -29,7 +29,6 @@ const MOVE_PX = 10
 
 function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortItemProps) {
   const state = useAppState()
-  const toast = useToast()
   const author = getUser(state, short.authorId)
   const media = short.media[0]
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -49,6 +48,13 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
   const [glyph, setGlyph] = useState<'play' | 'pause' | null>(null)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [shelfOpen, setShelfOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [anchorComment, setAnchorComment] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
+  const autoComments = params.get('comments') === '1'
+  const commentParam = params.get('comment')
+  const likePopTimer = useRef<number | null>(null)
+  const [likePop, setLikePop] = useState(false)
 
   const holdTimerRef = useRef<number | null>(null)
   const glyphTimerRef = useRef<number | null>(null)
@@ -141,9 +147,26 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
     () => () => {
       if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current)
       if (glyphTimerRef.current !== null) window.clearTimeout(glyphTimerRef.current)
+      if (likePopTimer.current !== null) window.clearTimeout(likePopTimer.current)
     },
     [],
   )
+
+  // Shared comment links on a short open its comments sheet with the anchored thread expanded.
+  useEffect(() => {
+    if (!autoComments || !active) return
+    if (commentParam) setAnchorComment(commentParam)
+    setCommentsOpen(true)
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('comments')
+        next.delete('comment')
+        return next
+      },
+      { replace: true },
+    )
+  }, [autoComments, active, commentParam, setParams])
 
   if (!author || !media) return null
 
@@ -267,18 +290,12 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
     setBarHover(false)
   }
 
-  const share = async () => {
-    const url = `${window.location.origin}${import.meta.env.BASE_URL}shorts/${short.id}`
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `Short by ${author.name}`, text: short.caption, url })
-        return
-      }
-      await navigator.clipboard.writeText(url)
-      toast.show('Link copied', { tone: 'success' })
-    } catch {
-      // The share sheet was dismissed. Nothing to do.
-    }
+  const share = () => setShareOpen(true)
+
+  const popLike = () => {
+    setLikePop(true)
+    if (likePopTimer.current !== null) window.clearTimeout(likePopTimer.current)
+    likePopTimer.current = window.setTimeout(() => setLikePop(false), 340)
   }
 
   const total = duration > 0 ? duration : (short.durationSec ?? 0)
@@ -386,7 +403,10 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
               type="button"
               aria-pressed={liked}
               aria-label={liked ? `Unlike short by ${author.name}, ${formatCount(likeCount)} likes` : `Like short by ${author.name}, ${formatCount(likeCount)} likes`}
-              onClick={() => actions.toggleLike(short.id)}
+              onClick={() => {
+                actions.toggleLike(short.id)
+                popLike()
+              }}
               className="flex flex-col items-center gap-1 rounded-lg text-on-accent"
             >
               <span
@@ -395,7 +415,13 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                   liked && 'text-accent',
                 )}
               >
-                <Heart size={24} strokeWidth={1.75} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
+                <Heart
+                  size={24}
+                  strokeWidth={1.75}
+                  fill={liked ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                  className={cn(likePop && 'like-pop')}
+                />
               </span>
               <span className="text-meta font-medium tabular-nums" aria-live="polite">
                 {formatCount(likeCount)}
@@ -530,8 +556,18 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
         </>
       ) : null}
 
-      <CommentsSheet open={commentsOpen} onClose={() => setCommentsOpen(false)} item={short} authorName={author.name} />
+      <CommentsSheet
+        open={commentsOpen}
+        onClose={() => {
+          setCommentsOpen(false)
+          setAnchorComment(null)
+        }}
+        item={short}
+        authorName={author.name}
+        initialCommentId={anchorComment}
+      />
       <SaveToShelfSheet item={short} open={shelfOpen} onClose={() => setShelfOpen(false)} />
+      <ShareSheet item={short} open={shareOpen} onClose={() => setShareOpen(false)} />
     </section>
   )
 }

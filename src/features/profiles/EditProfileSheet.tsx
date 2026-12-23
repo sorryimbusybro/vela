@@ -66,7 +66,7 @@ export function EditProfileSheet({ open, onClose, user }: EditProfileSheetProps)
             onChange={(event) => setBio(event.target.value)}
             maxLength={150}
             rows={3}
-            className="w-full resize-none rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-body text-text transition-colors duration-[120ms] ease-out placeholder:text-text-3 hover:border-line-strong focus:border-accent focus:bg-surface"
+            className="w-full resize-none rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-body text-text placeholder:text-text-3"
           />
           <p className="text-right text-meta tabular-nums text-text-3">{bio.length}/150</p>
         </div>

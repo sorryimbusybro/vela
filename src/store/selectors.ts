@@ -1,5 +1,5 @@
 import { repository } from '../data/repository'
-import { hashString, seedLikeCount } from '../lib/rank'
+import { hashString, seedLikeCount, seedViewCount } from '../lib/rank'
 import type { Comment, ContentItem, Notification, User } from '../types/models'
 import type { AppState } from '../types/store'
 
@@ -57,6 +57,10 @@ export function isSaved(state: AppState, contentId: string): boolean {
   return state.saves.some((save) => save.contentId === contentId)
 }
 
+export function isReposted(state: AppState, contentId: string): boolean {
+  return state.reposts.includes(contentId)
+}
+
 export function isSavedIn(state: AppState, contentId: string, collectionId: string): boolean {
   return state.saves.some((save) => save.contentId === contentId && save.collectionId === collectionId)
 }
@@ -87,19 +91,52 @@ export function followingCountWithLocal(state: AppState, user: User): number {
   return user.followingCount + local - seed
 }
 
+/** Views shown everywhere a card appears: seed views plus real local views. */
+export function getViewCount(state: AppState, contentId: string): number {
+  return seedViewCount(contentId) + (state.views?.[contentId] ?? 0)
+}
+
 /** Seed comments merged with local comments and local like state. */
 export function getCommentsFor(state: AppState, threadId: string): Comment[] {
   const seed = repository.getSeedComments().filter((comment) => comment.threadId === threadId)
   const local = state.comments.filter((comment) => comment.threadId === threadId)
+  const pinned = new Set(state.pinnedComments)
   return [...seed, ...local]
     .map((comment) => {
       const liked = state.commentLikes.includes(comment.id)
       return {
         ...comment,
         likedByMe: liked || comment.likedByMe,
+        pinned: Boolean(comment.pinned || pinned.has(comment.id)),
       }
     })
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+/** Total comment count for a thread, the same number on every card and page. */
+export function getCommentCount(state: AppState, threadId: string): number {
+  return getCommentsFor(state, threadId).length
+}
+
+/** People behind a comment's like count: you first when you liked it, then seed people. */
+export function getCommentLikers(state: AppState, comment: Comment): User[] {
+  const total = comment.likeCount + (comment.likedByMe ? 1 : 0)
+  if (total <= 0) return []
+  const out: User[] = []
+  const me = getSessionUser(state)
+  if (comment.likedByMe) out.push(me)
+  const pool = repository
+    .getUsers()
+    .filter((user) => user.id !== me.id && user.id !== comment.authorId)
+    .map((user) => withProfileEdit(state, user) ?? user)
+  let cursor = hashString(`likers:${comment.id}`) % Math.max(1, pool.length)
+  while (out.length < total && pool.length > 0) {
+    const candidate = pool[cursor % pool.length]
+    cursor += 1
+    if (!out.some((user) => user.id === candidate.id)) out.push(candidate)
+    else if (out.length >= pool.length) break
+  }
+  return out
 }
 
 export function getPlaylistsFor(state: AppState, userId: string) {
@@ -306,6 +343,8 @@ export interface ConversationMessage {
   createdAt: string
   /** Seed messages and accepted requests count as read. Local messages get a tick when readAt is set. */
   read: boolean
+  /** Quoted message id when this message is a reply. */
+  replyToId?: string | null
 }
 
 export interface ConversationView {
@@ -353,6 +392,7 @@ export function getConversation(state: AppState, userId: string): ConversationVi
       text: message.text,
       createdAt: message.createdAt,
       read: message.readAt !== null && message.readAt !== undefined,
+      replyToId: message.replyToId ?? null,
     })),
   ].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const last = messages[messages.length - 1]

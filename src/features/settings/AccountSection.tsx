@@ -167,7 +167,7 @@ export function AccountSection() {
               spellCheck={false}
               aria-invalid={handleError ? true : undefined}
               aria-describedby="account-handle-help"
-              className="h-11 w-full rounded-md border border-line bg-surface-2 pl-8 pr-10 text-body text-text transition-colors duration-[120ms] ease-out placeholder:text-text-3 hover:border-line-strong focus:border-accent focus:bg-surface aria-[invalid=true]:border-danger"
+              className="h-11 w-full rounded-md border border-line bg-surface-2 pl-8 pr-10 text-body text-text placeholder:text-text-3 aria-[invalid=true]:border-danger"
             />
             <span aria-hidden="true" className="pointer-events-none absolute right-3.5 flex items-center">
               {handleError ? (
@@ -198,7 +198,7 @@ export function AccountSection() {
             onChange={(event) => setBio(event.target.value.slice(0, 150))}
             maxLength={150}
             rows={3}
-            className="w-full resize-none rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-body text-text transition-colors duration-[120ms] ease-out placeholder:text-text-3 hover:border-line-strong focus:border-accent focus:bg-surface"
+            className="w-full resize-none rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-body text-text placeholder:text-text-3"
           />
           <p className="text-right text-meta tabular-nums text-text-3" aria-live="polite">
             {bio.length}/150

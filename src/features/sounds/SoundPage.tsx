@@ -8,10 +8,9 @@ import { Sheet } from '../../components/ui/Sheet'
 import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { formatCount, formatDuration } from '../../lib/format'
-import { seedViewCount } from '../../lib/rank'
 import { toggleSound, usePlayingSoundId } from '../../lib/soundPlayer'
 import { useAppState } from '../../store/appStore'
-import { getAllContent, getUser } from '../../store/selectors'
+import { getAllContent, getUser, getViewCount } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { PostCard } from '../home/PostCard'
 
@@ -39,7 +38,7 @@ function VideoRow({ item }: { item: ContentItem }) {
             {item.title ?? item.caption}
           </span>
           <span className="mt-1 block truncate text-meta text-text-2">{author?.name ?? 'Vela'}</span>
-          <span className="block truncate text-meta text-text-2">{formatCount(seedViewCount(item.id))} views</span>
+          <span className="block truncate text-meta text-text-2">{formatCount(getViewCount(state, item.id))} views</span>
         </span>
       </Link>
     </li>
@@ -167,7 +166,7 @@ export function SoundPage() {
                         />
                         <span className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded-xs bg-scrim-strong/80 px-1 py-0.5 text-micro tabular-nums text-on-accent">
                           <Play size={10} fill="currentColor" aria-hidden="true" />
-                          {formatCount(seedViewCount(item.id))}
+                          {formatCount(getViewCount(state, item.id))}
                         </span>
                       </Link>
                     </li>
