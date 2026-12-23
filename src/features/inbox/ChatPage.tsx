@@ -495,7 +495,7 @@ export function ChatPage() {
 
       <form
         onSubmit={send}
-        className="shrink-0 border-t border-line bg-bg pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 md:pb-3"
+        className="mb-[var(--install-lift,0px)] shrink-0 border-t border-line bg-bg pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 md:pb-3"
       >
         <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2 px-4">
           {replyTo && quotedForComposer ? (

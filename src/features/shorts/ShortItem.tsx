@@ -398,7 +398,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
             className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-64 bg-gradient-to-t from-scrim-strong via-scrim-strong/60 to-transparent"
           />
 
-          <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+64px)] right-2 z-20 flex flex-col items-center gap-3.5 md:bottom-20">
+          <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+64px+var(--install-lift,0px))] right-2 z-20 flex flex-col items-center gap-3.5 md:bottom-20">
             <button
               type="button"
               aria-pressed={liked}
@@ -471,7 +471,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
             </button>
           </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pr-[76px] text-on-accent">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom)+28px+var(--install-lift,0px))] pr-[76px] text-on-accent">
             <div className="pointer-events-auto">
               <div className="flex items-center gap-2">
                 <Link to={`/u/${author.handle}`} aria-label={`${author.name} profile`} className="rounded-full">
@@ -496,7 +496,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
           {/* Scrub bar: thin line at the bottom, grows on hover or drag with elapsed / total time.
               The input owns its touches so dragging never swipes to another short. */}
           <div
-            className="absolute inset-x-0 bottom-0 z-30 touch-none select-none"
+            className="absolute inset-x-0 bottom-[var(--install-lift,0px)] z-30 touch-none select-none"
             onPointerEnter={(event) => {
               if (event.pointerType === 'mouse') setBarHover(true)
             }}

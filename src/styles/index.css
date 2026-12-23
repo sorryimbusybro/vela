@@ -3,6 +3,18 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Height of the fixed phone install bar while it is on screen. Zero otherwise.
+   Pages without the bottom bar (chat, Shorts) add it to their bottom controls. */
+:root {
+  --install-lift: 0px;
+}
+
+@media (max-width: 767px) {
+  html.has-install-bar {
+    --install-lift: 44px;
+  }
+}
+
 @theme {
   --breakpoint-sm: 40rem;
   --breakpoint-md: 48rem;

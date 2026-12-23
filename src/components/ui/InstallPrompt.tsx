@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { useEffect } from 'react'
 import { useInstallPrompt } from '../../hooks/useInstallPrompt'
 import { Button } from './Button'
 import { IconButton } from './IconButton'
@@ -10,6 +11,15 @@ import { SailMark } from './Logo'
  */
 export function InstallBar({ aboveBottomBar = true }: { aboveBottomBar?: boolean }) {
   const { canInstall, install, dismiss } = useInstallPrompt()
+  const fixedOnPhone = canInstall && !aboveBottomBar
+
+  // Pages that hide the phone bottom bar lift their own bottom controls by --install-lift (44px)
+  // while the fixed install bar is on screen, so the bar never covers a composer or player controls.
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('has-install-bar', fixedOnPhone)
+    return () => root.classList.remove('has-install-bar')
+  }, [fixedOnPhone])
 
   if (!canInstall) return null
 
