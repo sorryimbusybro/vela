@@ -49,7 +49,7 @@ export function PrivacySection() {
 
 function SpeedRow() {
   const { settings } = useAppState()
-  const speed = clamp(Number(settings.defaultSpeed) || 1, 0.5, 2)
+  const speed = clamp(Number(settings.defaultSpeed) || 1, 0.25, 2)
   return (
     <div className="flex flex-col gap-2 px-4 py-3.5">
       <div className="flex items-baseline justify-between gap-3">
@@ -58,20 +58,20 @@ function SpeedRow() {
           {speed}x
         </span>
       </div>
-      <p className="text-meta text-text-2">Used when a video or Short starts. 0.5x to 2x.</p>
+      <p className="text-meta text-text-2">Used when a video or Short starts. 0.25x to 2x. The Watch speed menu changes this too.</p>
       <input
         type="range"
-        min={0.5}
+        min={0.25}
         max={2}
         step={0.25}
         value={speed}
-        onChange={(event) => actions.updateSettings({ defaultSpeed: clamp(Number(event.target.value), 0.5, 2) })}
+        onChange={(event) => actions.updateSettings({ defaultSpeed: clamp(Number(event.target.value), 0.25, 2) })}
         aria-label="Default speed"
         className="h-6 w-full cursor-pointer"
         style={{ accentColor: 'var(--accent)' }}
       />
       <div className="flex justify-between text-meta tabular-nums text-text-3" aria-hidden="true">
-        <span>0.5x</span>
+        <span>0.25x</span>
         <span>1x</span>
         <span>1.5x</span>
         <span>2x</span>

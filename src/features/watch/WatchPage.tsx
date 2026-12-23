@@ -1,10 +1,12 @@
 import { BadgeCheck, Bookmark, CirclePlay, Heart, Share2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { HashtagText } from '../../components/ui/HashtagText'
+import { SoundCredit } from '../../components/ui/SoundCredit'
+import { Switch } from '../../components/ui/Switch'
 import { useToast } from '../../components/ui/Toast'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
@@ -61,6 +63,7 @@ export function WatchPage() {
   const videos = useMemo(() => getAllContent(state).filter((item) => item.kind === 'video'), [state])
   const video = videos.find((item) => item.id === id)
   const upNext = useMemo(() => rankVideos(videos.filter((item) => item.id !== id), { mood: null }), [videos, id])
+  const playNext = useCallback((nextId: string) => navigate(`/watch/${nextId}`), [navigate])
 
   if (!video) {
     return (
@@ -104,18 +107,7 @@ export function WatchPage() {
     <div className="mx-auto w-full max-w-[1280px] pb-10 md:px-6 md:py-6 xl:px-8">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">
-          <VideoPlayer
-            key={video.id}
-            video={video}
-            onEnded={
-              state.settings.autoplay
-                ? () => {
-                    const next = upNext[0]
-                    if (next) navigate(`/watch/${next.id}`)
-                  }
-                : undefined
-            }
-          />
+          <VideoPlayer key={video.id} video={video} nextVideo={upNext[0]} onPlayNext={playNext} />
 
           <div className="px-4 pt-3 md:px-0 md:pt-4">
             <h1 className="text-title-2 text-text md:text-title-1">{video.title ?? video.caption}</h1>
@@ -181,11 +173,22 @@ export function WatchPage() {
             <p className="mt-4 whitespace-pre-line break-words text-body-sm text-text">
               <HashtagText text={video.caption} />
             </p>
+            <SoundCredit soundId={video.soundId} authorId={video.authorId} className="mt-3" />
           </div>
         </div>
 
         <aside aria-label="Up next" className="px-4 md:px-0">
-          <h2 className="pb-2 text-title-3 text-text">Up next</h2>
+          <div className="flex items-center justify-between gap-3 pb-2">
+            <h2 className="text-title-3 text-text">Up next</h2>
+            <div className="flex items-center gap-2">
+              <span className="text-meta text-text-2">Autoplay next</span>
+              <Switch
+                checked={state.settings.autoplay}
+                onChange={(next) => actions.updateSettings({ autoplay: next })}
+                label="Autoplay next"
+              />
+            </div>
+          </div>
           <ul className="flex flex-col gap-2">
             {upNext.map((item) => (
               <UpNextCard key={item.id} video={item} />

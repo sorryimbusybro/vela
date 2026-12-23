@@ -187,6 +187,7 @@ export interface Settings {
   textScale: 'normal' | 'large'
   reducedMotion: boolean
   defaultSpeed: number
+  volume: number
   privateAccount: boolean
   commentsAudience: Audience
   messagesAudience: Audience
@@ -221,6 +222,10 @@ export interface Sound {
   artist: string
   durationSec: number
   usageCount: number
+  /** Bundled MP3 under public/media/sounds, resolved with the app base. */
+  audioUrl: string
+  /** Flat square SVG cover under public/media/sounds/covers. */
+  coverUrl: string
 }
 
 /** Local draft from the Create screen. Files live in IndexedDB under mediaKeys. */
@@ -238,6 +243,7 @@ export interface Draft {
   trimStartSec: number
   trimEndSec: number
   durationSec: number | null
+  soundId: string | null
   createdAt: string
 }
 

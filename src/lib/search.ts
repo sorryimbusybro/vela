@@ -1,4 +1,4 @@
-import type { ContentItem, User } from '../types/models'
+import type { ContentItem, Sound, User } from '../types/models'
 
 /** Case-insensitive search over content, people and tags. Pure functions over data. */
 
@@ -104,4 +104,17 @@ export function searchTags(tags: TagCount[], rawQuery: string): TagCount[] {
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || b.entry.count - a.entry.count || a.entry.tag.localeCompare(b.entry.tag))
     .map(({ entry }) => entry)
+}
+
+export function searchSounds(sounds: Sound[], rawQuery: string): Sound[] {
+  const query = normalizeQuery(rawQuery)
+  if (!query) return []
+  return sounds
+    .map((sound) => ({
+      sound,
+      score: Math.max(matchScore(sound.title, query) * 2, matchScore(sound.artist, query) * 2),
+    }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || b.sound.usageCount - a.sound.usageCount || a.sound.title.localeCompare(b.sound.title))
+    .map((entry) => entry.sound)
 }

@@ -28,6 +28,10 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
   const navigate = useNavigate()
   const state = useAppState()
   const [muted, setMuted] = useState(state.settings.mutedByDefault)
+  const mutedPreference = state.settings.mutedByDefault
+  useEffect(() => {
+    setMuted(mutedPreference)
+  }, [mutedPreference])
   const scrollerRef = useRef<HTMLDivElement>(null)
   const startIndex = Math.max(
     0,

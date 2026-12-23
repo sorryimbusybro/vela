@@ -17,6 +17,7 @@ const DEFAULT_SETTINGS: Settings = {
   textScale: 'normal',
   reducedMotion: false,
   defaultSpeed: 1,
+  volume: 0.8,
   privateAccount: false,
   commentsAudience: 'everyone',
   messagesAudience: 'everyone',

@@ -1,9 +1,10 @@
-import { BadgeCheck, ChevronRight, Hash, Play } from 'lucide-react'
+import { BadgeCheck, ChevronRight, Hash, Pause, Play } from 'lucide-react'
 import { Link } from 'react-router'
 import { repository } from '../../data/repository'
 import { formatCount, formatDate, formatDuration } from '../../lib/format'
 import { seedViewCount } from '../../lib/rank'
-import type { ContentItem } from '../../types/models'
+import { toggleSound, usePlayingSoundId } from '../../lib/soundPlayer'
+import type { ContentItem, Sound } from '../../types/models'
 
 /** Result rows for search: videos, shorts, posts and tags. */
 
@@ -128,6 +129,37 @@ export function TagRow({ tag, count, onOpen }: { tag: string; count: number; onO
         </span>
         <ChevronRight size={18} strokeWidth={1.75} className="shrink-0 text-text-3" aria-hidden="true" />
       </Link>
+    </li>
+  )
+}
+
+export function SoundRow({ sound, onOpen }: { sound: Sound; onOpen?: () => void }) {
+  const playingId = usePlayingSoundId()
+  const playing = playingId === sound.id
+  return (
+    <li className="flex items-center gap-1 px-4 md:px-3">
+      <Link
+        to={`/sound/${sound.id}`}
+        onClick={onOpen}
+        className="-mx-1 flex min-w-0 flex-1 items-center gap-3 rounded-sm px-1 py-2.5 transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+      >
+        <img src={sound.coverUrl} alt="" loading="lazy" decoding="async" className="size-11 shrink-0 rounded-sm border border-line object-cover" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-body-sm font-semibold text-text">{sound.title}</span>
+          <span className="block truncate text-meta text-text-2">
+            {sound.artist} · {formatCount(sound.usageCount)} posts
+          </span>
+        </span>
+      </Link>
+      <button
+        type="button"
+        onClick={() => toggleSound(sound)}
+        aria-label={playing ? `Pause sound ${sound.title}` : `Play sound ${sound.title}`}
+        aria-pressed={playing}
+        className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:scale-95"
+      >
+        {playing ? <Pause size={14} fill="currentColor" aria-hidden="true" /> : <Play size={14} fill="currentColor" aria-hidden="true" className="translate-x-px" />}
+      </button>
     </li>
   )
 }

@@ -1,12 +1,12 @@
-import { BadgeCheck, Bookmark, Heart, MessageCircle, Music, Play, Share2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { BadgeCheck, Bookmark, FastForward, Heart, MessageCircle, Pause, Play, Share2 } from 'lucide-react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { HashtagText } from '../../components/ui/HashtagText'
+import { SoundCredit } from '../../components/ui/SoundCredit'
 import { useToast } from '../../components/ui/Toast'
-import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { cn } from '../../lib/cn'
-import { formatCount, relativeTime } from '../../lib/format'
+import { formatCount, formatDuration, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
 import { getCommentsFor, getUser, isLiked, isSaved } from '../../store/selectors'
@@ -23,6 +23,10 @@ interface ShortItemProps {
   onBlocked: () => void
 }
 
+const HOLD_MS = 280
+const TAP_MS = 450
+const MOVE_PX = 10
+
 function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortItemProps) {
   const state = useAppState()
   const toast = useToast()
@@ -36,15 +40,27 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
   settingsRef.current = state.settings
   const dataSaver = state.settings.dataSaver
   const [paused, setPaused] = useState(true)
-  const [progress, setProgress] = useState(0)
+  const [current, setCurrent] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [scrubbing, setScrubbing] = useState(false)
+  const [scrubTime, setScrubTime] = useState<number | null>(null)
+  const [barHover, setBarHover] = useState(false)
+  const [holding, setHolding] = useState(false)
+  const [glyph, setGlyph] = useState<'play' | 'pause' | null>(null)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [shelfOpen, setShelfOpen] = useState(false)
+
+  const holdTimerRef = useRef<number | null>(null)
+  const glyphTimerRef = useRef<number | null>(null)
+  const holdingRef = useRef(false)
+  const pressRef = useRef<{ x: number; y: number; time: number; id: number } | null>(null)
 
   const liked = isLiked(state, short.id)
   const saved = isSaved(state, short.id)
   const comments = getCommentsFor(state, short.threadId)
   const likeCount = seedLikeCount(short.id) + (liked ? 1 : 0)
-  const sound = short.soundId ? SOUNDS_BY_ID[short.soundId] : undefined
+
+  const baseRate = () => Math.min(2, Math.max(0.25, Number(settingsRef.current.defaultSpeed) || 1))
 
   // Keep the mute choice in sync on every video, including ones that mount later.
   useEffect(() => {
@@ -74,7 +90,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
         }
       }
       video.muted = mutedRef.current
-      video.playbackRate = Math.min(2, Math.max(0.5, Number(settingsRef.current.defaultSpeed) || 1))
+      video.playbackRate = baseRate()
       if (!settingsRef.current.autoplay) {
         // Autoplay is off in Settings > Playback: stay paused until Play.
         setPaused(true)
@@ -106,10 +122,39 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
       save()
       video.removeEventListener('loadedmetadata', applyResume)
       video.pause()
+      video.playbackRate = baseRate()
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current)
+        holdTimerRef.current = null
+      }
+      holdingRef.current = false
+      pressRef.current = null
+      setHolding(false)
+      setScrubbing(false)
+      setScrubTime(null)
+      setBarHover(false)
     }
+    // baseRate and onBlocked read refs or stable callbacks.
   }, [active, short.id, getSaved, onBlocked])
 
+  useEffect(
+    () => () => {
+      if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current)
+      if (glyphTimerRef.current !== null) window.clearTimeout(glyphTimerRef.current)
+    },
+    [],
+  )
+
   if (!author || !media) return null
+
+  const showGlyph = (kind: 'play' | 'pause') => {
+    setGlyph(kind)
+    if (glyphTimerRef.current !== null) window.clearTimeout(glyphTimerRef.current)
+    glyphTimerRef.current = window.setTimeout(() => {
+      glyphTimerRef.current = null
+      setGlyph(null)
+    }, 520)
+  }
 
   const togglePlay = () => {
     const video = videoRef.current
@@ -119,6 +164,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
         // A looped clip restarts by itself. If it sits at the very end, nudge it.
         video.currentTime = 0
       }
+      showGlyph('play')
       video.play().then(() => setPaused(false)).catch(() => {
         if (!video.muted) {
           video.muted = true
@@ -129,9 +175,96 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
         }
       })
     } else {
+      showGlyph('pause')
       video.pause()
       setPaused(true)
     }
+  }
+
+  // Tap toggles play/pause after a short press; holding reaches 2x speed until release.
+  // A vertical swipe scrolls to the next short and cancels the press.
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current)
+      holdTimerRef.current = null
+    }
+  }
+
+  const endHold = () => {
+    if (!holdingRef.current) return
+    holdingRef.current = false
+    setHolding(false)
+    if (videoRef.current) videoRef.current.playbackRate = baseRate()
+  }
+
+  const onTapDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    pressRef.current = { x: event.clientX, y: event.clientY, time: Date.now(), id: event.pointerId }
+    clearHoldTimer()
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null
+      if (!pressRef.current) return
+      holdingRef.current = true
+      setHolding(true)
+      if (videoRef.current) videoRef.current.playbackRate = 2
+    }, HOLD_MS)
+  }
+
+  const onTapMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const press = pressRef.current
+    if (!press || press.id !== event.pointerId) return
+    if (Math.abs(event.clientX - press.x) > MOVE_PX || Math.abs(event.clientY - press.y) > MOVE_PX) {
+      pressRef.current = null
+      clearHoldTimer()
+      endHold()
+    }
+  }
+
+  const onTapUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const press = pressRef.current
+    if (!press || press.id !== event.pointerId) return
+    pressRef.current = null
+    clearHoldTimer()
+    if (holdingRef.current) {
+      endHold()
+      return
+    }
+    if (Date.now() - press.time < TAP_MS) togglePlay()
+  }
+
+  const onTapCancel = () => {
+    pressRef.current = null
+    clearHoldTimer()
+    endHold()
+  }
+
+  const onTapKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.repeat) return
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault()
+      togglePlay()
+    }
+  }
+
+  const seekFromBar = (raw: string) => {
+    const video = videoRef.current
+    if (!video) return
+    const total = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : duration
+    if (total <= 0) return
+    const next = Math.min(total, Math.max(0, Number(raw) || 0))
+    setScrubTime(next)
+    setCurrent(next)
+    try {
+      video.currentTime = next
+    } catch {
+      // The clip may not be seekable yet. Ignore.
+    }
+  }
+
+  const endScrub = () => {
+    setScrubbing(false)
+    setScrubTime(null)
+    setBarHover(false)
   }
 
   const share = async () => {
@@ -147,6 +280,10 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
       // The share sheet was dismissed. Nothing to do.
     }
   }
+
+  const total = duration > 0 ? duration : (short.durationSec ?? 0)
+  const barPercent = total > 0 ? Math.min(100, Math.max(0, ((scrubTime ?? current) / total) * 100)) : 0
+  const barActive = barHover || scrubbing
 
   return (
     <section
@@ -167,13 +304,18 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
         onLoadedData={() => {
           if (videoRef.current && Number.isFinite(videoRef.current.duration)) {
             videoRef.current.muted = mutedRef.current
-            videoRef.current.playbackRate = Math.min(2, Math.max(0.5, Number(settingsRef.current.defaultSpeed) || 1))
+            videoRef.current.playbackRate = baseRate()
           }
+        }}
+        onLoadedMetadata={(event) => {
+          const length = event.currentTarget.duration
+          if (Number.isFinite(length) && length > 0) setDuration(length)
         }}
         onTimeUpdate={(event) => {
           const video = event.currentTarget
           if (!Number.isFinite(video.duration) || video.duration <= 0) return
-          setProgress((video.currentTime / video.duration) * 100)
+          setDuration(video.duration)
+          setCurrent(video.currentTime)
           if (video.currentTime >= video.duration - 0.4) completedRef.current = true
         }}
         onPlay={() => setPaused(false)}
@@ -187,19 +329,50 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
         <>
           <button
             type="button"
-            onClick={togglePlay}
-            aria-label={paused ? `Play short by ${author.name}` : `Pause short by ${author.name}`}
-            className="absolute inset-0 z-0 cursor-pointer"
+            onPointerDown={onTapDown}
+            onPointerMove={onTapMove}
+            onPointerUp={onTapUp}
+            onPointerCancel={onTapCancel}
+            onPointerLeave={(event) => {
+              if (event.pointerType === 'mouse' && pressRef.current) onTapCancel()
+            }}
+            onKeyDown={onTapKeyDown}
+            onContextMenu={(event) => event.preventDefault()}
+            aria-label={paused ? `Play short by ${author.name}` : `Pause short by ${author.name}. Hold for 2x speed`}
+            className="absolute inset-0 z-0 cursor-pointer touch-pan-y select-none [-webkit-touch-callout:none]"
           >
             <span className="sr-only">{paused ? 'Play' : 'Pause'}</span>
           </button>
 
-          {paused ? (
+          {paused && !holding ? (
             <span
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 top-1/2 z-10 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-scrim-strong/80 text-on-accent"
             >
               <Play size={30} fill="currentColor" className="translate-x-0.5" />
+            </span>
+          ) : null}
+
+          {glyph ? (
+            <span
+              aria-hidden="true"
+              className="shorts-glyph pointer-events-none absolute left-1/2 top-1/2 z-10 grid size-16 place-items-center rounded-full bg-scrim-strong/80 text-on-accent"
+            >
+              {glyph === 'pause' ? (
+                <Pause size={28} fill="currentColor" />
+              ) : (
+                <Play size={30} fill="currentColor" className="translate-x-0.5" />
+              )}
+            </span>
+          ) : null}
+
+          {holding ? (
+            <span
+              role="status"
+              className="pointer-events-none absolute left-1/2 top-[calc(env(safe-area-inset-top)+72px)] z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-scrim-strong/85 px-3 py-1.5 text-meta font-semibold text-on-accent"
+            >
+              <FastForward size={15} fill="currentColor" aria-hidden="true" />
+              2x speed
             </span>
           ) : null}
 
@@ -272,7 +445,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
             </button>
           </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-[calc(env(safe-area-inset-bottom)+18px)] pr-[76px] text-on-accent">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pr-[76px] text-on-accent">
             <div className="pointer-events-auto">
               <div className="flex items-center gap-2">
                 <Link to={`/u/${author.handle}`} aria-label={`${author.name} profile`} className="rounded-full">
@@ -290,19 +463,69 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                   linkClassName="font-semibold text-on-accent underline decoration-on-accent/60 underline-offset-2"
                 />
               </p>
-              {sound ? (
-                <p className="mt-2 flex items-center gap-1.5 text-meta text-on-accent/90">
-                  <Music size={14} aria-hidden="true" className="shrink-0" />
-                  <span className="truncate">
-                    {sound.title} · {sound.artist}
-                  </span>
-                </p>
-              ) : null}
+              <SoundCredit soundId={short.soundId} authorId={short.authorId} tone="overlay" className="mt-2" />
             </div>
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 z-20 h-0.5 bg-on-accent/25" aria-hidden="true">
-            <div className="h-full bg-on-accent" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
+          {/* Scrub bar: thin line at the bottom, grows on hover or drag with elapsed / total time.
+              The input owns its touches so dragging never swipes to another short. */}
+          <div
+            className="absolute inset-x-0 bottom-0 z-30 touch-none select-none"
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') setBarHover(true)
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === 'mouse' && !scrubbing) setBarHover(false)
+            }}
+          >
+            {total > 0 && barActive ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-[14px] -translate-x-1/2 whitespace-nowrap rounded-xs bg-scrim-strong px-2 py-1 text-[11px] font-medium tabular-nums text-on-accent"
+                style={{ left: `clamp(56px, ${barPercent}%, calc(100% - 56px))` }}
+              >
+                {formatDuration(scrubTime ?? current)} / {formatDuration(total)}
+              </span>
+            ) : null}
+            <div
+              className={cn(
+                'pointer-events-none absolute inset-x-0 bottom-0 bg-on-accent/25',
+                !state.settings.reducedMotion && 'transition-[height] duration-150 ease-out',
+                barActive ? 'h-[5px]' : 'h-[3px]',
+              )}
+            >
+              <div className="h-full bg-on-accent" style={{ width: `${barPercent}%` }} />
+              {barActive ? (
+                <span
+                  className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-on-accent"
+                  style={{ left: `${barPercent}%` }}
+                />
+              ) : null}
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={total > 0 ? total : 0}
+              step={0.05}
+              value={total > 0 ? Math.min(total, Math.max(0, scrubTime ?? current)) : 0}
+              disabled={total <= 0}
+              aria-label={`Scrub short by ${author.name}`}
+              aria-valuetext={`${formatDuration(scrubTime ?? current)} of ${formatDuration(total)}`}
+              onPointerDown={(event) => {
+                event.stopPropagation()
+                setScrubbing(true)
+                setBarHover(true)
+              }}
+              onPointerUp={(event) => {
+                event.stopPropagation()
+                endScrub()
+              }}
+              onPointerCancel={endScrub}
+              onInput={(event) => seekFromBar(event.currentTarget.value)}
+              onChange={(event) => seekFromBar(event.target.value)}
+              onKeyDown={(event) => event.stopPropagation()}
+              className="absolute inset-x-0 bottom-0 h-6 w-full cursor-pointer touch-none appearance-none bg-transparent opacity-0 disabled:cursor-default"
+            />
           </div>
         </>
       ) : null}

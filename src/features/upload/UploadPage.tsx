@@ -1,4 +1,4 @@
-import { CirclePlay, Image as ImageIcon, ImageUp, MapPin, Pause, Play, X } from 'lucide-react'
+import { CirclePlay, Image as ImageIcon, ImageUp, MapPin, Music, Pause, Play, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
@@ -8,6 +8,7 @@ import { Input } from '../../components/ui/Input'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { repository } from '../../data/repository'
+import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatDuration } from '../../lib/format'
@@ -17,6 +18,7 @@ import { extractHashtags } from '../../lib/tags'
 import { actions, getState, useAppState } from '../../store/appStore'
 import { getAllContent, getSessionUser } from '../../store/selectors'
 import type { ContentItem, Draft, Media } from '../../types/models'
+import { SoundPickerSheet } from '../sounds/SoundPickerSheet'
 
 type Kind = 'short' | 'video' | 'post'
 
@@ -198,6 +200,8 @@ export function UploadPage() {
   const [commentsEnabled, setCommentsEnabled] = useState(state.settings.commentsAudience !== 'nobody')
   const [location, setLocation] = useState('')
   const [selectedShelves, setSelectedShelves] = useState<string[]>([])
+  const [soundId, setSoundId] = useState<string | null>(null)
+  const [soundOpen, setSoundOpen] = useState(false)
   const [creatingShelf, setCreatingShelf] = useState(false)
   const [newShelfName, setNewShelfName] = useState('')
 
@@ -232,6 +236,7 @@ export function UploadPage() {
   const isVideo = !!videoFile
   const trimEnabled = isVideo && duration > 1
   const canPost = files.length > 0 && busy === null
+  const sound = soundId ? SOUNDS_BY_ID[soundId] : undefined
 
   const tagSuggestions = useMemo(() => getTagCounts(getAllContent(state)).slice(0, 8), [state])
 
@@ -277,6 +282,7 @@ export function UploadPage() {
       setCommentsEnabled(draft.commentsEnabled)
       setLocation(draft.location)
       setSelectedShelves(draft.collectionIds)
+      setSoundId(draft.soundId ?? null)
       setPoster(draft.posterDataUrl)
       restoredPosterRef.current = draft.posterDataUrl
       if (draft.mediaTypes.includes('video')) restoredTrimRef.current = { start: draft.trimStartSec, end: draft.trimEndSec }
@@ -669,7 +675,7 @@ export function UploadPage() {
         durationSec: isVideo && duration > 0 ? trimmedDuration : null,
         aspect: kind === 'short' ? '9:16' : kind === 'video' ? '16:9' : '1:1',
         topic: null,
-        soundId: null,
+        soundId,
         threadId: id,
         groupId: null,
         sourceItemId: null,
@@ -721,6 +727,7 @@ export function UploadPage() {
         mediaKeys: files.map((entry) => entry.key),
         mediaTypes: files.map((entry) => entry.type),
         posterDataUrl: draftPoster,
+        soundId,
         trimStartSec: trimStart,
         trimEndSec: trimEnd,
         durationSec: isVideo && duration > 0 ? Math.max(0.1, Math.round((trimEnd - trimStart) * 10) / 10) : null,
@@ -1093,6 +1100,26 @@ export function UploadPage() {
                 </button>
                 <span className="text-meta text-text-2">{commentsEnabled ? 'On, anyone can comment' : 'Off, comments are closed'}</span>
               </FieldRow>
+              <FieldRow label="Sound">
+                <button
+                  type="button"
+                  onClick={() => setSoundOpen(true)}
+                  aria-label={sound ? `Sound: ${sound.title} by ${sound.artist}. Change sound` : 'Add sound'}
+                  className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-sm border border-line bg-surface-2 px-2 text-left transition-colors duration-[120ms] ease-out hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  {sound ? (
+                    <img src={sound.coverUrl} alt="" className="size-7 shrink-0 rounded-xs border border-line object-cover" />
+                  ) : (
+                    <span className="grid size-7 shrink-0 place-items-center rounded-xs border border-line bg-surface text-text-2" aria-hidden="true">
+                      <Music size={14} strokeWidth={1.75} />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-body-sm text-text">
+                    {sound ? `${sound.title} · ${sound.artist}` : 'Original audio'}
+                  </span>
+                  <span className="shrink-0 text-meta font-semibold text-accent">{sound ? 'Change' : 'Add sound'}</span>
+                </button>
+              </FieldRow>
               <FieldRow label="Location">
                 <Input
                   icon={MapPin}
@@ -1164,6 +1191,16 @@ export function UploadPage() {
           </div>
         </div>
       ) : null}
+
+      <SoundPickerSheet
+        open={soundOpen}
+        onClose={() => setSoundOpen(false)}
+        selectedId={soundId}
+        onSelect={(next) => {
+          setSoundId(next)
+          setSoundOpen(false)
+        }}
+      />
 
       <Sheet open={coverOpen} onClose={() => setCoverOpen(false)} title="Choose cover">
         {isVideo ? (

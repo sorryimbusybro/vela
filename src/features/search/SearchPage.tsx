@@ -6,19 +6,21 @@ import { IconButton } from '../../components/ui/IconButton'
 import { Sheet } from '../../components/ui/Sheet'
 import { repository } from '../../data/repository'
 import { TRENDING_SEARCHES } from '../../data/seed/search'
+import { SOUNDS } from '../../data/seed/sounds'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { getTagCounts, searchContent, searchPeople, searchTags } from '../../lib/search'
+import { getTagCounts, searchContent, searchPeople, searchSounds, searchTags } from '../../lib/search'
 import { actions, useAppState } from '../../store/appStore'
 import { getAllContent, getUser } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { PostCard } from '../home/PostCard'
 import { PersonRow } from '../profiles/PersonRow'
-import { PostRow, ShortRow, TagRow, VideoRow } from './SearchRows'
+import { PostRow, ShortRow, SoundRow, TagRow, VideoRow } from './SearchRows'
 
 const GROUPS = [
   { id: 'top', label: 'Top' },
   { id: 'videos', label: 'Videos' },
   { id: 'shorts', label: 'Shorts' },
+  { id: 'sounds', label: 'Sounds' },
   { id: 'people', label: 'People' },
   { id: 'tags', label: 'Tags' },
 ] as const
@@ -152,6 +154,7 @@ export function SearchPage() {
       content: searchContent(items, trimmedQuery, users),
       people: searchPeople(users, trimmedQuery),
       tags: searchTags(tags, trimmedQuery),
+      sounds: searchSounds(SOUNDS, trimmedQuery),
     }
   }, [items, trimmedQuery, users, tags])
 
@@ -161,7 +164,8 @@ export function SearchPage() {
       results.tags.length > 0 ||
       results.content.videos.length > 0 ||
       results.content.shorts.length > 0 ||
-      results.content.posts.length > 0)
+      results.content.posts.length > 0 ||
+      results.sounds.length > 0)
   const topItem = results?.content.videos[0] ?? results?.content.shorts[0] ?? results?.content.posts[0]
   const recordTerm = () => {
     if (trimmedQuery) actions.addRecentSearch(trimmedQuery)
@@ -185,7 +189,7 @@ export function SearchPage() {
               autoComplete="off"
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Search people, videos, tags"
+              placeholder="Search people, videos, sounds, tags"
               aria-label="Search Vela"
               className="h-10 w-full rounded-sm border border-line bg-surface-2 pl-9 pr-10 text-body text-text transition-colors duration-[120ms] ease-out placeholder:text-text-3 hover:border-line-strong focus:border-accent focus:bg-surface focus-visible:outline-none"
             />
@@ -322,6 +326,17 @@ export function SearchPage() {
                   </section>
                 ) : null}
 
+                {results.sounds.length > 0 ? (
+                  <section aria-label="Sound results">
+                    <SectionHeading title="Sounds" onSeeAll={() => setGroup('sounds')} />
+                    <ul className="flex flex-col divide-y divide-line border-y border-line">
+                      {results.sounds.slice(0, 3).map((sound) => (
+                        <SoundRow key={sound.id} sound={sound} onOpen={recordTerm} />
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
+
                 {results.content.posts.length > 0 ? (
                   <section aria-label="Post results">
                     <SectionHeading title="Posts" />
@@ -367,6 +382,18 @@ export function SearchPage() {
                 </ul>
               ) : (
                 <GroupEmpty label="shorts" query={trimmedQuery} />
+              )
+            ) : null}
+
+            {group === 'sounds' ? (
+              results.sounds.length > 0 ? (
+                <ul className="flex flex-col divide-y divide-line border-b border-line">
+                  {results.sounds.map((sound) => (
+                    <SoundRow key={sound.id} sound={sound} onOpen={recordTerm} />
+                  ))}
+                </ul>
+              ) : (
+                <GroupEmpty label="sounds" query={trimmedQuery} />
               )
             ) : null}
 

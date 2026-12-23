@@ -16,6 +16,7 @@ import { SearchPage } from './features/search/SearchPage'
 import { TagPage } from './features/search/TagPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { ShortsPage } from './features/shorts/ShortsPage'
+import { SoundPage } from './features/sounds/SoundPage'
 import { StoryPage } from './features/stories/StoryPage'
 import { UploadPage } from './features/upload/UploadPage'
 import { WatchPage } from './features/watch/WatchPage'
@@ -56,6 +57,7 @@ const routes: RouteObject[] = [
         element: <WatchPage />,
         handle: { topBar: { mode: 'back', title: 'Watch' }, hideBottomBarOnPhone: true } satisfies RouteHandle,
       },
+      { path: 'sound/:id', element: <SoundPage />, handle: { topBar: { mode: 'back', title: 'Sound' } } satisfies RouteHandle },
       { path: 'search', element: <SearchPage /> },
       { path: 'tag/:tag', element: <TagPage />, handle: { topBar: { mode: 'back', title: (params) => `#${params.tag ?? ''}` } } satisfies RouteHandle },
       { path: 'profile', element: <ProfileRedirect />, handle: PROFILE_HANDLE },

@@ -8,7 +8,7 @@ export function PlaylistPage() {
       <PageHeader title="Playlist" />
       <EmptyState
         icon={ListVideo}
-        title="Playlists are not built yet"
+        title="Playlists are coming soon"
         help="Ordered videos, play all and editing will live here."
       />
     </div>

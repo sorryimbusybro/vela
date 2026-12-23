@@ -2,6 +2,7 @@ import { BadgeCheck, Play } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Badge } from '../../components/ui/Badge'
+import { SoundCredit } from '../../components/ui/SoundCredit'
 import { formatDuration, relativeTime } from '../../lib/format'
 import { useAppState } from '../../store/appStore'
 import { getUser } from '../../store/selectors'
@@ -61,6 +62,7 @@ export function ClipCard({ item }: { item: ContentItem }) {
         </Link>{' '}
         {title}
       </p>
+      <SoundCredit soundId={item.soundId} authorId={item.authorId} className="px-4 pt-1.5 md:px-0" />
     </article>
   )
 }

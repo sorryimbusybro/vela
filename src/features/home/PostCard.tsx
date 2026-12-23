@@ -2,6 +2,7 @@ import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle }
 import { useRef, useState, type TouchEvent } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
+import { SoundCredit } from '../../components/ui/SoundCredit'
 import { cn } from '../../lib/cn'
 import { formatCount, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
@@ -238,6 +239,7 @@ export function PostCard({ item, eager = false }: { item: ContentItem; eager?: b
         </Link>{' '}
         <Caption text={item.caption} />
       </p>
+      <SoundCredit soundId={item.soundId} authorId={item.authorId} className="px-4 pt-1.5 md:px-0" />
       <p className="px-4 pt-1 text-meta text-text-2 md:px-0">
         <span className="tabular-nums">{formatCount(likeCount)}</span> {likeCount === 1 ? 'like' : 'likes'} ·{' '}
         <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>

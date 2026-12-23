@@ -8,7 +8,7 @@ export function PlaylistEditorPage() {
       <PageHeader title="New playlist" />
       <EmptyState
         icon={ListPlus}
-        title="Playlists are not built yet"
+        title="Playlists are coming soon"
         help="Create, reorder and edit playlists from any video or the Library."
       />
     </div>

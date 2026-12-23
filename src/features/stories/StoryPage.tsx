@@ -21,7 +21,7 @@ export function StoryPage() {
       <div className="flex flex-1 items-center justify-center">
         <EmptyState
           icon={CirclePlay}
-          title="Stories are not built yet"
+          title="Stories are coming soon"
           help={`Story rings and the full-screen viewer for @${handle} will live here.`}
           action={
             <ButtonLink to="/" variant="secondary">

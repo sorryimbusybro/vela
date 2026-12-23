@@ -6,6 +6,24 @@ const PEXELS = 'Pexels (pexels.com), Pexels License'
 const MIXKIT = 'Mixkit (mixkit.co), Mixkit Free License'
 const PHOTO_45: MediaDims = { width: 1080, height: 1350, aspect: '4:5' }
 
+const SOUND_IDS = [
+  'snd_kitchen_light',
+  'snd_slow_morning',
+  'snd_neon_rain',
+  'snd_park_bench',
+  'snd_interval',
+  'snd_pine_static',
+  'snd_low_tide',
+  'snd_sunday_drive',
+] as const
+
+/** Every seed post, short and video carries a bundled sound so each one shows a credit. */
+function soundFor(id: string): string {
+  let hash = 0
+  for (let index = 0; index < id.length; index += 1) hash = (hash * 31 + id.charCodeAt(index)) >>> 0
+  return SOUND_IDS[hash % SOUND_IDS.length]
+}
+
 type PhotoRef = [file: string, alt: string]
 
 interface PostOpts {
@@ -33,7 +51,7 @@ function post(id: string, authorId: string, photos: PhotoRef[], caption: string,
     durationSec: null,
     aspect,
     topic: opts.topic ?? null,
-    soundId: opts.soundId ?? null,
+    soundId: opts.soundId ?? soundFor(id),
     threadId: id,
     groupId: null,
     sourceItemId: null,
@@ -69,7 +87,7 @@ function short(id: string, authorId: string, file: string, alt: string, opts: Cl
     durationSec: opts.durationSec,
     aspect: '9:16',
     topic: opts.topic ?? null,
-    soundId: opts.soundId ?? null,
+    soundId: opts.soundId ?? soundFor(id),
     threadId: id,
     groupId: null,
     sourceItemId: null,
@@ -92,7 +110,7 @@ function video(id: string, authorId: string, file: string, alt: string, opts: Cl
     durationSec: opts.durationSec,
     aspect: '16:9',
     topic: opts.topic ?? null,
-    soundId: opts.soundId ?? null,
+    soundId: opts.soundId ?? soundFor(id),
     threadId: id,
     groupId: null,
     sourceItemId: null,

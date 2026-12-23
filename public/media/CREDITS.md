@@ -92,3 +92,18 @@ Source: Pexels (https://www.pexels.com). License: Pexels License. These portrait
 | `avatars/a-marcus.jpg` | [2379004](https://www.pexels.com/photo/2379004/) | Pexels License |
 | `avatars/a-devon.jpg` | [3785110](https://www.pexels.com/photo/3785110/) | Pexels License |
 | `avatars/a-manish.jpg` | [31750448](https://www.pexels.com/photo/31750448/) | Pexels License |
+
+## Sounds
+
+The 8 tracks in `sounds/*.mp3` and their covers in `sounds/covers/*.svg` are demo tones made for this app. They were synthesised from scratch by `scripts/make-sounds.py` (sine, triangle, saw and noise voices, no samples) and encoded to 96 kbps MP3. No third-party audio or artwork is included, and the tracks are free to ship with the app. The artist names shown in the app are fictional seed creators.
+
+| File | Length |
+| --- | --- |
+| `sounds/snd_kitchen_light.mp3` | 21.8 s |
+| `sounds/snd_slow_morning.mp3` | 19.0 s |
+| `sounds/snd_neon_rain.mp3` | 18.5 s |
+| `sounds/snd_park_bench.mp3` | 20.9 s |
+| `sounds/snd_interval.mp3` | 16.0 s |
+| `sounds/snd_pine_static.mp3` | 20.0 s |
+| `sounds/snd_low_tide.mp3` | 22.9 s |
+| `sounds/snd_sunday_drive.mp3` | 17.1 s |
