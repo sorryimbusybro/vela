@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { Equalizer } from '../../components/ui/SoundCredit'
 import { Sheet } from '../../components/ui/Sheet'
 import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { cn } from '../../lib/cn'
 import { formatCount, formatDuration } from '../../lib/format'
 import { toggleSound, usePlayingSoundId } from '../../lib/soundPlayer'
 import { useAppState } from '../../store/appStore'
@@ -89,15 +89,16 @@ export function SoundPage() {
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 pb-12 pt-4 md:px-6 md:pt-6">
       <div className="flex items-start gap-4">
-        <div className="relative size-28 shrink-0 overflow-hidden rounded-md border border-line bg-surface-2 md:size-36">
-          <img src={sound.coverUrl} alt={`Cover for ${sound.title}`} className="size-full object-cover" />
-          {playing ? (
-            <span className="absolute inset-0 grid place-items-center bg-scrim-strong/40" aria-hidden="true">
-              <span className="grid size-12 place-items-center rounded-full bg-scrim-strong/90 text-on-accent">
-                <Equalizer className="h-5 gap-1 text-on-accent" />
-              </span>
-            </span>
-          ) : null}
+        <div className="relative size-28 shrink-0 rounded-full border border-line bg-surface-2 md:size-36">
+          <img
+            src={sound.coverUrl}
+            alt={`Cover for ${sound.title}`}
+            className={cn('sound-disc size-full rounded-full object-cover', !playing && 'sound-disc-paused')}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-bg bg-scrim-strong/85"
+          />
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-meta font-medium uppercase text-text-3">Sound</p>

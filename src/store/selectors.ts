@@ -401,6 +401,8 @@ export interface ConversationView {
   lastAt: string
   lastFromMe: boolean
   unread: number
+  /** Seeded presence: shows the green dot and the Active now line when activity status is on. */
+  online: boolean
 }
 
 /** Seed conversations, accepted requests and locally started chats, newest conversation first. */
@@ -451,6 +453,7 @@ export function getConversation(state: AppState, userId: string): ConversationVi
     lastAt: last?.createdAt ?? '',
     lastFromMe: last?.senderId === state.sessionUserId,
     unread: read ? 0 : (seedConversation?.unread ?? 0) + (acceptedRequest ? 1 : 0),
+    online: Boolean(seedConversation?.online),
   }
 }
 

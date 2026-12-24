@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { useParams } from 'react-router'
 import { ButtonLink } from '../../components/ui/Button'
-import { ChipLink, ChipRow } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { MoodTabs } from '../../components/ui/MoodTabs'
 import { MOODS, type MoodId } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { MOOD_ICONS } from '../../lib/moodIcons'
@@ -64,13 +64,9 @@ export function MoodPage() {
         </p>
       </header>
 
-      <ChipRow label="Moods" className="mt-4 px-4 md:px-4">
-        {MOODS.map((item) => (
-          <ChipLink key={item.id} to={`/mood/${item.id}`} selected={item.id === meta.id} icon={MOOD_ICONS[item.id]}>
-            {item.label}
-          </ChipLink>
-        ))}
-      </ChipRow>
+      <div className="mt-4 border-y border-line py-1">
+        <MoodTabs active={meta.id} hrefFor={(next) => (next ? `/mood/${next}` : '/')} />
+      </div>
 
       {feed.length === 0 ? (
         <EmptyState

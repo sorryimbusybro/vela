@@ -1,5 +1,5 @@
-import { BadgeCheck, Bookmark, ListPlus, MoreHorizontal, Play, Share2 } from 'lucide-react'
-import { useState } from 'react'
+import { BadgeCheck, Bookmark, EyeOff, Heart, ListPlus, MessageCircle, MoreHorizontal, Play, Share2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Badge } from '../../components/ui/Badge'
@@ -7,24 +7,36 @@ import { IconButton } from '../../components/ui/IconButton'
 import { MoodTags } from '../../components/ui/MoodTags'
 import { Sheet } from '../../components/ui/Sheet'
 import { SoundCredit } from '../../components/ui/SoundCredit'
-import { formatDuration, relativeTime } from '../../lib/format'
-import { useAppState } from '../../store/appStore'
-import { getUser } from '../../store/selectors'
+import { useToast } from '../../components/ui/Toast'
+import { cn } from '../../lib/cn'
+import { formatCount, formatDuration, relativeTime } from '../../lib/format'
+import { seedLikeCount } from '../../lib/rank'
+import { actions, useAppState } from '../../store/appStore'
+import { getCommentsFor, getUser, getViewCount, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { AddToPlaylistSheet } from '../playlists/AddToPlaylistSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
+import { CommentsSheet } from './CommentsSheet'
 import { ShareSheet } from './ShareSheet'
+import { ACTION_LABEL, actionClass } from './cardAction'
 
 const MENU_ROW =
   'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
 
-/** Compact card for shorts and long videos inside the Mix, Videos and Subscribed feeds. */
+/**
+ * Compact card for shorts and long videos inside the Mix, Videos and Subscribed feeds.
+ * Same reading order as a post card: header, caption, mood tags, media, action row, sound.
+ */
 export function ClipCard({ item }: { item: ContentItem }) {
   const state = useAppState()
+  const toast = useToast()
   const [menuOpen, setMenuOpen] = useState(false)
   const [playlistOpen, setPlaylistOpen] = useState(false)
   const [shelfOpen, setShelfOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+  const [commentsOpen, setCommentsOpen] = useState(false)
+  const [likePop, setLikePop] = useState(false)
+  const likeTimer = useRef<number | null>(null)
   const author = getUser(state, item.authorId)
   const media = item.media[0]
   if (!author || !media) return null
@@ -33,10 +45,22 @@ export function ClipCard({ item }: { item: ContentItem }) {
   const poster = media.posterUrl ?? media.url
   const title = item.title ?? item.caption
   const kindLabel = isShort ? 'Short' : 'Video'
+  const liked = isLiked(state, item.id)
+  const saved = isSaved(state, item.id)
+  const comments = getCommentsFor(state, item.threadId)
+  const views = getViewCount(state, item.id)
+  const likeCount = seedLikeCount(item.id) + (liked ? 1 : 0)
+
+  const toggleLike = () => {
+    actions.toggleLike(item.id)
+    setLikePop(true)
+    if (likeTimer.current) window.clearTimeout(likeTimer.current)
+    likeTimer.current = window.setTimeout(() => setLikePop(false), 340)
+  }
 
   return (
     <article className="border-b border-line pb-3" aria-labelledby={`${item.id}-clip-title`}>
-      <header className="flex items-center gap-2.5 px-4 py-2.5 md:px-0">
+      <header className="flex items-center gap-2.5 px-4 pb-2 pt-3 md:px-0">
         <Link to={`/u/${author.handle}`} className="rounded-full" aria-label={`${author.name} profile`}>
           <Avatar name={author.name} src={author.avatarUrl} size={36} alt="" />
         </Link>
@@ -63,7 +87,15 @@ export function ClipCard({ item }: { item: ContentItem }) {
         </IconButton>
       </header>
 
-      <Link to={href} aria-label={`${isShort ? 'Open short' : 'Open video'}: ${title}`} className="group relative block overflow-hidden bg-surface-2">
+      <p id={`${item.id}-clip-title`} className="px-4 text-body-sm text-text md:px-0">
+        <Link to={`/u/${author.handle}`} className="font-semibold hover:underline">
+          {author.handle}
+        </Link>{' '}
+        {title}
+      </p>
+      <MoodTags mood={item.mood} />
+
+      <Link to={href} aria-label={`${isShort ? 'Open short' : 'Open video'}: ${title}`} className="group relative mt-2.5 block overflow-hidden bg-surface-2">
         <div className="aspect-video w-full">
           <img src={poster} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
         </div>
@@ -80,17 +112,77 @@ export function ClipCard({ item }: { item: ContentItem }) {
         ) : null}
       </Link>
 
-      <p id={`${item.id}-clip-title`} className="px-4 pt-2 text-body-sm text-text md:px-0">
-        <Link to={`/u/${author.handle}`} className="font-semibold hover:underline">
-          {author.handle}
-        </Link>{' '}
-        {title}
-      </p>
-      <MoodTags mood={item.mood} />
-      <SoundCredit soundId={item.soundId} authorId={item.authorId} className="px-4 pt-1.5 md:px-0" />
+      <div className="flex items-center gap-0.5 px-2 pt-1.5 md:-mx-1.5 md:px-0">
+        <button
+          type="button"
+          aria-pressed={liked}
+          aria-label={liked ? `Unlike ${kindLabel.toLowerCase()} by ${author.name}, ${formatCount(likeCount)} likes` : `Like ${kindLabel.toLowerCase()} by ${author.name}, ${formatCount(likeCount)} likes`}
+          onClick={toggleLike}
+          className={actionClass(liked)}
+        >
+          <Heart
+            size={22}
+            strokeWidth={1.75}
+            fill={liked ? 'currentColor' : 'none'}
+            aria-hidden="true"
+            className={cn(likePop && 'like-pop')}
+          />
+          <span className="text-meta font-medium tabular-nums" aria-live="polite">
+            {formatCount(likeCount)}
+          </span>
+        </button>
+        <button
+          type="button"
+          aria-label={`Comment on ${kindLabel.toLowerCase()} by ${author.name}, ${comments.length} comments`}
+          onClick={() => setCommentsOpen(true)}
+          className={actionClass(false)}
+        >
+          <MessageCircle size={22} strokeWidth={1.75} aria-hidden="true" />
+          <span className="text-meta font-medium tabular-nums">{formatCount(comments.length)}</span>
+        </button>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`Share ${kindLabel.toLowerCase()} by ${author.name}`}
+          onClick={() => setShareOpen(true)}
+          className={actionClass(false)}
+        >
+          <Share2 size={21} strokeWidth={1.75} aria-hidden="true" />
+          <span className={cn('text-meta font-medium', ACTION_LABEL)}>Share</span>
+        </button>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={saved ? `Save ${kindLabel.toLowerCase()} by ${author.name} to a shelf, saved now` : `Save ${kindLabel.toLowerCase()} by ${author.name} to a shelf`}
+          onClick={() => setShelfOpen(true)}
+          className={cn(actionClass(saved), 'ml-auto')}
+        >
+          <Bookmark size={22} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+          <span className={cn('text-meta font-medium', ACTION_LABEL)}>{saved ? 'Saved' : 'Save'}</span>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-3 px-4 pt-1 md:px-0">
+        <SoundCredit soundId={item.soundId} authorId={item.authorId} className="min-w-0 flex-1" />
+        <span className="shrink-0 text-meta tabular-nums text-text-3">
+          {formatCount(views)} {views === 1 ? 'view' : 'views'}
+        </span>
+      </div>
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={`${kindLabel} options`} description={title.slice(0, 80)}>
         <div className="flex flex-col pb-1">
+          <button
+            type="button"
+            className={MENU_ROW}
+            onClick={() => {
+              setMenuOpen(false)
+              actions.toggleNotInterested(item.id)
+              toast.show('You will see fewer posts like this.', { tone: 'success' })
+            }}
+          >
+            <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
+            Not interested
+          </button>
           <button
             type="button"
             className={MENU_ROW}
@@ -126,6 +218,7 @@ export function ClipCard({ item }: { item: ContentItem }) {
           </button>
         </div>
       </Sheet>
+      <CommentsSheet open={commentsOpen} onClose={() => setCommentsOpen(false)} item={item} authorName={author.name} initialCommentId={null} />
       <AddToPlaylistSheet item={item} open={playlistOpen} onClose={() => setPlaylistOpen(false)} />
       <SaveToShelfSheet item={item} open={shelfOpen} onClose={() => setShelfOpen(false)} />
       <ShareSheet item={item} open={shareOpen} onClose={() => setShareOpen(false)} />

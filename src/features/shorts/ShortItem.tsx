@@ -22,13 +22,15 @@ interface ShortItemProps {
   muted: boolean
   getSaved: (id: string) => WatchProgress | undefined
   onBlocked: () => void
+  /** Lets the Shorts page fade its top chrome away while the active clip plays. */
+  onPausedChange?: (paused: boolean) => void
 }
 
 const HOLD_MS = 280
 const TAP_MS = 450
 const MOVE_PX = 10
 
-function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortItemProps) {
+function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedChange }: ShortItemProps) {
   const state = useAppState()
   const author = getUser(state, short.authorId)
   const media = short.media[0]
@@ -40,6 +42,10 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
   settingsRef.current = state.settings
   const dataSaver = state.settings.dataSaver
   const [paused, setPaused] = useState(true)
+
+  useEffect(() => {
+    if (active) onPausedChange?.(paused)
+  }, [active, paused, onPausedChange])
 
   // Real watch time for Settings > Time budget. Counts only the short on screen while it plays.
   useWatchTimer(short.id, active && !paused)

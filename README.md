@@ -64,6 +64,15 @@ Piece 13 is in place: playlists, stories, the time budget screen, mood pages and
 - **Moods:** the Mood picker in Create post now works (up to two moods). Mood pages at `/mood/:name` show that mood's feed with chips for the other moods and an empty state; `/moods/:name` redirects there. A post shows its mood chips under it in the feed, and each chip opens that mood page.
 - **PWA:** Android Chrome and desktop use the browser install prompt. iPhone and iPad show an install bar with a "How" sheet for Share > Add to Home Screen > Add. The built app opens offline from the home screen, shows the offline bar, and cached screens still open.
 
+Piece 14 is in place: a UI and UX quality pass across the whole app. Research notes from X, Instagram, YouTube, Reddit and TikTok, and what people criticise in each, are in [docs/RESEARCH-LIVE.md](docs/RESEARCH-LIVE.md).
+
+- **Auto-hide header:** on Home, the top bar and the tab and mood rows slide away when you scroll down and come back as soon as you scroll up, so the feed gets more space. It works on phone and desktop and never jumps: the bars move with a short transform and the page height does not change. They always show again near the top and on every page change. On Shorts the top chrome (back, For you / Following, mute) fades out 3 seconds after a clip starts playing and comes back on a tap, a move or a key press. The action rail, caption, sound disc and scrub bar stay.
+- **Quiet moods:** the boxed mood chips are gone. Moods are a calm second row of text with a small icon under the main tabs. The active mood uses the burgundy accent. There are no boxes, borders or glow. Mood pages and post tags use the same quiet style.
+- **Sound disc:** every card shows the music like a music app: a 36px disc with the cover art that turns slowly while the track plays and holds its angle when paused, a small play or pause mark, the track name and artist on two clean lines, and the view count on the right. Tap the disc to play or pause. Tap the text to open `/sound/:id`. The sound page uses the same turning disc.
+- **Card order:** every post, short and video card reads the same way: header (avatar, name, handle and time), caption or title, quiet mood tags, media, action row (like, comment, repost on posts, share, save), then the sound row with views. The old cramped line under the sound is gone. Clip cards now have a full action row too.
+- **Not interested:** post and clip menus now have Not interested. It moves the item to the end of every Home tab and stays on this device. The post menu also has Copy link.
+- **Messages:** the home top bar and the desktop top bar have a message bubble with an unread count, and it opens `/inbox?tab=messages`. The Messages screen follows the Instagram inbox: a Messages title with a Requests link and a compose button, a rounded search field, a row of story notes (tap one to open that story), and clean conversation rows with a 56px avatar, a green online dot, the name, the last message or Active now, the time, an unread count, and a camera shortcut that opens the chat with the composer ready. Long press a row on a phone, or use the small menu on desktop, for Mark as read, Open chat and View profile. It reuses the existing chats, requests and stories.
+
 ## Docs
 
 - [Research](docs/RESEARCH.md): what TikTok, Instagram and YouTube do, with numbers and sources.
@@ -151,8 +160,32 @@ Piece 13 is in place: playlists, stories, the time budget screen, mood pages and
 
 ![Vela Add to Home Screen steps on iPhone in light theme](docs/screenshots/install-ios-phone-light.png)
 
+![Vela home feed on a phone in light theme](docs/screenshots/home-phone-light.png)
+
+![Vela home feed on a phone in dark theme](docs/screenshots/home-phone-dark.png)
+
+![Vela home feed while scrolled with the header hidden on a phone in light theme](docs/screenshots/home-scrolled-phone-light.png)
+
+![Vela post card with the sound disc and views on a phone in dark theme](docs/screenshots/post-card-phone-dark.png)
+
+![Vela home feed on a desktop in light theme](docs/screenshots/home-desktop-light.png)
+
+![Vela home feed on a desktop in dark theme](docs/screenshots/home-desktop-dark.png)
+
+![Vela messages list on a phone in light theme](docs/screenshots/messages-phone-light.png)
+
+![Vela messages list on a phone in dark theme](docs/screenshots/messages-phone-dark.png)
+
+![Vela messages list on a desktop in light theme](docs/screenshots/messages-desktop-light.png)
+
+![Vela Shorts with the top chrome still visible on a phone in dark theme](docs/screenshots/shorts-phone-dark.png)
+
+![Vela Shorts with the top chrome faded away on a phone in dark theme](docs/screenshots/shorts-full-phone-dark.png)
+
+![Vela sound page with the turning disc on a phone in dark theme](docs/screenshots/sound-phone-dark.png)
+
 ## Live app
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the saved range and duration; playback of the full clip is unchanged. The polish pass (piece 12) and piece 13 (playlists, stories, time budget, moods, PWA install and offline checks) are done. Still open: a real phone check by Gen Z of hold 2x on Shorts, chat swipe to reply and the install bar, and the Add to Home Screen steps on an iPhone. The optional back end comes next, as its own piece and only after Gen Z's input.
+The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the saved range and duration; playback of the full clip is unchanged. The polish pass (piece 12), piece 13 (playlists, stories, time budget, moods, PWA install and offline checks) and piece 14 (UI and UX quality pass: auto-hide header, quiet moods, sound disc, card order, Messages screen) are done. Still open: a real phone check by Gen Z of hold 2x on Shorts, chat swipe to reply and the install bar, and the Add to Home Screen steps on an iPhone. The optional back end comes next, as its own piece and only after Gen Z's input.

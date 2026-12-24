@@ -43,6 +43,39 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
   const activeRef = useRef(active)
   activeRef.current = active
 
+  // Top chrome (back, feed tabs, mute) fades away while a clip plays so the video fills the screen.
+  // Any touch, mouse move, wheel or key brings it back for a few seconds.
+  const [chrome, setChrome] = useState(true)
+  const playingRef = useRef(false)
+  const hideTimer = useRef<number | null>(null)
+  const scheduleHide = useCallback(() => {
+    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
+    hideTimer.current = null
+    if (!playingRef.current) return
+    hideTimer.current = window.setTimeout(() => {
+      hideTimer.current = null
+      setChrome(false)
+    }, 3200)
+  }, [])
+  const revealChrome = useCallback(() => {
+    setChrome(true)
+    scheduleHide()
+  }, [scheduleHide])
+  const onPausedChange = useCallback(
+    (paused: boolean) => {
+      playingRef.current = !paused
+      setChrome(true)
+      scheduleHide()
+    },
+    [scheduleHide],
+  )
+  useEffect(
+    () => () => {
+      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
+    },
+    [],
+  )
+
   // Land on the short from the URL before the first paint, so there is no flash of the first clip.
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
@@ -98,7 +131,7 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
   const onBlocked = useCallback(() => setMuted(true), [])
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full" onPointerDown={revealChrome} onPointerMove={revealChrome} onWheel={revealChrome} onKeyDown={revealChrome}>
       <div
         ref={scrollerRef}
         onScroll={onScroll}
@@ -115,11 +148,19 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
             muted={muted}
             getSaved={getSaved}
             onBlocked={onBlocked}
+            onPausedChange={index === active ? onPausedChange : undefined}
           />
         ))}
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-scrim-strong to-transparent pb-8">
+      <div
+        aria-hidden={!chrome}
+        inert={!chrome}
+        className={cn(
+          'pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-scrim-strong to-transparent pb-8 transition-[opacity,transform] duration-200 ease-out',
+          chrome ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0',
+        )}
+      >
         <div className="pointer-events-auto grid grid-cols-[44px_1fr_44px] items-center px-2 pt-[calc(env(safe-area-inset-top)+8px)] md:pt-3">
           <Link
             to="/"

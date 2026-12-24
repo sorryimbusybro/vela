@@ -5,6 +5,7 @@ export const CONVERSATIONS: SeedConversation[] = [
   {
     userId: 'u_maya',
     unread: 1,
+    online: true,
     messages: [
       { id: 'dm_01', senderId: 'u_maya', text: 'That harbor photo is the one. Which pier did you shoot it from?', createdAt: '2026-12-20T09:12:00.000Z' },
       { id: 'dm_02', senderId: 'u_me', text: 'The small one behind the fish market. Low tide only, or you stand in the water.', createdAt: '2026-12-20T09:20:00.000Z' },
@@ -22,6 +23,7 @@ export const CONVERSATIONS: SeedConversation[] = [
   {
     userId: 'u_lena',
     unread: 0,
+    online: true,
     messages: [
       { id: 'dm_06', senderId: 'u_lena', text: 'There is a container of pasta with your name on it. Bring the bread.', createdAt: '2026-12-19T19:40:00.000Z' },
       { id: 'dm_07', senderId: 'u_me', text: 'Deal. Sourdough or the seeded one?', createdAt: '2026-12-19T19:52:00.000Z' },

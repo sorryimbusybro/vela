@@ -415,7 +415,20 @@ Gen Z asked for anti-AI look in everything, smooth and easy use, extreme comment
 - **Checks:** lint, typecheck, `npm run build` and `VITE_BASE=/vela/ npm run build` pass. All new screens were clicked through on phone size in light and dark, and again on the live site with the service worker active and 0 console errors. Offline launch, the offline bar and cached screens were checked on the live site. Screenshots `playlist-phone-light`, `playlists-phone-light`, `playlist-desktop-dark`, `stories-phone-light`, `stories-phone-dark`, `stories-own-phone-light`, `story-viewers-phone-light`, `time-budget-phone-light`, `time-budget-desktop-dark`, `shorts-block-phone-light`, `mood-phone-light`, `mood-phone-dark`, `upload-mood-phone-light` and `install-ios-phone-light` were reviewed.
 - **Still open:** a real phone check by Gen Z (hold 2x on Shorts, chat swipe to reply and soft keyboard, the install bar, and the Add to Home Screen steps on an iPhone). Sound credit look needs sign-off. The back end piece is next, only after Gen Z's input.
 
-### Piece 14: Optional backend and phone app (next)
+### Piece 14: UI/UX quality pass (done)
+
+Gen Z asked for the app to look and feel like a real shipped product, using the phone screenshot and the Instagram inbox screenshot as the brief.
+
+- **Auto-hide header:** on Home the top bar, tab row and mood row slide up and away when you scroll down and come back on scroll up. The bars move with a transform, so the page never jumps; they always come back near the top and on every page change. On Shorts the top chrome fades out 3 seconds after a clip starts and returns on a tap, move or key press.
+- **Quiet moods:** the boxed mood chips are gone. Moods are a calm second row of text with a small icon; the active mood uses the burgundy accent. Post mood tags use the same quiet style.
+- **Sound disc:** every card shows the sound like a music app: a 36px cover disc that turns while the track plays and pauses in place, a small play or pause badge, track and artist on two lines, and the view count on the right. Tapping the disc plays or pauses. Tapping the text opens the sound page, which uses the same disc.
+- **Card order:** all cards follow one order: header, caption or title, mood tags, media, action row, sound row with views. Clip cards gained a full action row (like, comment, share, save).
+- **Not interested:** the post and clip menus now have Not interested, which moves the item to the end of every Home tab on this device. The post menu also has Copy link.
+- **Messages:** the Home top bar and the desktop top bar have a message bubble with an unread count that opens `/inbox?tab=messages`. The Messages screen follows the Instagram inbox: title with Requests and compose, rounded search, a story notes row, clean conversation rows with online dots, last message or Active now, time, unread count, and a camera shortcut that opens the chat with the composer ready. It reuses the existing chats, requests and stories.
+- **Research:** findings and sources from X, Instagram, YouTube, Reddit and TikTok are in `docs/RESEARCH-LIVE.md`.
+- **Checks:** lint, typecheck, `npm run build` and `VITE_BASE=/vela/ npm run build` pass. Phone at 390 and 320, and desktop at 1440, were clicked through in light and dark. All new screens were checked again on the live site. Screenshots `home-phone-light`, `home-phone-dark`, `home-desktop-light`, `home-desktop-dark`, `home-scrolled-phone-light`, `post-card-phone-dark`, `messages-phone-light`, `messages-phone-dark`, `messages-desktop-light`, `shorts-phone-dark`, `shorts-full-phone-dark`, `sound-phone-dark`, `mood-phone-light` and `mood-phone-dark` were reviewed.
+
+### Piece 15: Optional backend and phone app (next)
 
 - Optional Supabase (own piece, do not start without Gen Z's input): own project, tables that match the entities, row-level security, storage bucket for uploads, auth. Keys only in secrets and `.env.local`. Demo mode stays the default if keys are absent.
 - Later, agreed but not started: a phone app wrapper (Capacitor) that builds an `.aab`.

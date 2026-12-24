@@ -7,6 +7,14 @@
    Pages without the bottom bar (chat, Shorts) add it to their bottom controls. */
 :root {
   --install-lift: 0px;
+  /* Height of the phone and desktop top bar, so the Home tabs can stick right under it and slide away with it. */
+  --topbar-h: calc(56px + env(safe-area-inset-top));
+}
+
+@media (min-width: 75rem) {
+  :root {
+    --topbar-h: calc(64px + env(safe-area-inset-top));
+  }
 }
 
 @media (max-width: 767px) {
@@ -208,6 +216,22 @@
   scroll-snap-stop: always;
 }
 
+/* Quiet horizontal rows (moods, notes): snap-free scroll, no scrollbar, soft fade on the phone trailing edge. */
+@utility scroll-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    mask-image: none;
+  }
+}
+
 @keyframes vela-pulse {
   0%,
   100% {
@@ -264,6 +288,15 @@
 
 .sound-marquee {
   animation: vela-marquee var(--marquee-duration, 6s) linear 900ms 1 both;
+}
+
+/* Sound disc: slow and steady, the way a record turns. Paused discs keep their angle. */
+.sound-disc {
+  animation: vela-spin 9s linear infinite;
+}
+
+.sound-disc-paused {
+  animation-play-state: paused;
 }
 
 .sound-eq-bar {
@@ -449,9 +482,14 @@ html.reduce-motion .sound-eq-bar {
   transform: scaleY(0.7);
 }
 
+html.reduce-motion .sound-disc {
+  animation: none !important;
+}
+
 /* Idle player controls fade instantly when the user asks for less motion. */
 @media (prefers-reduced-motion: reduce) {
-  .sound-marquee {
+  .sound-marquee,
+  .sound-disc {
     animation: none !important;
   }
 }

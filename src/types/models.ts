@@ -275,6 +275,8 @@ export interface ChatMessage {
 export interface SeedConversation {
   userId: string
   unread: number
+  /** Demo presence for the green online dot and the Active now line. */
+  online?: boolean
   messages: Array<{ id: string; senderId: string; text: string; createdAt: string }>
 }
 

@@ -1,14 +1,16 @@
-import { CircleAlert, Image as ImageIcon, Layers, RefreshCw, Rss, Sparkles, SquarePlay } from 'lucide-react'
+import { CircleAlert, Image as ImageIcon, Layers, RefreshCw, Rss, SquarePlay } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button, ButtonLink } from '../../components/ui/Button'
-import { ChipLink, ChipRow } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { MoodTabs } from '../../components/ui/MoodTabs'
 import { Tabs } from '../../components/ui/Tabs'
 import { HOME_TABS, MOODS, type HomeTab, type MoodId } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { cn } from '../../lib/cn'
 import { dayGroupLabel, dayKey } from '../../lib/time'
 import { MOOD_ICONS } from '../../lib/moodIcons'
+import { showChrome, useChromeHidden } from '../../lib/scrollChrome'
 import { rankMix, rankPosts, rankSubscribed, rankVideos } from '../../lib/rank'
 import { useAppState } from '../../store/appStore'
 import { getAllContent, getSessionUser, isStoryExpired } from '../../store/selectors'
@@ -55,6 +57,7 @@ export function HomePage() {
   const [loading, setLoading] = useState(true)
   const [feedError, setFeedError] = useState(false)
   const [storyIndex, setStoryIndex] = useState<number | null>(null)
+  const chromeHidden = useChromeHidden()
 
   // The feed data lives on this device, so a first load works offline too. The offline bar
   // explains the state; only a manual refresh while offline shows the error and Retry state.
@@ -97,9 +100,9 @@ export function HomePage() {
 
   const feed = useMemo(() => {
     const selectedMood = mood as Mood | null
-    if (tab === 'posts') return rankPosts(items, { mood: selectedMood, followedIds, ownIds })
-    if (tab === 'videos') return rankVideos(items, { mood: selectedMood, ownIds })
-    if (tab === 'subscribed') return rankSubscribed(items, { mood: selectedMood, followedIds })
+    if (tab === 'posts') return rankPosts(items, { mood: selectedMood, followedIds, ownIds, notInterested: state.notInterested })
+    if (tab === 'videos') return rankVideos(items, { mood: selectedMood, ownIds, notInterested: state.notInterested })
+    if (tab === 'subscribed') return rankSubscribed(items, { mood: selectedMood, followedIds, notInterested: state.notInterested })
     return rankMix(items, {
       mood: selectedMood,
       followedIds,
@@ -171,20 +174,18 @@ export function HomePage() {
   return (
     <section className="mx-auto w-full max-w-[600px]" {...pull.handlers}>
       <h1 className="sr-only">Home</h1>
-      <header className="sticky top-[calc(56px+env(safe-area-inset-top))] z-20 border-b border-line bg-bg md:top-14 xl:top-16">
+      <header
+        onFocusCapture={showChrome}
+        style={{ transform: chromeHidden ? 'translateY(calc(-100% - var(--topbar-h)))' : 'translateY(0)' }}
+        className={cn(
+          'sticky top-[var(--topbar-h)] z-20 border-b border-line bg-bg transition-transform duration-200 ease-out will-change-transform',
+          chromeHidden && 'pointer-events-none',
+        )}
+      >
         <div className="px-2 md:px-0">
           <Tabs items={tabs} label="Home feeds" />
         </div>
-        <ChipRow label="Moods" className="pt-1 md:px-0 md:pb-3">
-          <ChipLink to={homeHref(tab, null)} selected={mood === null} icon={Sparkles}>
-            For you
-          </ChipLink>
-          {MOODS.map((item) => (
-            <ChipLink key={item.id} to={homeHref(tab, item.id)} selected={mood === item.id} icon={MOOD_ICONS[item.id]}>
-              {item.label}
-            </ChipLink>
-          ))}
-        </ChipRow>
+        <MoodTabs active={mood} hrefFor={(next) => homeHref(tab, next)} className="pb-1 md:px-0" />
       </header>
 
       <div

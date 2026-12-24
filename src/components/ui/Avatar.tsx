@@ -6,6 +6,7 @@ const SIZES = {
   36: 'size-9 text-meta',
   40: 'size-10 text-meta',
   48: 'size-12 text-body-sm',
+  56: 'size-14 text-body-sm',
   64: 'size-16 text-title-3',
   96: 'size-24 text-title-1',
 } as const

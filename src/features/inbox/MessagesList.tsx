@@ -1,21 +1,167 @@
-import { CheckCheck, MoreHorizontal, Search, SquarePen, UserRound } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { Camera, CheckCheck, MoreHorizontal, Search, SquarePen, UserRound } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
-import { Chip, ChipRow } from '../../components/ui/Chip'
 import { IconButton } from '../../components/ui/IconButton'
 import { Input } from '../../components/ui/Input'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { repository } from '../../data/repository'
+import { cn } from '../../lib/cn'
 import { relativeTime } from '../../lib/format'
 import { actions, useAppState } from '../../store/appStore'
-import { getConversations, getMessageRequests, getUser, isFollowing } from '../../store/selectors'
+import {
+  getAllContent,
+  getConversations,
+  getMessageRequests,
+  getSessionUser,
+  getUser,
+  isFollowing,
+  isStoryExpired,
+  type ConversationView,
+} from '../../store/selectors'
+import type { ContentItem, User } from '../../types/models'
+
+const ROW_MENU =
+  'flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
+
+/** One conversation row, built like an Instagram DM row: avatar with presence dot, name, preview, time, camera shortcut. */
+function ConversationRow({
+  conversation,
+  showPresence,
+  onMenu,
+}: {
+  conversation: ConversationView
+  showPresence: boolean
+  onMenu: () => void
+}) {
+  const user = conversation.user
+  const online = showPresence && conversation.online
+  const press = useRef<{ timer: number | null; x: number; y: number }>({ timer: null, x: 0, y: 0 })
+  const longRef = useRef(false)
+
+  const clearPress = useCallback(() => {
+    if (press.current.timer !== null) {
+      window.clearTimeout(press.current.timer)
+      press.current.timer = null
+    }
+  }, [])
+
+  useEffect(() => clearPress, [clearPress])
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLLIElement>) => {
+    if (event.pointerType === 'mouse') return
+    longRef.current = false
+    press.current.x = event.clientX
+    press.current.y = event.clientY
+    clearPress()
+    press.current.timer = window.setTimeout(() => {
+      press.current.timer = null
+      longRef.current = true
+      onMenu()
+    }, 520)
+  }
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLLIElement>) => {
+    if (press.current.timer === null) return
+    if (Math.abs(event.clientX - press.current.x) > 8 || Math.abs(event.clientY - press.current.y) > 8) clearPress()
+  }
+
+  return (
+    <li
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={clearPress}
+      onPointerCancel={clearPress}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        onMenu()
+      }}
+      onClickCapture={(event) => {
+        if (!longRef.current) return
+        longRef.current = false
+        event.preventDefault()
+        event.stopPropagation()
+      }}
+      className="group relative flex items-center"
+    >
+      <Link
+        to={`/inbox/chat/${user.id}`}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+      >
+        <span className="relative shrink-0">
+          <Avatar name={user.name} src={user.avatarUrl} size={56} alt={`${user.name} avatar`} />
+          {online ? (
+            <span
+              role="img"
+              aria-label="Active now"
+              className="absolute bottom-0.5 right-0.5 size-3.5 rounded-full border-2 border-bg bg-success"
+            />
+          ) : null}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className={cn('truncate text-body-sm text-text', conversation.unread > 0 ? 'font-semibold' : 'font-medium')}>
+              {user.name}
+            </span>
+            {conversation.unread > 0 ? (
+              <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-accent-fill px-1 text-[11px] font-semibold leading-none tabular-nums text-on-accent">
+                {conversation.unread}
+                <span className="sr-only"> unread</span>
+              </span>
+            ) : null}
+          </span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1 text-body-sm text-text-2">
+            {online ? (
+              <span className="truncate">Active now</span>
+            ) : (
+              <>
+                <span className="min-w-0 truncate">
+                  {conversation.lastFromMe ? 'You: ' : ''}
+                  {conversation.lastText}
+                </span>
+                <span className="shrink-0 text-text-3">· {relativeTime(conversation.lastAt)}</span>
+              </>
+            )}
+          </span>
+        </span>
+      </Link>
+      <div className="flex shrink-0 items-center">
+        <span className="hidden md:inline-flex md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100">
+          <IconButton
+            label={`Actions for conversation with ${user.name}`}
+            aria-haspopup="dialog"
+            size="sm"
+            onClick={onMenu}
+            className="text-text-2"
+          >
+            <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
+          </IconButton>
+        </span>
+        <Link
+          to={`/inbox/chat/${user.id}?compose=1`}
+          aria-label={`Send a message to ${user.name}`}
+          className="grid size-10 shrink-0 place-items-center rounded-full text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text active:bg-surface-3"
+        >
+          <Camera size={22} strokeWidth={1.75} aria-hidden="true" />
+        </Link>
+      </div>
+    </li>
+  )
+}
+
+interface NoteEntry {
+  story: ContentItem
+  user: User
+  own: boolean
+  seen: boolean
+}
 
 /**
- * Messages tab: search field, New message people picker, conversation rows and a Requests view
- * for people the demo user does not follow, with Accept and Decline.
+ * Messages: heading with Requests and a compose button, a search field, a quiet row of story notes,
+ * and the conversation list with presence, previews and a camera shortcut into each chat.
+ * The Requests view keeps Accept and Decline for people you do not follow yet.
  */
 export function MessagesList() {
   const state = useAppState()
@@ -28,10 +174,28 @@ export function MessagesList() {
   const [menuUserId, setMenuUserId] = useState<string | null>(null)
 
   const audience = state.settings.messagesAudience
+  const showPresence = state.settings.showActivityStatus
   const conversations = getConversations(state)
   const requests = getMessageRequests(state)
   const notifyOn = state.settings.notifyMessages && !state.settings.pauseAllNotifications
   const requestCount = notifyOn ? requests.length : 0
+
+  const notes = useMemo<NoteEntry[]>(() => {
+    const meId = getSessionUser(state).id
+    const active = getAllContent(state)
+      .filter((item) => item.kind === 'story' && !isStoryExpired(state, item))
+      .sort((a, b) => Number(b.authorId === meId) - Number(a.authorId === meId) || b.createdAt.localeCompare(a.createdAt))
+    const authors = new Set<string>()
+    const out: NoteEntry[] = []
+    for (const story of active) {
+      if (authors.has(story.authorId)) continue
+      authors.add(story.authorId)
+      const user = getUser(state, story.authorId)
+      if (!user) continue
+      out.push({ story, user, own: user.id === meId, seen: state.seen.includes(story.id) })
+    }
+    return out
+  }, [state])
 
   const closeNew = useCallback(() => setNewOpen(false), [])
   const menuConversation = menuUserId ? conversations.find((conversation) => conversation.user.id === menuUserId) : undefined
@@ -77,94 +241,95 @@ export function MessagesList() {
 
   return (
     <div role="tabpanel" aria-label="Messages">
-      <div className="pt-1 md:px-6">
-        <ChipRow label="Message views">
-          <Chip selected={view === 'messages'} onClick={() => setView('messages')}>
-            Messages
-          </Chip>
-          <Chip selected={view === 'requests'} onClick={() => setView('requests')}>
-            Requests{requestCount > 0 ? ` (${requestCount})` : ''}
-          </Chip>
-        </ChipRow>
+      <div className="flex items-center justify-between gap-2 px-4 pb-0.5 pt-2 md:px-6">
+        <h2 className="text-title-2 text-text">{view === 'requests' ? 'Requests' : 'Messages'}</h2>
+        <div className="flex items-center gap-0.5">
+          {view === 'messages' ? (
+            <button
+              type="button"
+              onClick={() => setView('requests')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-sm px-2 text-body-sm font-semibold text-accent transition-colors duration-[120ms] hover:underline"
+            >
+              Requests
+              {requestCount > 0 ? (
+                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-soft px-1 text-[11px] font-semibold leading-none tabular-nums text-accent">
+                  {requestCount}
+                </span>
+              ) : null}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setView('messages')}
+              className="inline-flex h-9 items-center rounded-sm px-2 text-body-sm font-semibold text-accent transition-colors duration-[120ms] hover:underline"
+            >
+              Back to messages
+            </button>
+          )}
+          {view === 'messages' && audience !== 'nobody' ? (
+            <IconButton label="New message" aria-haspopup="dialog" onClick={() => setNewOpen(true)} className="text-text">
+              <SquarePen size={22} strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+          ) : null}
+        </div>
       </div>
 
       {view === 'messages' ? (
         <>
-          <div className="flex flex-col gap-2 px-4 pb-1 pt-1 md:px-6">
-            {audience === 'nobody' ? (
-              <p className="text-body-sm text-text-2">New messages are off. Change who can message you in Settings, Privacy.</p>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Input
-                  icon={Search}
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search messages"
-                  aria-label="Search messages"
-                  autoComplete="off"
-                  wrapperClassName="min-w-0 flex-1"
-                />
-                <Button
-                  variant="secondary"
-                  onClick={() => setNewOpen(true)}
-                  icon={<SquarePen size={16} strokeWidth={1.75} aria-hidden="true" />}
-                  className="h-11 shrink-0 px-3.5 md:h-11"
+          {audience === 'nobody' ? (
+            <p className="px-4 py-3 text-body-sm text-text-2 md:px-6">New messages are off. Change who can message you in Settings, Privacy.</p>
+          ) : (
+            <div className="px-4 pb-1 pt-1 md:px-6">
+              <Input
+                icon={Search}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search messages"
+                aria-label="Search messages"
+                autoComplete="off"
+                className="rounded-full border-transparent pl-10"
+              />
+            </div>
+          )}
+
+          {notes.length > 0 && !cleanQuery ? (
+            <section aria-label="Notes from stories" className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 pt-2 md:px-6">
+              {notes.map(({ story, user, own, seen }) => (
+                <Link
+                  key={user.id}
+                  to={`/stories/${user.handle}`}
+                  aria-label={`${own ? 'Your story' : `${user.name}'s story`}: ${story.caption}`}
+                  className="group flex w-[84px] shrink-0 flex-col items-center gap-1.5 rounded-lg px-0.5 pt-0.5 transition-transform duration-[120ms] active:scale-[0.97]"
                 >
-                  New message
-                </Button>
-              </div>
-            )}
-          </div>
+                  <span className="line-clamp-2 min-h-[34px] w-full rounded-[18px] bg-surface-2 px-2 py-1.5 text-center text-[11px] leading-[14px] text-text-2 transition-colors duration-[120ms] group-hover:bg-surface-3">
+                    {story.caption}
+                  </span>
+                  <span className={cn('inline-flex rounded-full p-[2px]', seen ? 'bg-line-strong' : 'bg-accent')}>
+                    <span className="inline-flex rounded-full bg-bg p-[2px]">
+                      <Avatar name={user.name} src={user.avatarUrl} size={56} alt="" />
+                    </span>
+                  </span>
+                  <span className="w-full truncate text-center text-[12px] leading-4 text-text-2">
+                    {own ? 'Your note' : user.name.split(' ')[0]}
+                  </span>
+                </Link>
+              ))}
+            </section>
+          ) : null}
 
           {filtered.length === 0 ? (
             <p className="px-4 py-12 text-center text-body-sm text-text-2 md:px-6">
               {query.trim() ? `No conversations match “${query.trim()}”.` : 'No messages yet. Start one with New message.'}
             </p>
           ) : (
-            <ul className="flex flex-col px-4 pt-1 md:px-6">
+            <ul className="flex flex-col px-4 pb-2 pt-2 md:px-6">
               {filtered.map((conversation) => (
-                <li key={conversation.user.id} className="flex items-center gap-1 border-b border-line last:border-b-0">
-                  <Link
-                    to={`/inbox/chat/${conversation.user.id}`}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-sm py-3 transition-colors duration-[120ms] ease-out hover:bg-surface-2"
-                  >
-                    <Avatar
-                      name={conversation.user.name}
-                      src={conversation.user.avatarUrl}
-                      size={48}
-                      alt={`${conversation.user.name} avatar`}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline gap-2">
-                        <span className="min-w-0 flex-1 truncate text-body-sm font-semibold text-text">{conversation.user.name}</span>
-                        <span className="shrink-0 text-meta text-text-2">
-                          <time dateTime={conversation.lastAt}>{relativeTime(conversation.lastAt)}</time>
-                        </span>
-                      </span>
-                      <span className="mt-0.5 flex items-center gap-2">
-                        <span className="line-clamp-1 min-w-0 flex-1 text-body-sm text-text-2">
-                          {conversation.lastFromMe ? 'You: ' : ''}
-                          {conversation.lastText}
-                        </span>
-                        {conversation.unread > 0 ? (
-                          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent-fill text-[11px] font-semibold leading-none tabular-nums text-on-accent">
-                            {conversation.unread}
-                            <span className="sr-only"> unread</span>
-                          </span>
-                        ) : null}
-                      </span>
-                    </span>
-                  </Link>
-                  <IconButton
-                    label={`Actions for conversation with ${conversation.user.name}`}
-                    aria-haspopup="dialog"
-                    size="sm"
-                    onClick={() => setMenuUserId(conversation.user.id)}
-                    className="shrink-0"
-                  >
-                    <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
-                  </IconButton>
-                </li>
+                <ConversationRow
+                  key={conversation.user.id}
+                  conversation={conversation}
+                  showPresence={showPresence}
+                  onMenu={() => setMenuUserId(conversation.user.id)}
+                />
               ))}
             </ul>
           )}
@@ -180,7 +345,7 @@ export function MessagesList() {
           ) : requests.length === 0 ? (
             <p className="px-4 py-12 text-center text-body-sm text-text-2 md:px-6">No message requests.</p>
           ) : (
-            <ul className="flex flex-col px-4 pt-1 md:px-6">
+            <ul className="flex flex-col px-4 pt-2 md:px-6">
               {requests.map((request) => (
                 <li key={request.id} className="flex flex-col gap-2.5 border-b border-line py-3 last:border-b-0">
                   <div className="flex items-start gap-3">
@@ -245,26 +410,16 @@ export function MessagesList() {
                 setMenuUserId(null)
                 toast.show('Marked as read', { tone: 'success' })
               }}
-              className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-[0.38]"
+              className={cn(ROW_MENU, 'disabled:pointer-events-none disabled:opacity-[0.38]')}
             >
               <CheckCheck size={18} strokeWidth={1.75} aria-hidden="true" />
               {menuConversation.unread > 0 ? `Mark as read (${menuConversation.unread})` : 'Already read'}
             </button>
-            <Link
-              to={`/inbox/chat/${menuConversation.user.id}`}
-              role="menuitem"
-              onClick={() => setMenuUserId(null)}
-              className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
-            >
+            <Link to={`/inbox/chat/${menuConversation.user.id}`} role="menuitem" onClick={() => setMenuUserId(null)} className={ROW_MENU}>
               <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />
               Open chat
             </Link>
-            <Link
-              to={`/u/${menuConversation.user.handle}`}
-              role="menuitem"
-              onClick={() => setMenuUserId(null)}
-              className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
-            >
+            <Link to={`/u/${menuConversation.user.handle}`} role="menuitem" onClick={() => setMenuUserId(null)} className={ROW_MENU}>
               <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />
               View profile
             </Link>

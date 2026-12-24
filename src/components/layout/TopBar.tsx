@@ -5,6 +5,7 @@ import {
   History,
   Link2,
   LogOut,
+  MessageCircleMore,
   MoreHorizontal,
   Pencil,
   Search,
@@ -15,10 +16,12 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useMatches, useNavigate, useParams } from 'react-router'
 import { cn } from '../../lib/cn'
+import { showChrome, useChromeHidden } from '../../lib/scrollChrome'
 import { useAppState } from '../../store/appStore'
-import { getSessionUser, resolveUser } from '../../store/selectors'
+import { getInboxCounts, getSessionUser, resolveUser } from '../../store/selectors'
 import { readRouteHandle, type TopBarConfig } from '../../types/chrome'
 import { Avatar } from '../ui/Avatar'
+import { Badge } from '../ui/Badge'
 import { ButtonLink } from '../ui/Button'
 import { IconButton, IconLink } from '../ui/IconButton'
 import { Logo } from '../ui/Logo'
@@ -62,6 +65,7 @@ const MENU_ROW =
 function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
   const goBack = useGoBack()
   const toast = useToast()
+  const hidden = useChromeHidden()
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const url = `${window.location.origin}${import.meta.env.BASE_URL}@${handle}`
@@ -89,7 +93,13 @@ function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
+    <header
+      onFocusCapture={showChrome}
+      className={cn(
+        'sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)] transition-transform duration-200 ease-out will-change-transform',
+        hidden && 'pointer-events-none -translate-y-full',
+      )}
+    >
       <div className="relative mx-auto flex h-14 w-full max-w-[720px] items-center justify-between px-2 md:h-14 xl:h-16">
         <IconButton label="Go back" onClick={goBack} className="text-text">
           <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
@@ -158,14 +168,19 @@ export function TopBar() {
   const location = useLocation()
   const goBack = useGoBack()
   const scrolled = useScrolled()
+  const chromeHidden = useChromeHidden()
   const state = useAppState()
   const me = getSessionUser(state)
+  const unreadMessages = getInboxCounts(state).messages
   const toast = useToast()
   const [accountOpen, setAccountOpen] = useState(false)
   const closeAccount = useCallback(() => setAccountOpen(false), [])
   const config = findTopBar(matches)
 
   if (!config) return null
+
+  // Only pages that ask for it slide the bar away while scrolling down.
+  const hidden = chromeHidden && config.autoHide === true
 
   if (config.mode === 'profile') {
     const raw = params.handle ?? params.id ?? ''
@@ -187,10 +202,12 @@ export function TopBar() {
   return (
     <>
     <header
+      onFocusCapture={showChrome}
       className={cn(
-        'sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)] transition-[border-color] duration-150',
+        'sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)] transition-[border-color,transform] duration-200 ease-out will-change-transform',
         scrolled ? 'border-line' : 'border-transparent',
         config.phoneOverlay && 'hidden md:block',
+        hidden && 'pointer-events-none -translate-y-full',
       )}
     >
       <div className="flex h-14 items-center gap-1 px-4 md:h-14 md:gap-3 md:px-6 xl:h-16 xl:px-8">
@@ -234,6 +251,20 @@ export function TopBar() {
           <IconLink to="/upload" label="Upload" className="text-text xl:hidden">
             <Upload size={24} strokeWidth={1.75} aria-hidden="true" />
           </IconLink>
+          <span className="relative inline-flex">
+            <IconLink
+              to="/inbox?tab=messages"
+              label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : 'Messages'}
+              className="text-text"
+            >
+              <MessageCircleMore size={24} strokeWidth={1.75} aria-hidden="true" />
+            </IconLink>
+            <Badge
+              variant="count"
+              count={unreadMessages}
+              className="pointer-events-none absolute right-0.5 top-0.5 border-2 border-bg"
+            />
+          </span>
           <IconLink to="/inbox" label="Inbox" className="text-text">
             <Bell size={24} strokeWidth={1.75} aria-hidden="true" />
           </IconLink>
@@ -253,6 +284,22 @@ export function TopBar() {
           </button>
         </div>
 
+        {config.messages ? (
+          <span className="relative inline-flex md:hidden">
+            <IconLink
+              to="/inbox?tab=messages"
+              label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : 'Messages'}
+              className="text-text"
+            >
+              <MessageCircleMore size={24} strokeWidth={1.75} aria-hidden="true" />
+            </IconLink>
+            <Badge
+              variant="count"
+              count={unreadMessages}
+              className="pointer-events-none absolute right-0.5 top-0.5 border-2 border-bg"
+            />
+          </span>
+        ) : null}
         {config.search ? (
           <IconLink
             to="/search"

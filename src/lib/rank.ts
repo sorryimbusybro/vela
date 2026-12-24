@@ -142,34 +142,44 @@ export function rankMix(items: ContentItem[], options: FeedOptions): ContentItem
 /** Posts: your own posts first, then people you follow, then recommended, newest first inside each group. */
 export function rankPosts(
   items: ContentItem[],
-  options: { mood: Mood | null; followedIds: string[]; ownIds?: string[] },
+  options: { mood: Mood | null; followedIds: string[]; ownIds?: string[]; notInterested?: string[] },
 ): ContentItem[] {
   const followed = new Set(options.followedIds)
   const own = new Set(options.ownIds ?? [])
-  const posts = items.filter((item) => item.kind === 'post' && matchesMood(item, options.mood))
+  const hidden = new Set(options.notInterested ?? [])
+  const posts = items.filter((item) => item.kind === 'post' && matchesMood(item, options.mood) && !hidden.has(item.id))
   const byNewest = (a: ContentItem, b: ContentItem) => b.createdAt.localeCompare(a.createdAt)
   return [
     ...posts.filter((item) => own.has(item.id)).sort(byNewest),
     ...posts.filter((item) => !own.has(item.id) && followed.has(item.authorId)).sort(byNewest),
     ...posts.filter((item) => !own.has(item.id) && !followed.has(item.authorId)).sort(byNewest),
+    ...items.filter((item) => item.kind === 'post' && matchesMood(item, options.mood) && hidden.has(item.id)).sort(byNewest),
   ]
 }
 
-/** Videos: mood filter, your own uploads first, then newest first. */
-export function rankVideos(items: ContentItem[], options: { mood: Mood | null; ownIds?: string[] }): ContentItem[] {
-  const sorted = items
-    .filter((item) => item.kind === 'video' && matchesMood(item, options.mood))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  return ownFirst(sorted, options.ownIds)
+/** Videos: mood filter, your own uploads first, then newest first. Not interested videos move to the end. */
+export function rankVideos(
+  items: ContentItem[],
+  options: { mood: Mood | null; ownIds?: string[]; notInterested?: string[] },
+): ContentItem[] {
+  const hidden = new Set(options.notInterested ?? [])
+  const videos = items.filter((item) => item.kind === 'video' && matchesMood(item, options.mood))
+  const byNewest = (a: ContentItem, b: ContentItem) => b.createdAt.localeCompare(a.createdAt)
+  return [
+    ...ownFirst(videos.filter((item) => !hidden.has(item.id)).sort(byNewest), options.ownIds),
+    ...videos.filter((item) => hidden.has(item.id)).sort(byNewest),
+  ]
 }
 
-/** Subscribed: newest first from followed channels. Caller groups by day. */
+/** Subscribed: newest first from followed channels. Caller groups by day. Not interested items move to the end. */
 export function rankSubscribed(
   items: ContentItem[],
-  options: { mood: Mood | null; followedIds: string[] },
+  options: { mood: Mood | null; followedIds: string[]; notInterested?: string[] },
 ): ContentItem[] {
   const followed = new Set(options.followedIds)
-  return items
+  const hidden = new Set(options.notInterested ?? [])
+  const pool = items
     .filter((item) => item.kind !== 'story' && followed.has(item.authorId) && matchesMood(item, options.mood))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return [...pool.filter((item) => !hidden.has(item.id)), ...pool.filter((item) => hidden.has(item.id))]
 }

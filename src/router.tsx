@@ -52,7 +52,11 @@ const routes: RouteObject[] = [
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <HomePage />, handle: { topBar: { mode: 'lockup', search: true } } satisfies RouteHandle },
+      {
+        index: true,
+        element: <HomePage />,
+        handle: { topBar: { mode: 'lockup', search: true, messages: true, autoHide: true } } satisfies RouteHandle,
+      },
       { path: 'shorts', element: <ShortsPage />, handle: SHORTS_HANDLE },
       { path: 'shorts/:id', element: <ShortsPage />, handle: SHORTS_HANDLE },
       {

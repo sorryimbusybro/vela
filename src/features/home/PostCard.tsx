@@ -1,14 +1,17 @@
-import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle, Repeat2, Share2 } from 'lucide-react'
+import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, EyeOff, Heart, Link2, MessageCircle, MoreHorizontal, Repeat2, Share2 } from 'lucide-react'
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
+import { IconButton } from '../../components/ui/IconButton'
 import { MoodTags } from '../../components/ui/MoodTags'
+import { Sheet } from '../../components/ui/Sheet'
 import { SoundCredit } from '../../components/ui/SoundCredit'
 import { useToast } from '../../components/ui/Toast'
 import { useRecordView } from '../../hooks/useRecordView'
 import { cn } from '../../lib/cn'
 import { formatCount, relativeTime } from '../../lib/format'
-import { contentPath } from '../../lib/links'
+import { absoluteUrl, contentPath, copyText } from '../../lib/links'
+import { ACTION_LABEL, actionClass } from './cardAction'
 import { seedLikeCount, seedRepostCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
 import {
@@ -42,12 +45,8 @@ function Caption({ text }: { text: string }) {
   )
 }
 
-function actionClass(active: boolean): string {
-  return cn(
-    'inline-flex h-11 items-center gap-1 rounded-full px-2 text-text-2 transition-[color,background-color,transform] duration-[120ms] ease-out hover:bg-surface-2 hover:text-text active:scale-[0.96]',
-    active && 'text-accent hover:text-accent',
-  )
-}
+const MENU_ROW =
+  'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
 
 function PostMedia({
   item,
@@ -265,6 +264,7 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [shelfOpen, setShelfOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [likePop, setLikePop] = useState(false)
   const likeTimer = useRef<number | null>(null)
   const commentParam = params.get('comment')
@@ -296,6 +296,16 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
     toast.show(next ? 'Reposted to your followers' : 'Repost removed', { tone: next ? 'success' : 'default' })
   }
 
+  const copyLink = async () => {
+    const ok = await copyText(absoluteUrl(contentPath(item)))
+    toast.show(ok ? 'Post link copied' : 'Could not copy the link', ok ? { tone: 'success' } : { tone: 'error' })
+  }
+
+  const hidePost = () => {
+    actions.toggleNotInterested(item.id)
+    toast.show('You will see fewer posts like this.', { tone: 'success' })
+  }
+
   const closeComments = () => {
     setCommentsOpen(false)
     if (autoComments) {
@@ -312,8 +322,8 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
   }
 
   return (
-    <article ref={rootRef} className="border-b border-line pb-2" aria-labelledby={`${item.id}-author`}>
-      <header className="flex items-center gap-2.5 px-4 py-2.5 md:px-0">
+    <article ref={rootRef} className="border-b border-line pb-3" aria-labelledby={`${item.id}-author`}>
+      <header className="flex items-center gap-2.5 px-4 pb-2 pt-3 md:px-0">
         <Link to={`/u/${author.handle}`} className="rounded-full" aria-label={`${author.name} profile`}>
           <Avatar name={author.name} src={author.avatarUrl} size={36} alt="" />
         </Link>
@@ -334,11 +344,35 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
             @{author.handle} · <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
           </p>
         </div>
+        <IconButton
+          label={`More options for post by ${authorLabel}`}
+          aria-haspopup="dialog"
+          size="sm"
+          onClick={() => setMenuOpen(true)}
+          className="-mr-1.5 text-text-2"
+        >
+          <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
+        </IconButton>
       </header>
 
-      <PostMedia item={item} authorName={authorLabel} eager={eager} liked={liked} />
+      <p className="px-4 text-body-sm text-text md:px-0">
+        <Link to={`/u/${author.handle}`} className="font-semibold hover:underline">
+          {author.handle}
+        </Link>{' '}
+        <Caption text={item.caption} />
+      </p>
+      <MoodTags mood={item.mood} />
+      {item.sourceItemId ? (
+        <div className="px-4 md:px-0">
+          <QuotedCard quotedId={item.sourceItemId} />
+        </div>
+      ) : null}
 
-      <div className="flex items-center gap-0.5 px-4 pt-2 md:px-0">
+      <div className="mt-2.5">
+        <PostMedia item={item} authorName={authorLabel} eager={eager} liked={liked} />
+      </div>
+
+      <div className="flex items-center gap-0.5 px-2 pt-1.5 md:-mx-1.5 md:px-0">
         <button
           type="button"
           aria-pressed={liked}
@@ -384,7 +418,7 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
           className={actionClass(false)}
         >
           <Share2 size={21} strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-meta font-medium">Share</span>
+          <span className={cn('text-meta font-medium', ACTION_LABEL)}>Share</span>
         </button>
         <button
           type="button"
@@ -394,28 +428,43 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
           className={cn(actionClass(saved), 'ml-auto')}
         >
           <Bookmark size={22} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
-          <span className="text-meta font-medium">{saved ? 'Saved' : 'Save'}</span>
+          <span className={cn('text-meta font-medium', ACTION_LABEL)}>{saved ? 'Saved' : 'Save'}</span>
         </button>
       </div>
 
-      <p className="px-4 pt-1 text-body-sm text-text md:px-0">
-        <Link to={`/u/${author.handle}`} className="font-semibold hover:underline">
-          {author.handle}
-        </Link>{' '}
-        <Caption text={item.caption} />
-      </p>
-      {item.sourceItemId ? (
-        <div className="px-4 md:px-0">
-          <QuotedCard quotedId={item.sourceItemId} />
+      <div className="flex items-center gap-3 px-4 pt-1 md:px-0">
+        <SoundCredit soundId={item.soundId} authorId={item.authorId} className="min-w-0 flex-1" />
+        <span className="shrink-0 text-meta tabular-nums text-text-3">
+          {detail ? views.toLocaleString('en-US') : formatCount(views)} {views === 1 ? 'view' : 'views'}
+        </span>
+      </div>
+
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Post options" description={`@${author.handle}`}>
+        <div className="flex flex-col pb-1">
+          <button
+            type="button"
+            className={MENU_ROW}
+            onClick={() => {
+              setMenuOpen(false)
+              hidePost()
+            }}
+          >
+            <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
+            Not interested
+          </button>
+          <button
+            type="button"
+            className={MENU_ROW}
+            onClick={() => {
+              setMenuOpen(false)
+              void copyLink()
+            }}
+          >
+            <Link2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            Copy link
+          </button>
         </div>
-      ) : null}
-      <MoodTags mood={item.mood} />
-      <SoundCredit soundId={item.soundId} authorId={item.authorId} className="px-4 pt-1.5 md:px-0" />
-      <p className="px-4 pt-1 text-meta text-text-2 md:px-0">
-        <span className="tabular-nums">{detail ? views.toLocaleString('en-US') : formatCount(views)}</span> {views === 1 ? 'view' : 'views'} ·{' '}
-        <span className="tabular-nums">{formatCount(likeCount)}</span> {likeCount === 1 ? 'like' : 'likes'} ·{' '}
-        <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
-      </p>
+      </Sheet>
 
       <CommentsSheet
         open={commentsOpen}

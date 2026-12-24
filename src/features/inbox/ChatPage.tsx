@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -197,9 +197,15 @@ function MessageBubble({
   )
 }
 
-function ChatHeaderSub({ other, typing }: { other: User; typing: boolean }) {
+function ChatHeaderSub({ other, typing, online, activity }: { other: User; typing: boolean; online: boolean; activity: boolean }) {
   if (typing) return <span className="text-accent">typing…</span>
-  return <>@{other.handle}</>
+  if (online) return <>Active now</>
+  return (
+    <>
+      @{other.handle}
+      {activity ? ' · Active recently' : ''}
+    </>
+  )
 }
 
 /**
@@ -209,6 +215,8 @@ function ChatHeaderSub({ other, typing }: { other: User; typing: boolean }) {
  */
 export function ChatPage() {
   const { chatId = '' } = useParams()
+  const [searchParams] = useSearchParams()
+  const compose = searchParams.get('compose') === '1'
   const navigate = useNavigate()
   const state = useAppState()
   const toast = useToast()
@@ -270,6 +278,13 @@ export function ChatPage() {
   useEffect(() => {
     if (chatId) actions.markChatRead(chatId)
   }, [chatId])
+
+  // The camera shortcut on a message row opens the chat with the composer ready.
+  useEffect(() => {
+    if (!compose) return
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 80)
+    return () => window.clearTimeout(timer)
+  }, [compose, chatId])
 
   // Read receipts: a sent message gets its double tick shortly after it lands.
   useEffect(() => {
@@ -455,8 +470,12 @@ export function ChatPage() {
                 {conversation.user.name}
               </span>
               <span className="block truncate text-meta text-text-2" aria-live="polite">
-                <ChatHeaderSub other={conversation.user} typing={typing} />
-                {!typing && state.settings.showActivityStatus ? ' · Active recently' : ''}
+                <ChatHeaderSub
+                  other={conversation.user}
+                  typing={typing}
+                  online={conversation.online && state.settings.showActivityStatus}
+                  activity={state.settings.showActivityStatus}
+                />
               </span>
             </span>
           </Link>

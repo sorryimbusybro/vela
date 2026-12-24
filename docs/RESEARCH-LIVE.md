@@ -145,3 +145,87 @@ Opened the help pages of Instagram and YouTube, and checked how iPhone Safari in
    Store sessions per local day, so the 7 day chart is real data. Reset today clears only today.
 4. **Install:** Android Chrome and desktop use the browser install prompt. iPhone and iPad show
    "Add Vela to your Home Screen" with a "How" button that opens the Share > Add to Home Screen > Add steps.
+
+## Piece 14 research: what the big apps get right and wrong
+
+This pass looked at how X, Instagram, YouTube, Reddit and TikTok handle chrome, chips, music and messages,
+and at what people criticise in each app. The help pages of the big apps describe what controls do, but they
+do not publish scroll thresholds or exact pixel sizes, so the rules below are design choices for Vela, not
+copies of hidden code.
+
+### Patterns that work
+
+- **Hide the bar while reading, show it on scroll up.** X, Instagram and TikTok all keep the timeline tabs
+  near the top, and reading apps hide the chrome while the page moves down. The common implementation is a
+  direction check with a small dead zone, moving the bar with a transform so the page height never changes
+  (see the collapsible header notes at dev.to/scanner/why-collapsible-tab-headers-jump-in-react-native-and-how-to-fix-it-5d4f).
+  Vela: hide after 24px of downward travel, show after 10px up, always show in the top 96px, move with a
+  200ms transform, and reset on every route change. Keyboard focus inside the bar brings it back.
+- **Tabs first, filters second.** Material 3 puts secondary tabs under primary tabs and treats chips as a
+  filter, not navigation (m3.material.io/components/tabs/guidelines, m3.material.io/components/chips/guidelines).
+  YouTube keeps topics as a chip row under the top bar (support.google.com/youtube/answer/6342839).
+  Vela: Mix, Posts, Videos and Subscribed stay as the bold tab row with the small accent underline. Moods
+  became a quiet second row of text and a 14px icon, with the active mood in the accent colour and no boxes.
+- **Why the old chips looked made by a machine.** Designers criticise generated interfaces for repeating
+  pills everywhere, nested rounded boxes, gradients and glow, heavy outlines, and weak hierarchy
+  (nngroup.com/articles/ai-prototyping, nngroup.com/articles/visual-hierarchy-ux-definition). Vela removed the
+  boxed mood chips, the boxed tags under captions, and the cramped meta line under the sound row.
+- **Sound like a music app.** TikTok puts the record near the lower right and the track line along the bottom;
+  Instagram Reels makes the track name open the audio page (help.instagram.com/637936641677566,
+  help.instagram.com/329208821595430). A small now-playing disc is about 40px and turns every 6 to 9 seconds
+  while playing, pausing in place (remix-run/remix demo record-store now-playing-bar).
+  Vela: a 36px disc with the cover art, one turn in 9 seconds, a tiny play or pause badge, track and artist
+  on two lines, and the view count on the right. The disc pauses in place and stops under reduced motion.
+- **Instagram DM inbox.** Meta's Direct pages and help pages show the inbox shape people know: Notes above the
+  list, a search field, a Messages title with Requests, and rows with avatar, online dot, name, last text or
+  "Active now", a time and a camera shortcut (about.instagram.com/features/direct,
+  help.instagram.com/880279729597274, help.instagram.com/1082319066258843).
+  Vela reuses its own conversations, requests and stories: story captions become the note bubbles, and the
+  camera shortcut opens the chat with the composer focused. No second messaging system was added.
+
+### What people criticise in each app, and what Vela did
+
+- **X:** the feed opens on For You, and Following does not stick or stay chronological; the desktop layout has
+  a lot of empty space; new features are hard to find
+  (reddit.com/r/Twitter/comments/1pot546, reddit.com/r/Twitter/comments/1redns0,
+  neogaf.com/threads/x-twitter-has-become-completely-useless-recently-defaults-to-for-you-instead-of-following-tab.1691424,
+  techau.com.au/x-has-a-new-layout-lets-talk-about-it).
+  Vela: the tab and mood live in the URL, so a reload or back keeps them. Subscribed is reverse chronological
+  with day groups. The Messages entry is a bubble with a count in the Home header. One real gap was found and
+  fixed: the store had a Not interested list and the ranker used it, but no button ever called it. Post and
+  clip menus now have Not interested, and the item moves to the end of every Home tab and stays hidden on this
+  device. The post menu also has Copy link.
+- **Instagram:** ads and suggested posts crowd out people you follow, and a search test that turned results
+  into a one-post-at-a-time feed was badly received; DMs and sharing with friends are what people value most
+  (reddit.com/r/Instagram/comments/1l7kfq8, reddit.com/r/Instagram/comments/1lbzaci,
+  reddit.com/r/Instagram/comments/1n91g2a, instagram.com/reel/DR2JkdtEYrV).
+  Vela: no ads and no suggested cards between posts. Messages is one tap from the Home header, with a clear
+  unread count, and the list follows the inbox shape from the reference screenshot. Search keeps a scannable
+  result list with group tabs.
+- **YouTube:** Shorts can start playing loudly without being chosen, overlays cover too much of a Short, and the
+  new player controls are called cluttered; threaded comment replies are praised
+  (reddit.com/r/youtube/comments/1j4uqn6, reddit.com/r/youtube/comments/1pnrzn0,
+  androidauthority.com/poll-result-youtube-video-player-ui-3548752).
+  Vela: Shorts start muted in this browser and remember the mute choice. The top chrome fades away after
+  3 seconds of play, so only the action rail, caption, sound disc and scrub bar sit on the video. The scrub
+  bar is always there and owns its touches, so seeking never swipes to the next clip.
+- **Reddit:** sudden navigation changes, huge search bars and larger ads made the feed harder to reach, and
+  media that grows while scrolling feels jumpy (reddit.com/r/help/comments/1mr28ev,
+  reddit.com/r/help/comments/1l1fjwu). Vela: the bottom bar and side rail keep the same five places. The Home
+  header never changes height; it only slides out of the way and returns.
+- **TikTok:** buttons keep piling onto the video canvas (large Not interested and Follow prompts), ads and
+  shopping tags interrupt viewing, and some users lost the scrub bar (reddit.com/r/TikTok/comments/1p6ciip,
+  reddit.com/r/TikTok/comments/1psahcn, reddit.com/r/TikTok/comments/1qnr7t7).
+  Vela: the Shorts canvas keeps one action rail and no ads or shopping. Not interested lives inside the options
+  menu on feed cards, not as a large button on the video.
+
+### Build rules taken from this
+
+1. **Home header:** top bar and the tab and mood rows move as one unit. Hide on scroll down, show on scroll up,
+   always show near the top, and never change page height. No motion under reduced motion.
+2. **Mood row:** quiet text with a small icon. Active mood in the accent colour. No box, border, gradient or glow.
+3. **Sound:** rotating cover disc (paused angle kept), two lines of text, view count at the right, tap disc to
+   play or pause, tap text for the sound page. Same disc on the sound page.
+4. **Card order on every card:** header, caption or title, mood tags, media, action row, sound row with views.
+5. **Messages:** inbox shape from the reference, built on the existing chats, requests and stories.
+6. **Not interested:** real button on posts and clips, honoured by every Home tab, kept on this device.
