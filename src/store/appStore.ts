@@ -74,6 +74,9 @@ export function createDefaultState(): AppState {
     reposts: [],
     pinnedComments: [],
     reportedComments: [],
+    savedPlaylists: [],
+    storyExpiry: {},
+    storyViews: {},
   }
 }
 
@@ -188,6 +191,24 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
     reposts: Array.isArray(stored.reposts) ? stored.reposts : base.reposts,
     pinnedComments: Array.isArray(stored.pinnedComments) ? stored.pinnedComments : base.pinnedComments,
     reportedComments: Array.isArray(stored.reportedComments) ? stored.reportedComments : base.reportedComments,
+    savedPlaylists: Array.isArray(stored.savedPlaylists) ? stored.savedPlaylists : base.savedPlaylists,
+    storyExpiry:
+      stored.storyExpiry && typeof stored.storyExpiry === 'object' && !Array.isArray(stored.storyExpiry)
+        ? Object.fromEntries(Object.entries(stored.storyExpiry).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+        : base.storyExpiry,
+    storyViews:
+      stored.storyViews && typeof stored.storyViews === 'object' && !Array.isArray(stored.storyViews)
+        ? Object.fromEntries(
+            Object.entries(stored.storyViews).filter((entry): entry is [string, string[]] => Array.isArray(entry[1])),
+          )
+        : base.storyViews,
+  }
+  // Seed stories stay active in demo mode. The signed-in user's own seed story gets a real
+  // 24 hour expiry the first time it appears, so the countdown is honest and it does expire.
+  const now = Date.now()
+  for (const item of repository.getSeedContent()) {
+    if (item.kind !== 'story' || item.authorId !== merged.sessionUserId) continue
+    if (!merged.storyExpiry[item.id]) merged.storyExpiry[item.id] = new Date(now + 24 * 60 * 60 * 1000).toISOString()
   }
   return merged
 }
@@ -824,6 +845,42 @@ export const actions = {
     })
   },
 
+  /** Record that a person opened a story. Used for the viewer list on your own story. */
+  addStoryView(storyId: string, userId: string): void {
+    if (!storyId || !userId) return
+    setState((current) => {
+      const list = current.storyViews[storyId] ?? []
+      if (list.includes(userId)) return current
+      return { ...current, storyViews: { ...current.storyViews, [storyId]: [...list, userId] } }
+    })
+  },
+
+  /** Save or unsave a playlist to your library. */
+  toggleSavedPlaylist(playlistId: string): boolean {
+    if (!playlistId) return false
+    let saved = false
+    setState((current) => {
+      const exists = current.savedPlaylists.includes(playlistId)
+      saved = !exists
+      return {
+        ...current,
+        savedPlaylists: exists
+          ? current.savedPlaylists.filter((id) => id !== playlistId)
+          : [...current.savedPlaylists, playlistId],
+      }
+    })
+    return saved
+  },
+
+  /** Clear today's watch time. Past days stay in the history for the weekly chart. */
+  resetTodayWatchTime(): void {
+    const today = dayKey()
+    setState((current) => ({
+      ...current,
+      watchSessions: current.watchSessions.filter((session) => session.day !== today),
+    }))
+  },
+
   markCaughtUp(at: string = nowIso()): void {
     setState((current) => ({ ...current, catchUpAt: at }))
   },
@@ -860,7 +917,11 @@ export const actions = {
   },
 
   deletePlaylist(id: string): void {
-    setState((current) => ({ ...current, playlists: current.playlists.filter((playlist) => playlist.id !== id) }))
+    setState((current) => ({
+      ...current,
+      playlists: current.playlists.filter((playlist) => playlist.id !== id),
+      savedPlaylists: current.savedPlaylists.filter((entry) => entry !== id),
+    }))
   },
 
   addToPlaylist(playlistId: string, contentId: string): void {

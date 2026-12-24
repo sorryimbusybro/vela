@@ -116,3 +116,32 @@ explore only; the comment panel notes come from teardown write-ups and TikTok's 
    preview, message menu (Reply, Copy, Delete own), emoji strip. No glow on the composer.
 6. **Activity**: day groups; likes on the same post in one day fold into one grouped row with stacked avatars
    and a combined read state; explicit `Mark all read`; badges stay from `getInboxCounts`.
+
+## Piece 13 research: time budget and install
+
+Opened the help pages of Instagram and YouTube, and checked how iPhone Safari installs a web app.
+
+- **Instagram, daily limit** (help.instagram.com/2049425491975359 and help.instagram.com/195902884574087):
+  "Time management" holds "Daily limit" with a switch, a "Time spent today" line and a reminder banner.
+  The limit choices are 15 min, 30 min, 45 min, 1 hour and 2 hours. Instagram warns when 5 minutes remain,
+  and when the limit is hit it shows a calm screen with "Take a break" plus the option to add more time.
+  It also shows the average time over the last 7 days.
+- **YouTube, time watched** (support.google.com/youtube/answer/9012667 and answer/9012523):
+  "Time watched" in the profile menu shows today and the past 7 days with a daily average.
+  "Take a break" has a "Remind me to take a break" switch with a frequency, and the prompt says
+  "Take a break" with a "Dismiss" button. No lecture text.
+- **iOS Safari install** (Apple Support, "Add a website to your Home Screen"):
+  there is no install event on iPhone. Steps: tap the Share button in Safari, scroll down, tap
+  "Add to Home Screen", then tap "Add". Chrome on iPhone cannot add to the Home Screen; it offers Safari.
+
+### Build rules taken from this
+
+1. **Wording:** "Time budget", "Time spent today", "Daily limit", "Past 7 days", "Take a break",
+   "Watch 5 more minutes", "Reset today". Limit slider goes 5 min to 2 hours in 5 minute steps with
+   marks at 5 min, 30 min, 1 hour and 2 hours. Warn at 5 minutes left or less.
+2. **Soft block:** at the limit, Shorts and Watch show "You have reached your daily limit" with
+   "Take a break" and "Watch 5 more minutes". The rest of the app is never blocked.
+3. **Tracking:** count only real seconds while a video or Short is actually playing and the tab is visible.
+   Store sessions per local day, so the 7 day chart is real data. Reset today clears only today.
+4. **Install:** Android Chrome and desktop use the browser install prompt. iPhone and iPad show
+   "Add Vela to your Home Screen" with a "How" button that opens the Share > Add to Home Screen > Add steps.

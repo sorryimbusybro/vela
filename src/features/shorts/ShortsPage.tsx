@@ -3,11 +3,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { TimeLimitBlock } from '../../components/ui/TimeLimitBlock'
 import { repository } from '../../data/repository'
 import { SHORTS_TABS, type ShortsTab } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { rankShorts } from '../../lib/rank'
+import { timeBudgetLeftMinutes } from '../../lib/time'
 import { actions, useAppState } from '../../store/appStore'
 import { getSessionUser } from '../../store/selectors'
 import type { ContentItem, WatchProgress } from '../../types/models'
@@ -186,9 +188,19 @@ export function ShortsPage() {
     [state.uploads, tab, followedIds, ownIds],
   )
 
+  // Time budget: soft block when the daily limit is spent, and a quiet line when 5 minutes or less remain.
+  const left = timeBudgetLeftMinutes(state.timeBudget, state.watchSessions)
+  const leftMinutes = left === null ? null : Math.ceil(left)
+  const spent = leftMinutes !== null && leftMinutes <= 0
+  const near = leftMinutes !== null && leftMinutes > 0 && leftMinutes <= 5
+
   return (
     <section className="relative mx-auto h-dvh w-full max-w-[430px] overflow-hidden bg-bg md:h-[calc(100dvh-56px)] md:border-x md:border-line xl:h-[calc(100dvh-64px)]">
-      {shorts.length === 0 ? (
+      {spent ? (
+        <div className="flex h-full items-center justify-center">
+          <TimeLimitBlock />
+        </div>
+      ) : shorts.length === 0 ? (
         <div className="flex h-full items-center justify-center">
           <EmptyState
             icon={Clapperboard}
@@ -204,6 +216,16 @@ export function ShortsPage() {
       ) : (
         <ShortsFeed key={tab} shorts={shorts} initialId={id} tab={tab} getSaved={getSaved} />
       )}
+      {near && !spent ? (
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+62px)] z-40 flex justify-center"
+        >
+          <span className="rounded-full bg-scrim-strong/85 px-3 py-1 text-meta font-medium text-on-accent">
+            {leftMinutes} {leftMinutes === 1 ? 'minute' : 'minutes'} left today
+          </span>
+        </div>
+      ) : null}
     </section>
   )
 }

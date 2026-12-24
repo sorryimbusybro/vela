@@ -56,6 +56,12 @@ export interface AppState {
   pinnedComments: string[]
   /** Comments the demo user reported. */
   reportedComments: string[]
+  /** Playlist ids the demo user saved to their library. */
+  savedPlaylists: string[]
+  /** Own stories expire 24 hours after first becoming active in this browser. Key is story id. */
+  storyExpiry: Record<string, string>
+  /** People who opened each story on this device. Key is story id, value is user ids. */
+  storyViews: Record<string, string[]>
 }
 
 export interface StoredEnvelope {

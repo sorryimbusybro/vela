@@ -2,6 +2,7 @@ import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, Heart, MessageCircle, 
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
+import { MoodTags } from '../../components/ui/MoodTags'
 import { SoundCredit } from '../../components/ui/SoundCredit'
 import { useToast } from '../../components/ui/Toast'
 import { useRecordView } from '../../hooks/useRecordView'
@@ -408,6 +409,7 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
           <QuotedCard quotedId={item.sourceItemId} />
         </div>
       ) : null}
+      <MoodTags mood={item.mood} />
       <SoundCredit soundId={item.soundId} authorId={item.authorId} className="px-4 pt-1.5 md:px-0" />
       <p className="px-4 pt-1 text-meta text-text-2 md:px-0">
         <span className="tabular-nums">{detail ? views.toLocaleString('en-US') : formatCount(views)}</span> {views === 1 ? 'view' : 'views'} ·{' '}

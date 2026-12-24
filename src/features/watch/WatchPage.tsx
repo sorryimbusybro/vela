@@ -1,4 +1,4 @@
-import { BadgeCheck, Bookmark, CirclePlay, Heart, MessageCircle, Share2 } from 'lucide-react'
+import { BadgeCheck, Bookmark, CirclePlay, Heart, ListPlus, ListVideo, MessageCircle, Share2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
@@ -7,16 +7,29 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { HashtagText } from '../../components/ui/HashtagText'
 import { SoundCredit } from '../../components/ui/SoundCredit'
 import { Switch } from '../../components/ui/Switch'
+import { TimeLimitBlock } from '../../components/ui/TimeLimitBlock'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDate, formatDuration } from '../../lib/format'
 import { rankVideos, seedLikeCount } from '../../lib/rank'
+import { timeBudgetLeftMinutes } from '../../lib/time'
 import { actions, useAppState } from '../../store/appStore'
-import { getAllContent, getCommentsFor, getUser, getViewCount, isFollowing, isLiked, isSaved } from '../../store/selectors'
+import {
+  getAllContent,
+  getCommentsFor,
+  getPlaylistById,
+  getPlaylistItems,
+  getUser,
+  getViewCount,
+  isFollowing,
+  isLiked,
+  isSaved,
+} from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { CommentsSheet } from '../home/CommentsSheet'
 import { ShareSheet } from '../home/ShareSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
+import { AddToPlaylistSheet } from '../playlists/AddToPlaylistSheet'
 import { VideoPlayer } from './VideoPlayer'
 
 function actionClass(active: boolean): string {
@@ -26,14 +39,15 @@ function actionClass(active: boolean): string {
   )
 }
 
-function UpNextCard({ video }: { video: ContentItem }) {
+function UpNextCard({ video, listId }: { video: ContentItem; listId?: string }) {
   const state = useAppState()
   const author = getUser(state, video.authorId)
   const media = video.media[0]
   if (!author || !media) return null
+  const to = listId ? `/watch/${video.id}?list=${listId}` : `/watch/${video.id}`
   return (
     <li>
-      <Link to={`/watch/${video.id}`} className="group -mx-1.5 flex gap-3 rounded-lg p-1.5 transition-colors duration-[120ms] hover:bg-surface-2">
+      <Link to={to} className="group -mx-1.5 flex gap-3 rounded-lg p-1.5 transition-colors duration-[120ms] hover:bg-surface-2">
         <div className="relative aspect-video w-[148px] shrink-0 overflow-hidden rounded-md bg-surface-2">
           <img src={media.posterUrl ?? media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
           {video.durationSec ? (
@@ -60,12 +74,14 @@ export function WatchPage() {
   const navigate = useNavigate()
   const state = useAppState()
   const [shelfOpen, setShelfOpen] = useState(false)
+  const [playlistOpen, setPlaylistOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [anchorComment, setAnchorComment] = useState<string | null>(null)
   const [params, setParams] = useSearchParams()
   const autoComments = params.get('comments') === '1'
   const commentParam = params.get('comment')
+  const listId = params.get('list')
 
   // Shared comment links on a video open the comments sheet with the anchored thread expanded.
   useEffect(() => {
@@ -82,10 +98,27 @@ export function WatchPage() {
       { replace: true },
     )
   }, [autoComments, commentParam, id, setParams])
+
   const videos = useMemo(() => getAllContent(state).filter((item) => item.kind === 'video'), [state])
   const video = videos.find((item) => item.id === id)
-  const upNext = useMemo(() => rankVideos(videos.filter((item) => item.id !== id), { mood: null }), [videos, id])
-  const playNext = useCallback((nextId: string) => navigate(`/watch/${nextId}`), [navigate])
+
+  // Playlist queue: ?list=<playlistId> plays the playlist's videos in order and stops at the end.
+  const playlist = listId ? getPlaylistById(state, listId) : undefined
+  const playlistVideos = playlist ? getPlaylistItems(state, playlist).filter((item) => item.kind === 'video') : []
+  const queueIndex = playlistVideos.findIndex((item) => item.id === id)
+  const inPlaylist = queueIndex >= 0 && !!playlist
+  const queue = inPlaylist ? playlistVideos.slice(queueIndex + 1) : []
+  const upNext = inPlaylist ? queue : rankVideos(videos.filter((item) => item.id !== id), { mood: null })
+  const playNext = useCallback(
+    (nextId: string) => navigate(inPlaylist && playlist ? `/watch/${nextId}?list=${playlist.id}` : `/watch/${nextId}`),
+    [navigate, inPlaylist, playlist],
+  )
+
+  // Time budget: soft block when the limit is spent, quiet line when 5 minutes or less remain.
+  const left = timeBudgetLeftMinutes(state.timeBudget, state.watchSessions)
+  const leftMinutes = left === null ? null : Math.ceil(left)
+  const spent = leftMinutes !== null && leftMinutes <= 0
+  const near = leftMinutes !== null && leftMinutes > 0 && leftMinutes <= 5
 
   if (!video) {
     return (
@@ -113,14 +146,38 @@ export function WatchPage() {
   const commentCount = getCommentsFor(state, video.threadId).length
   const viewCount = getViewCount(state, video.id)
   const share = () => setShareOpen(true)
+  const inPlaylistCount = playlist ? playlist.itemIds.length : 0
+  const positionInPlaylist = inPlaylist ? playlistVideos.findIndex((item) => item.id === id) + 1 : 0
+  const isLastInPlaylist = inPlaylist && queue.length === 0
 
   return (
     <div className="mx-auto w-full max-w-[1280px] pb-10 md:px-6 md:py-6 xl:px-8">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">
-          <VideoPlayer key={video.id} video={video} nextVideo={upNext[0]} onPlayNext={playNext} />
+          {spent ? (
+            <div className="flex aspect-video w-full items-center justify-center border-b border-line bg-surface md:rounded-md md:border">
+              <TimeLimitBlock />
+            </div>
+          ) : (
+            <VideoPlayer key={video.id} video={video} nextVideo={upNext[0]} onPlayNext={playNext} />
+          )}
+
+          {near && !spent ? (
+            <p role="status" className="px-4 pt-2 text-meta text-accent md:px-0">
+              {leftMinutes} {leftMinutes === 1 ? 'minute' : 'minutes'} left on your daily limit today.
+            </p>
+          ) : null}
 
           <div className="px-4 pt-3 md:px-0 md:pt-4">
+            {inPlaylist && playlist ? (
+              <Link
+                to={`/playlists/${playlist.id}`}
+                className="mb-1.5 inline-flex items-center gap-1.5 rounded-sm text-meta font-medium text-accent hover:underline"
+              >
+                <ListVideo size={15} strokeWidth={1.75} aria-hidden="true" />
+                Playing from {playlist.title} · {positionInPlaylist} of {inPlaylistCount}
+              </Link>
+            ) : null}
             <h1 className="text-title-2 text-text md:text-title-1">{video.title ?? video.caption}</h1>
             <p className="mt-1 text-meta text-text-2">
               {formatCount(viewCount)} views · <time dateTime={video.createdAt}>{formatDate(video.createdAt)}</time>
@@ -188,6 +245,16 @@ export function WatchPage() {
                 <Bookmark size={18} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
                 {saved ? 'Saved' : 'Save'}
               </button>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-label="Add video to a playlist"
+                onClick={() => setPlaylistOpen(true)}
+                className={actionClass(false)}
+              >
+                <ListPlus size={18} strokeWidth={1.75} aria-hidden="true" />
+                Playlist
+              </button>
               <button type="button" aria-haspopup="dialog" aria-label="Share video" onClick={share} className={actionClass(false)}>
                 <Share2 size={18} strokeWidth={1.75} aria-hidden="true" />
                 Share
@@ -201,10 +268,12 @@ export function WatchPage() {
           </div>
         </div>
 
-        <aside aria-label="Up next" className="px-4 md:px-0">
+        <aside aria-label={inPlaylist && playlist ? `Playlist ${playlist.title}` : 'Up next'} className="min-w-0 px-4 md:px-0">
           <div className="flex items-center justify-between gap-3 pb-2">
-            <h2 className="text-title-3 text-text">Up next</h2>
-            <div className="flex items-center gap-2">
+            <h2 className="min-w-0 truncate text-title-3 text-text">
+              {inPlaylist && playlist ? `Next in ${playlist.title}` : 'Up next'}
+            </h2>
+            <div className="flex shrink-0 items-center gap-2">
               <span className="text-meta text-text-2">Autoplay next</span>
               <Switch
                 checked={state.settings.autoplay}
@@ -213,14 +282,37 @@ export function WatchPage() {
               />
             </div>
           </div>
-          <ul className="flex flex-col gap-2">
-            {upNext.map((item) => (
-              <UpNextCard key={item.id} video={item} />
-            ))}
-          </ul>
+          {inPlaylist && playlist ? (
+            <Link
+              to={`/playlists/${playlist.id}`}
+              className="mb-2 inline-flex items-center gap-1.5 text-meta font-medium text-accent hover:underline"
+            >
+              <ListVideo size={15} strokeWidth={1.75} aria-hidden="true" />
+              Open {playlist.title}
+            </Link>
+          ) : null}
+          {inPlaylist && isLastInPlaylist ? (
+            <div className="rounded-md border border-line bg-surface px-4 py-4">
+              <p className="text-body-sm font-medium text-text">End of playlist</p>
+              <p className="mt-0.5 text-meta text-text-2">That was the last video in {playlist?.title}.</p>
+              <Link
+                to={`/playlists/${playlist?.id}`}
+                className="mt-2 inline-flex rounded-sm text-meta font-semibold text-accent hover:underline"
+              >
+                Back to playlist
+              </Link>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {upNext.map((item) => (
+                <UpNextCard key={item.id} video={item} listId={inPlaylist && playlist ? playlist.id : undefined} />
+              ))}
+            </ul>
+          )}
         </aside>
       </div>
       <SaveToShelfSheet item={video} open={shelfOpen} onClose={() => setShelfOpen(false)} />
+      <AddToPlaylistSheet item={video} open={playlistOpen} onClose={() => setPlaylistOpen(false)} />
       <CommentsSheet
         open={commentsOpen}
         onClose={() => {

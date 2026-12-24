@@ -35,6 +35,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'account', label: 'Account' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'playback', label: 'Playback' },
+  { id: 'time', label: 'Time budget' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'accessibility', label: 'Accessibility' },

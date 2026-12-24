@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '../../components/ui/Toast'
+import { useWatchTimer } from '../../hooks/useWatchTimer'
 import { cn } from '../../lib/cn'
 import { formatDuration } from '../../lib/format'
 import { actions, useAppState } from '../../store/appStore'
@@ -91,6 +92,9 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
   const [pipSupported, setPipSupported] = useState(false)
   const [ended, setEnded] = useState(false)
   const [countdown, setCountdown] = useState<number | null>(null)
+
+  // Real watch time for Settings > Time budget. Counts only while the video plays.
+  useWatchTimer(video.id, playing)
 
   const idleTimerRef = useRef<number | null>(null)
   const lastWakeRef = useRef(0)

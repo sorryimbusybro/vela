@@ -253,6 +253,8 @@ export interface Draft {
   trimEndSec: number
   durationSec: number | null
   soundId: string | null
+  /** Moods picked on the Create screen. Older drafts have none. */
+  mood?: Mood[]
   createdAt: string
 }
 

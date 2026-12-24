@@ -56,7 +56,6 @@ export function SideRail() {
   const { pathname, search } = useLocation()
   const state = useAppState()
   const params = new URLSearchParams(search)
-  const libraryType = params.get('type')
   const collection = params.get('collection')
   const me = getSessionUser(state)
   const unread = getInboxCounts(state).total
@@ -90,10 +89,10 @@ export function SideRail() {
         <GroupLabel>Library</GroupLabel>
         <RailItem to="/shelf" icon={Bookmark} label="Library" active={pathname === '/shelf'} />
         <RailItem
-          to="/library?type=playlists"
+          to="/playlists"
           icon={ListVideo}
           label="Playlists"
-          active={pathname === '/library' && libraryType === 'playlists'}
+          active={pathname === '/playlists' || pathname.startsWith('/playlists/') || pathname === '/create/playlist'}
         />
         <RailItem
           to="/shelf/col_watch_later"
@@ -120,10 +119,10 @@ export function SideRail() {
         {MOODS.map((mood) => (
           <RailItem
             key={mood.id}
-            to={`/moods/${mood.id}`}
+            to={`/mood/${mood.id}`}
             icon={MOOD_ICONS[mood.id]}
             label={mood.label}
-            active={pathname === `/moods/${mood.id}`}
+            active={pathname === `/mood/${mood.id}` || pathname === `/moods/${mood.id}`}
           />
         ))}
       </nav>

@@ -11,6 +11,8 @@ import { ShelfPage } from './features/library/ShelfPage'
 import { MoodPage } from './features/moods/MoodPage'
 import { PlaylistEditorPage } from './features/playlists/PlaylistEditorPage'
 import { PlaylistPage } from './features/playlists/PlaylistPage'
+import { PlaylistsPage } from './features/playlists/PlaylistsPage'
+import { LibraryRedirect, MoodRedirect } from './components/layout/Redirects'
 import { FollowListPage } from './features/profiles/FollowListPage'
 import { AtProfilePage, ProfilePage, ProfileRedirect } from './features/profiles/ProfilePage'
 import { SearchPage } from './features/search/SearchPage'
@@ -88,8 +90,9 @@ const routes: RouteObject[] = [
       { path: 'shelf', element: <ShelfPage />, handle: {} satisfies RouteHandle },
       { path: 'shelf/:id', element: <ShelfPage />, handle: {} satisfies RouteHandle },
       { path: 'activity', element: <ActivityPage />, handle: { topBar: { mode: 'back', title: 'Your activity' } } satisfies RouteHandle },
-      { path: 'library', element: <Navigate to="/shelf" replace />, handle: { topBar: { mode: 'back', title: 'Library' } } satisfies RouteHandle },
+      { path: 'library', element: <LibraryRedirect />, handle: { topBar: { mode: 'back', title: 'Library' } } satisfies RouteHandle },
       { path: 'history', element: <Navigate to="/activity?view=history" replace />, handle: { topBar: { mode: 'back', title: 'History' } } satisfies RouteHandle },
+      { path: 'playlists', element: <PlaylistsPage />, handle: {} satisfies RouteHandle },
       {
         path: 'playlists/:id',
         element: <PlaylistPage />,
@@ -101,10 +104,11 @@ const routes: RouteObject[] = [
         handle: { topBar: { mode: 'back', title: 'New playlist' }, hideBottomBarOnPhone: true } satisfies RouteHandle,
       },
       {
-        path: 'moods/:mood',
+        path: 'mood/:mood',
         element: <MoodPage />,
         handle: { topBar: { mode: 'back', title: moodTitle } } satisfies RouteHandle,
       },
+      { path: 'moods/:mood', element: <MoodRedirect /> },
       { path: 'settings', element: <SettingsPage />, handle: { topBar: { mode: 'back', title: 'Settings' } } satisfies RouteHandle },
       {
         path: 'settings/:section',

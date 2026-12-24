@@ -11,7 +11,7 @@ import { dayGroupLabel, dayKey } from '../../lib/time'
 import { MOOD_ICONS } from '../../lib/moodIcons'
 import { rankMix, rankPosts, rankSubscribed, rankVideos } from '../../lib/rank'
 import { useAppState } from '../../store/appStore'
-import { getAllContent, getSessionUser } from '../../store/selectors'
+import { getAllContent, getSessionUser, isStoryExpired } from '../../store/selectors'
 import type { ContentItem, Mood } from '../../types/models'
 import { ClipCard } from './ClipCard'
 import { FeedSkeleton } from './FeedSkeleton'
@@ -56,15 +56,10 @@ export function HomePage() {
   const [feedError, setFeedError] = useState(false)
   const [storyIndex, setStoryIndex] = useState<number | null>(null)
 
+  // The feed data lives on this device, so a first load works offline too. The offline bar
+  // explains the state; only a manual refresh while offline shows the error and Retry state.
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        setFeedError(true)
-        setLoading(false)
-      } else {
-        setLoading(false)
-      }
-    }, 420)
+    const timer = window.setTimeout(() => setLoading(false), 420)
     return () => window.clearTimeout(timer)
   }, [])
 
@@ -89,11 +84,11 @@ export function HomePage() {
 
   const items = useMemo(() => getAllContent(state), [state])
   const stories = useMemo(() => {
-    const list = items.filter((item) => item.kind === 'story')
+    const list = items.filter((item) => item.kind === 'story' && !isStoryExpired(state, item))
     return [...list].sort(
       (a, b) => Number(b.authorId === me.id) - Number(a.authorId === me.id) || b.createdAt.localeCompare(a.createdAt),
     )
-  }, [items, me.id])
+  }, [items, me.id, state])
   const followedIds = useMemo(
     () => state.follows.filter((follow) => follow.userId === me.id).map((follow) => follow.targetId),
     [state.follows, me.id],

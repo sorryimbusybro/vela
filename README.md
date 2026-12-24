@@ -4,7 +4,7 @@ Vela is one app for short video, photo posts and long video.
 
 It takes the best parts of TikTok, Instagram, YouTube and X and puts them in one place. It works on phone, tablet and desktop. You can install it like a normal app.
 
-Vela is a demo first. The data is bundled and your actions are saved on your device. An optional Supabase backend comes later.
+Vela is a demo first. The data is bundled and your actions are saved on your device. An optional hosted back end comes later.
 
 ## Status
 
@@ -55,6 +55,14 @@ Piece 12 is in place: the polish pass Gen Z asked for. Research notes from the r
 - **Posts and feed:** cards have Like, Comment, Repost, Share and Save with counts from one store, a views line from the same view counter, double tap to like with a heart burst on the photo, and a share sheet with Copy link, Send in chat (sends the link in a DM), Save, Repost and Quote post (posts a local quote card with the original embedded). Posts have their own page at `/p/:id`, so comment and share links open straight to the post. Views count one real view when a card stays on screen, show exact on the post page and rounded on cards and the profile grid, and stay in step everywhere. Home feed has a skeleton, an empty state and an offline error state with Try again.
 - **Chat and activity:** chat has typing dots and a `typing…` header line, single tick = Delivered and double accent tick = Read, a `New messages · Mark as read` divider above the first unread message, swipe right or long press for message actions (Reply, Copy text, Delete own message), a quoted reply preview in the bubble and above the composer, an emoji strip, and a flat textarea composer with Enter to send and Shift+Enter for a newline. Messages list rows have an actions sheet with Mark as read, Open chat and View profile. Activity groups likes on the same post in one day into one row with stacked avatars, has an explicit Mark all read, and the Inbox badge equals unread activity plus unread messages plus pending requests.
 - **Sweep:** no glow on any field, keyboard focus rings only, no dead share buttons (Shorts and Watch now open the same share sheet), no horizontal overflow on 15 pages at 390, 0 console errors on normal loads.
+
+Piece 13 is in place: playlists, stories, the time budget screen, mood pages and the PWA install and offline checks.
+
+- **Playlists** at `/playlists` and `/playlists/:id`: list page with Your playlists, Saved playlists and From other creators, a New playlist button and an empty state. Create at `/create/playlist` with title, description and visibility. The detail page uses the first video as the cover, shows the owner and count, and has Play all, Edit, Delete, Save for other people's playlists, and ordered rows. Owners reorder by dragging or with the row menu (Move up, Move down, Remove from playlist), rename in a sheet and delete with a confirm row. Add to playlist is on the Watch page and in the video card options menu on Home. Play all opens `/watch/:id?list=<playlist>` and plays the queue in order, with a Playing from line, Next in and an End of playlist card. `/library?type=playlists` redirects to `/playlists`.
+- **Stories** at `/stories/:handle` and from the home tray: full screen viewer with one progress bar per story, tap right for next, hold to pause, swipe down to close, seen and unseen rings on the tray avatars, "YOUR STORY" with "Expires in 24h" and a viewer list on your own story, and a reply box plus five emoji reactions that land in that person's chat. Progress uses real time and pauses while you hold, type or leave the tab.
+- **Time budget** at `/settings/time`: Time spent today with a progress bar, Daily limit switch and a 5 min to 2 hour slider, a warning at 5 minutes left or less, a Past 7 days bar chart with the daily average, and Reset today with a confirm row. At the limit, Shorts and Watch show a soft block with "Take a break" and "Watch 5 more minutes". Time comes from real seconds while a video or Short is playing in this browser and stays after a reload.
+- **Moods:** the Mood picker in Create post now works (up to two moods). Mood pages at `/mood/:name` show that mood's feed with chips for the other moods and an empty state; `/moods/:name` redirects there. A post shows its mood chips under it in the feed, and each chip opens that mood page.
+- **PWA:** Android Chrome and desktop use the browser install prompt. iPhone and iPad show an install bar with a "How" sheet for Share > Add to Home Screen > Add. The built app opens offline from the home screen, shows the offline bar, and cached screens still open.
 
 ## Docs
 
@@ -117,8 +125,34 @@ Piece 12 is in place: the polish pass Gen Z asked for. Research notes from the r
 
 ![Vela activity with grouped likes on a phone in light theme](docs/screenshots/notifications-phone-light.png)
 
+![Vela playlists list on a phone in light theme](docs/screenshots/playlists-phone-light.png)
+
+![Vela playlist with ordered videos on a phone in light theme](docs/screenshots/playlist-phone-light.png)
+
+![Vela playlist on a desktop in dark theme](docs/screenshots/playlist-desktop-dark.png)
+
+![Vela story viewer on a phone in light theme](docs/screenshots/stories-phone-light.png)
+
+![Vela own story with the 24 hour label on a phone in dark theme](docs/screenshots/stories-phone-dark.png)
+
+![Vela story viewer list on a phone in light theme](docs/screenshots/story-viewers-phone-light.png)
+
+![Vela time budget on a phone in light theme](docs/screenshots/time-budget-phone-light.png)
+
+![Vela time budget on a desktop in dark theme](docs/screenshots/time-budget-desktop-dark.png)
+
+![Vela daily limit soft block on Shorts on a phone in light theme](docs/screenshots/shorts-block-phone-light.png)
+
+![Vela mood page on a phone in light theme](docs/screenshots/mood-phone-light.png)
+
+![Vela mood page on a phone in dark theme](docs/screenshots/mood-phone-dark.png)
+
+![Vela mood picker in Create post on a phone in light theme](docs/screenshots/upload-mood-phone-light.png)
+
+![Vela Add to Home Screen steps on iPhone in light theme](docs/screenshots/install-ios-phone-light.png)
+
 ## Live app
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the saved range and duration; playback of the full clip is unchanged. The polish pass (piece 12) is done. Still open from the plan: playlists pages, stories pages, the time budget screen, mood pages for uploads and the PWA/offline install checks. The optional Supabase backend comes next, as its own piece and only after Gen Z's input.
+The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the saved range and duration; playback of the full clip is unchanged. The polish pass (piece 12) and piece 13 (playlists, stories, time budget, moods, PWA install and offline checks) are done. Still open: a real phone check by Gen Z of hold 2x on Shorts, chat swipe to reply and the install bar, and the Add to Home Screen steps on an iPhone. The optional back end comes next, as its own piece and only after Gen Z's input.

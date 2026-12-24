@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { HashtagText } from '../../components/ui/HashtagText'
 import { SoundCredit } from '../../components/ui/SoundCredit'
+import { useWatchTimer } from '../../hooks/useWatchTimer'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDuration, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
@@ -39,6 +40,9 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
   settingsRef.current = state.settings
   const dataSaver = state.settings.dataSaver
   const [paused, setPaused] = useState(true)
+
+  // Real watch time for Settings > Time budget. Counts only the short on screen while it plays.
+  useWatchTimer(short.id, active && !paused)
   const [current, setCurrent] = useState(0)
   const [duration, setDuration] = useState(0)
   const [scrubbing, setScrubbing] = useState(false)

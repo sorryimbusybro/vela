@@ -7,6 +7,7 @@ import { IconButton } from '../../components/ui/IconButton'
 import { Input } from '../../components/ui/Input'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
+import { MOODS } from '../../config'
 import { repository } from '../../data/repository'
 import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -17,7 +18,7 @@ import { getTagCounts } from '../../lib/search'
 import { extractHashtags } from '../../lib/tags'
 import { actions, getState, useAppState } from '../../store/appStore'
 import { getAllContent, getSessionUser } from '../../store/selectors'
-import type { ContentItem, Draft, Media } from '../../types/models'
+import type { ContentItem, Draft, Media, Mood } from '../../types/models'
 import { SoundPickerSheet } from '../sounds/SoundPickerSheet'
 
 type Kind = 'short' | 'video' | 'post'
@@ -202,6 +203,7 @@ export function UploadPage() {
   const [selectedShelves, setSelectedShelves] = useState<string[]>([])
   const [soundId, setSoundId] = useState<string | null>(null)
   const [soundOpen, setSoundOpen] = useState(false)
+  const [moods, setMoods] = useState<Mood[]>([])
   const [creatingShelf, setCreatingShelf] = useState(false)
   const [newShelfName, setNewShelfName] = useState('')
 
@@ -283,6 +285,7 @@ export function UploadPage() {
       setLocation(draft.location)
       setSelectedShelves(draft.collectionIds)
       setSoundId(draft.soundId ?? null)
+      setMoods(draft.mood ?? [])
       setPoster(draft.posterDataUrl)
       restoredPosterRef.current = draft.posterDataUrl
       if (draft.mediaTypes.includes('video')) restoredTrimRef.current = { start: draft.trimStartSec, end: draft.trimEndSec }
@@ -639,6 +642,13 @@ export function UploadPage() {
     setSelectedShelves((previous) => (previous.includes(id) ? previous.filter((entry) => entry !== id) : [...previous, id]))
   }
 
+  const toggleMood = (id: Mood) => {
+    setMoods((previous) => {
+      if (previous.includes(id)) return previous.filter((entry) => entry !== id)
+      return previous.length >= 2 ? previous : [...previous, id]
+    })
+  }
+
   const handlePost = async () => {
     if (!canPost || busy) return
     setBusy('post')
@@ -671,7 +681,7 @@ export function UploadPage() {
         title: kind === 'video' || kind === 'short' ? firstLine || 'New upload' : null,
         caption: caption.trim(),
         hashtags: extractHashtags(caption),
-        mood: [],
+        mood: moods,
         durationSec: isVideo && duration > 0 ? trimmedDuration : null,
         aspect: kind === 'short' ? '9:16' : kind === 'video' ? '16:9' : '1:1',
         topic: null,
@@ -728,6 +738,7 @@ export function UploadPage() {
         mediaTypes: files.map((entry) => entry.type),
         posterDataUrl: draftPoster,
         soundId,
+        mood: moods,
         trimStartSec: trimStart,
         trimEndSec: trimEnd,
         durationSec: isVideo && duration > 0 ? Math.max(0.1, Math.round((trimEnd - trimStart) * 10) / 10) : null,
@@ -1070,6 +1081,17 @@ export function UploadPage() {
                   </Chip>
                 ))}
               </FieldRow>
+              <div className="flex flex-col gap-2 py-3.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1.5 text-meta text-text-3">Mood</span>
+                  {MOODS.map((entry) => (
+                    <Chip key={entry.id} selected={moods.includes(entry.id)} onClick={() => toggleMood(entry.id)}>
+                      {entry.label}
+                    </Chip>
+                  ))}
+                </div>
+                <p className="text-meta text-text-2">Pick up to two. The post then shows in these mood feeds on Home and in the Mood pages.</p>
+              </div>
               <FieldRow label="Visibility">
                 <Chip selected={visibility === 'public'} onClick={() => setVisibility('public')}>
                   Everyone

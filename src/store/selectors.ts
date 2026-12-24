@@ -1,6 +1,7 @@
 import { repository } from '../data/repository'
+import { SEED_STORY_VIEWERS } from '../data/seed'
 import { hashString, seedLikeCount, seedViewCount } from '../lib/rank'
-import type { Comment, ContentItem, Notification, User } from '../types/models'
+import type { Comment, ContentItem, Notification, Playlist, User } from '../types/models'
 import type { AppState } from '../types/store'
 
 /** Pure read helpers over seed data + local state. Safe to call in render. */
@@ -149,6 +150,52 @@ export function getPlaylistById(state: AppState, id: string) {
 
 export function getAllPlaylists(state: AppState) {
   return [...state.playlists, ...repository.getSeedPlaylists()]
+}
+
+/** Playlist items in playlist order. Missing items are skipped so counts stay honest. */
+export function getPlaylistItems(state: AppState, playlist: Playlist): ContentItem[] {
+  const all = getAllContent(state)
+  const byId = new Map(all.map((item) => [item.id, item]))
+  return playlist.itemIds.map((id) => byId.get(id)).filter((item): item is ContentItem => Boolean(item))
+}
+
+/** First video or short in the playlist, used for the cover. */
+export function getPlaylistCover(state: AppState, playlist: Playlist): ContentItem | undefined {
+  return getPlaylistItems(state, playlist)[0]
+}
+
+/** Playlists the demo user saved to their library, in save order (newest first). */
+export function getSavedPlaylists(state: AppState): Playlist[] {
+  const all = new Map(getAllPlaylists(state).map((playlist) => [playlist.id, playlist]))
+  return state.savedPlaylists
+    .map((id) => all.get(id))
+    .filter((playlist): playlist is Playlist => Boolean(playlist))
+    .reverse()
+}
+
+/** Playlists owned by other people, newest update first. */
+export function getPublicPlaylists(state: AppState): Playlist[] {
+  return getAllPlaylists(state)
+    .filter((playlist) => playlist.ownerId !== state.sessionUserId)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+/** True for the signed-in user's own story after its 24 hour expiry has passed. */
+export function isStoryExpired(state: AppState, story: ContentItem, now: number = Date.now()): boolean {
+  if (story.kind !== 'story' || story.authorId !== state.sessionUserId) return false
+  const at = state.storyExpiry[story.id]
+  if (!at) return false
+  const time = new Date(at).getTime()
+  return Number.isFinite(time) && time <= now
+}
+
+/** People who viewed a story. Your own story shows seed demo viewers plus local views. */
+export function getStoryViewers(state: AppState, story: ContentItem): User[] {
+  const ids = new Set<string>([...(SEED_STORY_VIEWERS[story.id] ?? []), ...(state.storyViews[story.id] ?? [])])
+  ids.delete(story.authorId)
+  return Array.from(ids)
+    .map((id) => getUser(state, id))
+    .filter((user): user is User => Boolean(user))
 }
 
 /** Content authored by a user, newest first. */

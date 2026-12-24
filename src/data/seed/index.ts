@@ -1,6 +1,7 @@
 export { USERS, USERS_BY_HANDLE, USERS_BY_ID, ME_ID, ME_HANDLE } from './users'
 export { SOUNDS, SOUNDS_BY_ID } from './sounds'
 export { POSTS, SHORTS, STORIES, VIDEOS, ALL_SEED_CONTENT, CONTENT_BY_ID } from './content'
+export { SEED_STORY_VIEWERS } from './stories'
 export { COMMENTS } from './comments'
 export { PLAYLISTS, SYSTEM_COLLECTIONS } from './playlists'
 export { NOTIFICATIONS } from './notifications'
