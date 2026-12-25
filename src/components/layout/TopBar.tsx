@@ -16,7 +16,7 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useMatches, useNavigate, useParams } from 'react-router'
 import { cn } from '../../lib/cn'
-import { showChrome, useChromeHidden } from '../../lib/scrollChrome'
+import { showChrome } from '../../lib/scrollChrome'
 import { useAppState } from '../../store/appStore'
 import { getInboxCounts, getSessionUser, resolveUser } from '../../store/selectors'
 import { readRouteHandle, type TopBarConfig } from '../../types/chrome'
@@ -65,7 +65,6 @@ const MENU_ROW =
 function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
   const goBack = useGoBack()
   const toast = useToast()
-  const hidden = useChromeHidden()
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const url = `${window.location.origin}${import.meta.env.BASE_URL}@${handle}`
@@ -95,10 +94,8 @@ function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
   return (
     <header
       onFocusCapture={showChrome}
-      className={cn(
-        'sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)] transition-transform duration-200 ease-out will-change-transform',
-        hidden && 'pointer-events-none -translate-y-full',
-      )}
+      data-chrome-block="true"
+      className="chrome-shift sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]"
     >
       <div className="relative mx-auto flex h-14 w-full max-w-[720px] items-center justify-between px-2 md:h-14 xl:h-16">
         <IconButton label="Go back" onClick={goBack} className="text-text">
@@ -168,7 +165,6 @@ export function TopBar() {
   const location = useLocation()
   const goBack = useGoBack()
   const scrolled = useScrolled()
-  const chromeHidden = useChromeHidden()
   const state = useAppState()
   const me = getSessionUser(state)
   const unreadMessages = getInboxCounts(state).messages
@@ -179,8 +175,8 @@ export function TopBar() {
 
   if (!config) return null
 
-  // Only pages that ask for it slide the bar away while scrolling down.
-  const hidden = chromeHidden && config.autoHide === true
+  // Only pages that ask for it travel with the scroll. The Home tabs join the same block.
+  const autoHide = config.autoHide === true
 
   if (config.mode === 'profile') {
     const raw = params.handle ?? params.id ?? ''
@@ -203,15 +199,16 @@ export function TopBar() {
     <>
     <header
       onFocusCapture={showChrome}
+      data-chrome-block={autoHide ? 'true' : undefined}
       className={cn(
-        'sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)] transition-[border-color,transform] duration-200 ease-out will-change-transform',
+        'sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)] transition-[border-color] duration-200 ease-out',
         scrolled ? 'border-line' : 'border-transparent',
         config.phoneOverlay && 'hidden md:block',
-        hidden && 'pointer-events-none -translate-y-full',
+        autoHide && 'chrome-shift',
       )}
     >
       <div className="flex h-14 items-center gap-1 px-4 md:h-14 md:gap-3 md:px-6 xl:h-16 xl:px-8">
-        <div className="flex min-w-0 flex-1 items-center gap-0.5 md:flex-none md:basis-[220px] md:gap-1">
+        <div className="flex min-w-0 flex-1 items-center gap-0.5 md:flex-none md:basis-[160px] md:gap-1 xl:basis-[220px]">
           {showBack ? (
             <IconButton label="Go back" onClick={goBack} className="-ml-2.5 text-text md:ml-0">
               <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
@@ -234,7 +231,7 @@ export function TopBar() {
         <Link
           to="/search"
           aria-label="Search Vela"
-          className="hidden h-11 w-full flex-1 items-center gap-2 rounded-full border border-line bg-surface-2 pl-4 pr-1 text-body text-text-2 transition-colors duration-[120ms] hover:bg-surface-3 md:flex md:max-w-[480px] xl:h-12 xl:max-w-[560px]"
+          className="hidden h-11 w-full min-w-0 flex-1 items-center gap-2 rounded-full border border-line bg-surface-2 pl-4 pr-1 text-body text-text-2 transition-colors duration-[120ms] hover:bg-surface-3 md:flex md:max-w-[480px] xl:h-12 xl:max-w-[560px]"
         >
           <Search size={20} strokeWidth={1.75} aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">Search Vela</span>
@@ -243,7 +240,7 @@ export function TopBar() {
           </span>
         </Link>
 
-        <div className="hidden flex-1 items-center justify-end gap-1 md:flex xl:gap-2">
+        <div className="hidden min-w-0 flex-1 items-center justify-end gap-1 md:flex xl:gap-2">
           <ButtonLink to="/upload" variant="secondary" className="hidden xl:inline-flex">
             <Upload size={20} strokeWidth={1.75} aria-hidden="true" />
             Upload

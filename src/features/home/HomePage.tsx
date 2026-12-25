@@ -7,10 +7,9 @@ import { MoodTabs } from '../../components/ui/MoodTabs'
 import { Tabs } from '../../components/ui/Tabs'
 import { HOME_TABS, MOODS, type HomeTab, type MoodId } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { cn } from '../../lib/cn'
 import { dayGroupLabel, dayKey } from '../../lib/time'
 import { MOOD_ICONS } from '../../lib/moodIcons'
-import { showChrome, useChromeHidden } from '../../lib/scrollChrome'
+import { showChrome } from '../../lib/scrollChrome'
 import { rankMix, rankPosts, rankSubscribed, rankVideos } from '../../lib/rank'
 import { useAppState } from '../../store/appStore'
 import { getAllContent, getSessionUser, isStoryExpired } from '../../store/selectors'
@@ -57,7 +56,6 @@ export function HomePage() {
   const [loading, setLoading] = useState(true)
   const [feedError, setFeedError] = useState(false)
   const [storyIndex, setStoryIndex] = useState<number | null>(null)
-  const chromeHidden = useChromeHidden()
 
   // The feed data lives on this device, so a first load works offline too. The offline bar
   // explains the state; only a manual refresh while offline shows the error and Retry state.
@@ -176,11 +174,8 @@ export function HomePage() {
       <h1 className="sr-only">Home</h1>
       <header
         onFocusCapture={showChrome}
-        style={{ transform: chromeHidden ? 'translateY(calc(-100% - var(--topbar-h)))' : 'translateY(0)' }}
-        className={cn(
-          'sticky top-[var(--topbar-h)] z-20 border-b border-line bg-bg transition-transform duration-200 ease-out will-change-transform',
-          chromeHidden && 'pointer-events-none',
-        )}
+        data-chrome-block="true"
+        className="chrome-shift sticky top-[var(--topbar-h)] z-20 border-b border-line bg-bg"
       >
         <div className="px-2 md:px-0">
           <Tabs items={tabs} label="Home feeds" />
