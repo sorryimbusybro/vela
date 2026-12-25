@@ -55,7 +55,7 @@ const routes: RouteObject[] = [
       {
         index: true,
         element: <HomePage />,
-        handle: { topBar: { mode: 'lockup', search: true, messages: true, autoHide: true } } satisfies RouteHandle,
+        handle: { topBar: { mode: 'lockup', search: true, messages: true } } satisfies RouteHandle,
       },
       { path: 'shorts', element: <ShortsPage />, handle: SHORTS_HANDLE },
       { path: 'shorts/:id', element: <ShortsPage />, handle: SHORTS_HANDLE },

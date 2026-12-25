@@ -16,7 +16,6 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useMatches, useNavigate, useParams } from 'react-router'
 import { cn } from '../../lib/cn'
-import { showChrome } from '../../lib/scrollChrome'
 import { useAppState } from '../../store/appStore'
 import { getInboxCounts, getSessionUser, resolveUser } from '../../store/selectors'
 import { readRouteHandle, type TopBarConfig } from '../../types/chrome'
@@ -92,11 +91,7 @@ function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
   }
 
   return (
-    <header
-      onFocusCapture={showChrome}
-      data-chrome-block="topbar"
-      className="chrome-topbar sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]"
-    >
+    <header className="sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
       <div className="relative mx-auto flex h-14 w-full max-w-[720px] items-center justify-between px-2 md:h-14 xl:h-16">
         <IconButton label="Go back" onClick={goBack} className="text-text">
           <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
@@ -175,9 +170,6 @@ export function TopBar() {
 
   if (!config) return null
 
-  // Only pages that ask for it hide with the scroll. The Home tabs follow their own top zone rule.
-  const autoHide = config.autoHide === true
-
   if (config.mode === 'profile') {
     const raw = params.handle ?? params.id ?? ''
     // A plain single-segment path that is not /@handle falls through to the not-found page.
@@ -198,13 +190,10 @@ export function TopBar() {
   return (
     <>
     <header
-      onFocusCapture={showChrome}
-      data-chrome-block={autoHide ? 'topbar' : undefined}
       className={cn(
         'sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)] transition-[border-color] duration-200 ease-out',
         scrolled ? 'border-line' : 'border-transparent',
         config.phoneOverlay && 'hidden md:block',
-        autoHide && 'chrome-topbar',
       )}
     >
       <div className="flex h-14 items-center gap-1 px-4 md:h-14 md:gap-3 md:px-6 xl:h-16 xl:px-8">

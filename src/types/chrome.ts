@@ -8,10 +8,8 @@ export interface TopBarConfig {
   search?: boolean
   /** Shows the small settings icon that opens /settings (Inbox top bar). */
   settingsLink?: boolean
-  /** Shows the messages bubble that opens /inbox?tab=messages and hides with the bar on scroll. */
+  /** Shows the messages bubble that opens /inbox?tab=messages. */
   messages?: boolean
-  /** Slides away while the page scrolls down and returns on scroll up (Home). */
-  autoHide?: boolean
   phoneOverlay?: boolean
 }
 

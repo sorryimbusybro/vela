@@ -1,6 +1,4 @@
-import { useEffect } from 'react'
-import { Outlet, useLocation, useMatches } from 'react-router'
-import { resetScrollChrome, startScrollChrome } from '../../lib/scrollChrome'
+import { Outlet, useMatches } from 'react-router'
 import { readRouteHandle, type RouteHandle } from '../../types/chrome'
 import { InstallBar } from '../ui/InstallPrompt'
 import { PwaNotice } from '../ui/PwaNotice'
@@ -19,14 +17,7 @@ function findRouteHandle(matches: ReturnType<typeof useMatches>): RouteHandle {
 
 export function AppShell() {
   const matches = useMatches()
-  const { pathname } = useLocation()
   const handle = findRouteHandle(matches)
-
-  // One scroll listener for the whole app. Each new page starts with the top bar visible.
-  useEffect(() => {
-    resetScrollChrome()
-    return startScrollChrome()
-  }, [pathname])
 
   if (handle.fullscreen) {
     return (

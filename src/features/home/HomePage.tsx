@@ -9,7 +9,6 @@ import { HOME_TABS, MOODS, type HomeTab, type MoodId } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { dayGroupLabel, dayKey } from '../../lib/time'
 import { MOOD_ICONS } from '../../lib/moodIcons'
-import { showChrome } from '../../lib/scrollChrome'
 import { rankMix, rankPosts, rankSubscribed, rankVideos } from '../../lib/rank'
 import { useAppState } from '../../store/appStore'
 import { getAllContent, getSessionUser, isStoryExpired } from '../../store/selectors'
@@ -172,11 +171,7 @@ export function HomePage() {
   return (
     <section className="mx-auto w-full max-w-[600px]" {...pull.handlers}>
       <h1 className="sr-only">Home</h1>
-      <header
-        onFocusCapture={showChrome}
-        data-chrome-block="tabs"
-        className="chrome-tabs sticky top-[var(--topbar-h)] z-20 border-b border-line bg-bg"
-      >
+      <header className="border-b border-line bg-bg">
         <div className="px-2 md:px-0">
           <Tabs items={tabs} label="Home feeds" />
         </div>
