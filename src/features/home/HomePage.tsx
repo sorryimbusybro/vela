@@ -174,8 +174,8 @@ export function HomePage() {
       <h1 className="sr-only">Home</h1>
       <header
         onFocusCapture={showChrome}
-        data-chrome-block="true"
-        className="chrome-shift sticky top-[var(--topbar-h)] z-20 border-b border-line bg-bg"
+        data-chrome-block="tabs"
+        className="chrome-tabs sticky top-[var(--topbar-h)] z-20 border-b border-line bg-bg"
       >
         <div className="px-2 md:px-0">
           <Tabs items={tabs} label="Home feeds" />

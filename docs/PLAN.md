@@ -443,9 +443,9 @@ Gen Z said the messages list was good but the open chat felt plain next to Insta
 - **Checks:** typecheck, lint (0 errors, 4 old fast refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass. Checked on the dev server at 390 and 1440 in light and dark, and at 320 for overflow. Clicked through: send, sending and read ticks, offline Not sent and Retry, typing, double click like, reaction tray, long press menu, Reply, Forward, Delete, sticker, GIF, photo upload, voice note playback, share a post from its page to a chat, call sheet, empty chat and Requests. Screenshots `piece15-*` were reviewed. The live site was checked after deploy.
 - **Still open:** real phone check by Gen Z of voice note recording, double tap and long press, and the soft keyboard over the composer.
 
-### Piece 16: Smooth header scroll (done)
+### Piece 16: Smooth header scroll (replaced by piece 17)
 
-Gen Z sent a video of Instagram and said the Vela header scrolls unprofessionally. The old code hid the bar with a true/false switch (24px down, 10px up) and a 200ms CSS transform slide, so it snapped and could reverse mid-gesture. This piece replaces that switch.
+Gen Z sent a video of Instagram and said the Vela header scrolls unprofessionally. This piece replaced the old 24px and 10px switch with one chrome block driven by the scroll through `--chrome-shift`, eased by a rAF lerp loop. A phone test showed the follow loop feels laggy. Piece 17 replaces this approach.
 
 - **One block, transform only:** the top bar and the Home tab and mood rows carry `data-chrome-block` and the `chrome-shift` class. `scrollChrome.ts` writes one shared `--chrome-shift` pixel value to the root every frame and both elements use the same `translate3d(0, -shift, 0)`. They stay sticky and adjacent, so there is no layout jump, gap or content shift. When fully up, `html.chrome-away` turns pointer events off; focus inside the bar calls `showChrome`.
 - **Continuous target:** scroll down adds `dy` to the target offset, up to the measured block height. Scroll up subtracts `dy`. At 8px from the top the target is 0. There is no threshold and no direction switch. The hairline rule is unchanged: the top bar border appears after 4px of scroll.
@@ -456,7 +456,22 @@ Gen Z sent a video of Instagram and said the Vela header scrolls unprofessionall
 - **Checks:** typecheck, lint (0 errors, 4 old warnings) and both builds pass. Dev server checks at 320, 390, 768 and 1440 in light and dark covered slow drags, fast flicks, momentum decay, mid-flight reversal and small moves. Scroll height and card position stay the same, the hidden header is not tappable, and there are no console errors. OS reduced motion and the app setting both jump without animation. Search, inbox, profile and SPA navigation (hidden Home, then Inbox, then Home) were checked. Screenshots `piece16-header-mid-390-light`, `piece16-header-mid-390-dark` and `piece16-header-mid-1440-light` were reviewed. The live site was checked after deploy.
 - **Still open:** real phone check by Gen Z of the scroll feel under a thumb: iOS momentum, the rubber band at the top, and taps after the bar hides.
 
-### Piece 17: Optional backend and phone app (next, only with Gen Z's input)
+### Piece 17: Header scroll, second pass (done)
+
+Gen Z tested piece 16 on a real phone and said it feels laggy. Their final notes: the header should work like Instagram. Fixed at the top and peel away with the finger when scrolling down from the top; gone while scrolling down; scrolling up mid page brings back only the top bar (logo, search, messages); the tabs and mood rows come back only at the top.
+
+- **Two layers, transform only:** the top bar carries `chrome-topbar` and the Home tabs and mood rows carry `chrome-tabs`. Both stay sticky and only move with `translate3d`. Heights are measured outside the scroll handler (`--top-h`, `--chrome-block-h`, kept up to date by a ResizeObserver and on reset and resize).
+- **Peel at the top:** while the page has not yet scrolled a full block height (146px on phone, 154px on wide desktop) the top bar moves up by `min(y, top height)` and the tabs by `min(y, block height)`, so both peel in step with the scroll, with `transition: none`. Scrolling back up in this zone reverses it the same way. The top bar is fully gone at 57px (65px at 1440); the tabs finish at 146px (154px).
+- **Hidden past the top zone:** the whole block stays hidden while scrolling down. Scrolling up brings back only the top bar after 8px of upward travel, with a 220ms `cubic-bezier(0.2, 0.75, 0.2, 1)` transform transition. It hides again after 12px of downward travel. The tabs stay at their hidden offset.
+- **Tabs back at the top:** the tabs use their own scroll offset, so they stay hidden past the top zone and slide back in only in the last block height before the top, fully shown at the top under the top bar.
+- **No smoothing loop:** a passive scroll listener schedules one rAF to batch the write once per frame. The offset is the scroll position, so there is no chase or trailing. No layout reads run in the handler.
+- **Hidden means hidden:** `chrome-top-away` and `chrome-tabs-away` turn pointer events off when a layer is fully hidden. Focus inside the bar and the Up, Page Up and Home keys call `showChrome`.
+- **Reduced motion:** with the OS setting or the app's `reduce-motion` class, no peel and no transition. Everything shows at or above the top zone and hides past it with a straight jump.
+- **Pages:** the profile bar peels and hides the same way as the top bar with its own height as the block height. Search, inbox, chat and other pages have no `data-chrome-block` and keep a fixed top bar. The 768 wide overflow fix and the hairline rule are kept.
+- **Checks:** typecheck, lint (0 errors, 4 old warnings) and both builds pass. Dev checks at 320, 390, 768 and 1440 in light and dark: peel in step (block edges 0px to 1px apart, at most one frame behind a 4px per frame drag), full hide, top bar only after 20px up, tiny moves do not flip, tabs and mood rows back at the top, taps hit the feed when hidden and below the bar, hairline transparent at the top and visible after scroll in both themes, no horizontal overflow, reduced motion by OS and app class with a straight jump, profile at 320 and 390, search, inbox and chat fixed, and page changes (hidden Home to Inbox, then back Home). Screenshots `piece17-peel-390-light`, `piece17-topbar-only-390-dark` and `piece17-topbar-only-1440-light` were reviewed. The live site was checked after deploy.
+- **Still open:** a real phone check by Gen Z of the peel and slide feel under a thumb.
+
+### Piece 18: Optional backend and phone app (next, only with Gen Z's input)
 
 - Optional Supabase (own piece, do not start without Gen Z's input): own project, tables that match the entities, row-level security, storage bucket for uploads, auth. Keys only in secrets and `.env.local`. Demo mode stays the default if keys are absent.
 - Later, agreed but not started: a phone app wrapper (Capacitor) that builds an `.aab`.

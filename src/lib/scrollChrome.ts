@@ -1,29 +1,40 @@
 /**
- * Scroll driven motion for the top bar and the Home tabs.
+ * Top chrome motion: a sticky top bar, plus the Home tabs and mood rows as a second layer.
  *
- * Every element marked with `data-chrome-block` travels as one rigid block through the shared
- * `--chrome-shift` variable: the block moves up by the same pixels the page scrolls down and
- * comes back the same way on scroll up. One rAF loop eases the offset toward its target with a
- * light spring style easing, so the block feels weighted but never jumps or snaps.
+ * There is no easing loop. The scroll position is the offset, written once per frame.
  *
- * The hairline, colours and layout stay with the components. This file only moves the block.
+ * - Top zone (the page is at the top, up to one block height down): the top bar and the Home tabs
+ *   move up by the same pixels as the scroll. They feel stuck to the page and peel away with the
+ *   finger. Scrolling back up in this zone reverses the peel the same way.
+ * - Past the top zone: everything is hidden. Scrolling down keeps it hidden. Scrolling up brings
+ *   back only the top bar (a short CSS transform transition on the element). The tabs stay hidden.
+ * - Tabs and mood rows: their own scroll offset, so they stay hidden past the top zone and slide
+ *   back in only near the top, fully shown at the top under the top bar.
+ * - Reduced motion: no peel and no transition. The chrome shows at or above the top zone and hides
+ *   past it, with a straight jump.
+ *
+ * The hairline, colours and layout stay with the components. This file only moves the layers.
+ * Heights are measured outside the scroll handler, so the handler never reads layout.
  */
-const TOP_HOLD = 8
-const TOP_ZONE = 96
-const HIDE_TAU = 28
-const SHOW_TAU = 22
-const EPSILON = 0.05
+const HIDE_DOWN = 12
+const SHOW_UP = 8
 
-let current = 0
-let target = 0
-let distance = 0
+let topHeight = 0
+let blockHeight = 0
 let lastY = 0
-let lastTime = 0
-let rafId = 0
-let scrollDirty = false
-let needsMeasure = true
-let away = false
+let downTravel = 0
+let upTravel = 0
+// attached: the page started at the top and the scroll-linked peel applies.
+let attached = true
+// free mode only: the top bar is hidden by a downward scroll.
+let topHidden = false
+let scheduled = false
 let listening = false
+let resizeObserver: ResizeObserver | null = null
+let reduceObserver: MutationObserver | null = null
+let media: MediaQueryList | null = null
+let observed: HTMLElement[] = []
+let reduceClassWas = false
 
 /** The OS setting and the app's own Reduce motion switch both turn the travel off. */
 function prefersReduced(): boolean {
@@ -33,97 +44,156 @@ function prefersReduced(): boolean {
   return root.contains('reduce-motion') || os
 }
 
-/** Total height of the chrome block. The block shifts by its own height, so it hides fully. */
+function blocks(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('[data-chrome-block]')]
+}
+
+/** Watch the blocks so a breakpoint change or a late font updates the measured heights. */
+function refreshObserved(): void {
+  if (!resizeObserver) return
+  observed.forEach((node) => resizeObserver?.unobserve(node))
+  observed = blocks()
+  observed.forEach((node) => resizeObserver?.observe(node))
+}
+
+/** Read the heights once, outside the scroll handler. Never called from onScroll. */
 function measure(): void {
-  needsMeasure = false
   if (typeof document === 'undefined') return
   let total = 0
-  document.querySelectorAll<HTMLElement>('[data-chrome-block]').forEach((node) => {
-    total += node.offsetHeight
+  let top = 0
+  blocks().forEach((node) => {
+    const h = node.offsetHeight
+    total += h
+    if (node.classList.contains('chrome-topbar')) top = h
   })
-  distance = total
-  target = Math.min(target, distance)
-  current = Math.min(current, distance)
+  topHeight = top
+  blockHeight = total
+  const style = document.documentElement.style
+  style.setProperty('--top-h', `${top}px`)
+  style.setProperty('--chrome-block-h', `${total}px`)
 }
 
-function apply(): void {
+function readY(): number {
+  return Math.max(0, window.scrollY)
+}
+
+/** Write the offsets and classes for the current scroll position. One call per frame at most. */
+function sync(): void {
   if (typeof document === 'undefined') return
   const root = document.documentElement
-  const shift = distance > 0 ? Math.min(distance, Math.max(0, current)) : 0
-  root.style.setProperty('--chrome-shift', `${shift.toFixed(2)}px`)
-  const nextAway = distance > 0 && shift >= distance - 0.75
-  if (nextAway !== away) {
-    away = nextAway
-    root.classList.toggle('chrome-away', away)
-  }
-}
+  const style = root.style
+  const y = readY()
 
-function readScroll(): void {
-  if (needsMeasure) measure()
-  const y = Math.max(0, window.scrollY)
-  // A sheet or dialog on top pauses the hide rule.
-  if (typeof document !== 'undefined' && document.querySelector('[role="dialog"]')) {
+  if (blockHeight <= 0) {
+    root.classList.remove('chrome-peeling', 'chrome-top-hidden', 'chrome-top-away', 'chrome-tabs-away')
+    style.setProperty('--top-peel', '0px')
+    style.setProperty('--tabs-peel', '0px')
     lastY = y
-    target = 0
     return
   }
+
+  // Reduced motion: no peel, no transition. Shown in the top zone, hidden past it.
+  if (prefersReduced()) {
+    const away = y > blockHeight
+    attached = !away
+    topHidden = away
+    downTravel = 0
+    upTravel = 0
+    style.setProperty('--top-peel', '0px')
+    style.setProperty('--tabs-peel', away ? `${blockHeight}px` : '0px')
+    root.classList.remove('chrome-peeling')
+    root.classList.toggle('chrome-top-hidden', away)
+    root.classList.toggle('chrome-top-away', away)
+    root.classList.toggle('chrome-tabs-away', away)
+    lastY = y
+    return
+  }
+
+  // A sheet or dialog on top pauses the hide rule: keep the top bar shown.
+  if (document.querySelector('[role="dialog"]')) {
+    topHidden = false
+    downTravel = 0
+    upTravel = 0
+    lastY = y
+    root.classList.remove('chrome-top-hidden', 'chrome-top-away')
+  }
+
   const dy = y - lastY
   lastY = y
-  // Reduced motion: no travel. Just show near the top and hide past the top zone.
-  if (prefersReduced()) {
-    target = y <= TOP_ZONE ? 0 : distance
-    return
-  }
-  // Reaching the top brings the block fully back.
-  if (y <= TOP_HOLD) {
-    target = 0
-    return
-  }
-  if (Math.abs(dy) < 0.5) return
-  // Scroll down moves the block up by the same pixels; scroll up brings it back by the same pixels.
-  target = Math.min(distance, Math.max(0, target + dy))
-}
 
-function schedule(): void {
-  if (rafId) return
-  rafId = window.requestAnimationFrame(tick)
-}
-
-function tick(now: number): void {
-  rafId = 0
-  if (scrollDirty) {
-    scrollDirty = false
-    readScroll()
+  // Back at the very top: the peel starts fresh and everything is shown.
+  if (y <= 0.5) {
+    attached = true
+    topHidden = false
   }
-  if (needsMeasure) measure()
-  const reduced = prefersReduced()
-  const dt = lastTime > 0 ? Math.min(64, Math.max(1, now - lastTime)) : 16
-  lastTime = now
-  if (target !== current) {
-    if (reduced) {
-      current = target
+
+  if (attached) {
+    if (y > blockHeight) {
+      // The block has fully peeled away. From here only the direction rules move the top bar.
+      attached = false
+      topHidden = true
+      downTravel = 0
+      upTravel = 0
     } else {
-      // Soft easing toward the target: quick to follow the finger, settles without a bounce.
-      const tau = target > current ? HIDE_TAU : SHOW_TAU
-      current += (target - current) * (1 - Math.exp(-dt / tau))
-      if (Math.abs(target - current) < EPSILON) current = target
+      // Scroll-linked peel. Both rows move up by the same pixels as the scroll, with no delay.
+      const topPeel = Math.min(y, topHeight)
+      const tabsPeel = Math.min(y, blockHeight)
+      downTravel = 0
+      upTravel = 0
+      topHidden = false
+      style.setProperty('--top-peel', `${topPeel}px`)
+      style.setProperty('--tabs-peel', `${tabsPeel}px`)
+      root.classList.add('chrome-peeling')
+      root.classList.remove('chrome-top-hidden')
+      root.classList.toggle('chrome-top-away', topPeel >= topHeight - 0.5)
+      root.classList.toggle('chrome-tabs-away', tabsPeel >= blockHeight - 0.5)
+      return
     }
   }
-  apply()
-  if (target !== current || scrollDirty || needsMeasure) {
-    schedule()
-  } else {
-    lastTime = 0
+
+  // Past the top zone. The tabs stay hidden and only the top bar follows the scroll direction.
+  const tabsPeel = Math.min(y, blockHeight)
+  style.setProperty('--tabs-peel', `${tabsPeel}px`)
+  root.classList.remove('chrome-peeling')
+  root.classList.toggle('chrome-tabs-away', tabsPeel >= blockHeight - 0.5)
+
+  // In the top zone the top bar is always fully shown.
+  if (y <= blockHeight) topHidden = false
+
+  if (dy > 0) {
+    downTravel += dy
+    upTravel = 0
+    if (!topHidden && downTravel >= HIDE_DOWN) topHidden = true
+  } else if (dy < 0) {
+    upTravel -= dy
+    downTravel = 0
+    if (topHidden && upTravel >= SHOW_UP) topHidden = false
   }
+
+  root.classList.toggle('chrome-top-hidden', topHidden)
+  root.classList.toggle('chrome-top-away', topHidden)
+}
+
+/** One rAF per frame at most, to batch the write. Nothing runs between scroll events. */
+function schedule(): void {
+  if (scheduled || typeof window === 'undefined') return
+  scheduled = true
+  window.requestAnimationFrame(() => {
+    scheduled = false
+    sync()
+  })
 }
 
 function onScroll(): void {
-  scrollDirty = true
   schedule()
 }
 
 function onResize(): void {
-  needsMeasure = true
+  measure()
+  schedule()
+}
+
+function onMediaChange(): void {
   schedule()
 }
 
@@ -132,41 +202,68 @@ function onKeyDown(event: KeyboardEvent): void {
   if (event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'Home') showChrome()
 }
 
-/** Bring the chrome back now, for example when a control inside it gets keyboard focus. */
+/** Bring the top bar back now, for example when a control inside it gets keyboard focus. */
 export function showChrome(): void {
-  if (typeof window === 'undefined') return
-  target = 0
-  scrollDirty = false
-  lastY = Math.max(0, window.scrollY)
-  if (prefersReduced()) current = 0
+  if (typeof window === 'undefined' || typeof document === 'undefined') return
+  topHidden = false
+  downTravel = 0
+  upTravel = 0
+  lastY = readY()
+  const root = document.documentElement
+  root.classList.remove('chrome-top-hidden', 'chrome-top-away')
   schedule()
 }
 
 /** Route change: start each page with the block fully visible and the scroll origin reset. */
 export function resetScrollChrome(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
-  lastY = Math.max(0, window.scrollY)
-  target = 0
-  current = 0
-  scrollDirty = false
-  needsMeasure = true
-  away = false
-  document.documentElement.style.setProperty('--chrome-shift', '0px')
-  document.documentElement.classList.remove('chrome-away')
+  const root = document.documentElement
+  lastY = readY()
+  downTravel = 0
+  upTravel = 0
+  attached = true
+  topHidden = false
+  root.classList.remove('chrome-peeling', 'chrome-top-hidden', 'chrome-top-away', 'chrome-tabs-away')
+  root.style.setProperty('--top-peel', '0px')
+  root.style.setProperty('--tabs-peel', '0px')
+  measure()
+  refreshObserved()
   schedule()
 }
 
 /** Attach the scroll listeners once for the whole app. */
 export function startScrollChrome(): () => void {
-  if (typeof window === 'undefined') return () => {}
+  if (typeof window === 'undefined' || typeof document === 'undefined') return () => {}
   if (!listening) {
     listening = true
-    lastY = Math.max(0, window.scrollY)
+    lastY = readY()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onResize)
+    window.addEventListener('resize', onResize, { passive: true })
     window.addEventListener('keydown', onKeyDown)
+    if (typeof ResizeObserver === 'function') {
+      resizeObserver = new ResizeObserver(() => {
+        measure()
+        schedule()
+      })
+    }
+    if (typeof window.matchMedia === 'function') {
+      media = window.matchMedia('(prefers-reduced-motion: reduce)')
+      media.addEventListener?.('change', onMediaChange)
+    }
+    reduceClassWas = document.documentElement.classList.contains('reduce-motion')
+    if (typeof MutationObserver === 'function') {
+      reduceObserver = new MutationObserver(() => {
+        const now = document.documentElement.classList.contains('reduce-motion')
+        if (now !== reduceClassWas) {
+          reduceClassWas = now
+          schedule()
+        }
+      })
+      reduceObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    }
   }
-  needsMeasure = true
-  schedule()
+  measure()
+  refreshObserved()
+  sync()
   return () => {}
 }

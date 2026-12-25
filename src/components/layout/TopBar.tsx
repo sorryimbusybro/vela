@@ -94,8 +94,8 @@ function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
   return (
     <header
       onFocusCapture={showChrome}
-      data-chrome-block="true"
-      className="chrome-shift sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]"
+      data-chrome-block="topbar"
+      className="chrome-topbar sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]"
     >
       <div className="relative mx-auto flex h-14 w-full max-w-[720px] items-center justify-between px-2 md:h-14 xl:h-16">
         <IconButton label="Go back" onClick={goBack} className="text-text">
@@ -175,7 +175,7 @@ export function TopBar() {
 
   if (!config) return null
 
-  // Only pages that ask for it travel with the scroll. The Home tabs join the same block.
+  // Only pages that ask for it hide with the scroll. The Home tabs follow their own top zone rule.
   const autoHide = config.autoHide === true
 
   if (config.mode === 'profile') {
@@ -199,12 +199,12 @@ export function TopBar() {
     <>
     <header
       onFocusCapture={showChrome}
-      data-chrome-block={autoHide ? 'true' : undefined}
+      data-chrome-block={autoHide ? 'topbar' : undefined}
       className={cn(
         'sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)] transition-[border-color] duration-200 ease-out',
         scrolled ? 'border-line' : 'border-transparent',
         config.phoneOverlay && 'hidden md:block',
-        autoHide && 'chrome-shift',
+        autoHide && 'chrome-topbar',
       )}
     >
       <div className="flex h-14 items-center gap-1 px-4 md:h-14 md:gap-3 md:px-6 xl:h-16 xl:px-8">
