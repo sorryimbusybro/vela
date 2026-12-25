@@ -258,6 +258,9 @@ export interface Draft {
   createdAt: string
 }
 
+/** What a chat bubble holds. Older saved messages with no kind are text. */
+export type ChatMessageKind = 'text' | 'content' | 'sticker' | 'gif' | 'voice' | 'photo'
+
 /** A locally sent direct message. Seed messages live in data/seed/messages.ts. */
 export interface ChatMessage {
   id: string
@@ -269,6 +272,46 @@ export interface ChatMessage {
   readAt?: string | null
   /** Id of the message this one quotes in its reply preview. */
   replyToId?: string | null
+  kind?: ChatMessageKind
+  /** Content id for a shared post, video or short. */
+  contentId?: string | null
+  /** Photo data URL or voice note data URL. */
+  mediaUrl?: string | null
+  /** Still frame for a GIF clip. */
+  posterUrl?: string | null
+  /** Length of a voice note in seconds. */
+  durationSec?: number | null
+}
+
+/** Input for sending one chat message. Text is required for text messages. */
+export interface ChatMessageInput {
+  userId: string
+  text: string
+  kind?: ChatMessageKind
+  contentId?: string | null
+  mediaUrl?: string | null
+  posterUrl?: string | null
+  durationSec?: number | null
+  replyToId?: string | null
+}
+
+/** One seed chat message. It can be a plain text, a shared post, a sticker and more. */
+export interface SeedChatMessage {
+  id: string
+  senderId: string
+  text: string
+  createdAt: string
+  kind?: ChatMessageKind
+  contentId?: string | null
+  mediaUrl?: string | null
+  posterUrl?: string | null
+  durationSec?: number | null
+}
+
+/** Seed reactions: the other person's reaction to a seed message, or mine on a seed message. */
+export interface SeedChatReaction {
+  theirs?: string | null
+  mine?: string | null
 }
 
 /** Seed conversation with one person. `unread` is cleared when the chat is opened. */
@@ -277,7 +320,7 @@ export interface SeedConversation {
   unread: number
   /** Demo presence for the green online dot and the Active now line. */
   online?: boolean
-  messages: Array<{ id: string; senderId: string; text: string; createdAt: string }>
+  messages: SeedChatMessage[]
 }
 
 /** A message request from a person the demo user does not follow. */

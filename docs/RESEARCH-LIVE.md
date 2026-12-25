@@ -229,3 +229,36 @@ copies of hidden code.
 4. **Card order on every card:** header, caption or title, mood tags, media, action row, sound row with views.
 5. **Messages:** inbox shape from the reference, built on the existing chats, requests and stories.
 6. **Not interested:** real button on posts and clips, honoured by every Home tab, kept on this device.
+
+## Piece 15: Instagram DMs (chat screen)
+
+Opened in December 2026: Instagram's help centre pages and newsroom posts about Direct, signed out. No personal account was used.
+
+### What Meta's own pages confirm
+
+- Chat themes change the bubble colours and background of a chat (help.instagram.com/918640712797462, about.instagram.com/blog/announcements/new-instagram-dm-update-2025).
+- Long press on a message offers Reply, Forward and reactions; message pinning arrived in 2025 (help.instagram.com/561290520611666, about.instagram.com/features/direct).
+- Voice messages can be sent in a chat and can be transcribed (help.instagram.com/1164377657035425).
+- The typing line and activity status follow the Activity Status setting; when it is off, people do not see when you are active or typing (help.instagram.com/906123729538696, help.instagram.com/136585180482293).
+- Voice and video calls sit behind the phone and video icons at the top right of a chat (help.instagram.com/805014243174268).
+- Shared posts and Reels show as content in the chat, and message requests from people you do not follow sit in their own view (about.instagram.com/features/direct, help.instagram.com/585369912141614).
+- Activity status, read receipts and message requests each have their own help page (help.instagram.com/155540431448273).
+
+### What no Meta page states, and what Vela chose
+
+- Exact bubble radii and colour values. Vela uses 22px radius, a 6px tail corner on the last bubble of a group, burgundy `accent-fill` for your bubbles and `surface-2` grey for theirs, with the same tokens in light and dark.
+- The gap that splits a group of messages. Vela groups the same sender within 5 minutes.
+- Heart badge placement and the double tap to like gesture as a universal rule. Vela puts a small reaction bubble on the message edge and keeps a heart pop on double tap or double click, since taps cannot be tested on a phone here.
+- The exact order of composer icons. Vela uses emoji, pill input with a photo, sticker and GIF button inside, then mic when empty or a burgundy send arrow when there is text.
+- Voice bubble styling. Vela shows a play button, a progress bar and the full duration, and labels the total time from the real audio metadata.
+
+### Build rules taken from this
+
+1. No glow or focus ring on the composer input; one row, one line placeholder, clear burgundy send arrow when text exists.
+2. Your bubbles right in burgundy, theirs left in grey; group same sender rows; avatar once, time and ticks under the last bubble only.
+3. Long press or right click gives React, Reply, Copy, Forward and Delete; double tap likes; reactions sit on the message.
+4. Shared posts open as a rich card that goes to the item; stickers, GIFs, photos and voice notes each have their own bubble.
+5. Calls are honest: the phone and video buttons open a sheet that says calls are not in Vela yet.
+6. Respect the Activity Status setting for the green dot and the typing line.
+
+Sources: help.instagram.com/918640712797462, help.instagram.com/561290520611666, help.instagram.com/805014243174268, help.instagram.com/136585180482293, help.instagram.com/906123729538696, help.instagram.com/1164377657035425, help.instagram.com/155540431448273, help.instagram.com/585369912141614, about.instagram.com/features/direct, about.instagram.com/blog/announcements/new-instagram-dm-update-2025.

@@ -2,6 +2,7 @@ import { cn } from '../../lib/cn'
 
 const SIZES = {
   24: 'size-6 text-[10px]',
+  28: 'size-7 text-[10px]',
   32: 'size-8 text-micro',
   36: 'size-9 text-meta',
   40: 'size-10 text-meta',

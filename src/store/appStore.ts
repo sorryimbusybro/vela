@@ -4,7 +4,7 @@ import { ME_ID } from '../data/seed'
 import { deleteLocalFile, getLocalFile, MISSING_MEDIA_URL } from '../lib/localMedia'
 import { writeStoredState, readStoredState, clearStoredState } from '../lib/storage'
 import { dayKey } from '../lib/time'
-import type { Collection, ContentItem, Draft, Notification, NotificationType, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
+import type { ChatMessageInput, ChatMessageKind, Collection, ContentItem, Draft, Notification, NotificationType, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
 import type { AppState } from '../types/store'
 
 const DEFAULT_SETTINGS: Settings = {
@@ -68,6 +68,8 @@ export function createDefaultState(): AppState {
     drafts: [],
     chatMessages: [],
     readChats: [],
+    chatReactions: {},
+    chatDeleted: [],
     notInterested: [],
     catchUpAt: null,
     views: {},
@@ -175,6 +177,16 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
     drafts: Array.isArray(stored.drafts) ? stored.drafts : base.drafts,
     chatMessages: Array.isArray(stored.chatMessages) ? stored.chatMessages : base.chatMessages,
     readChats: Array.isArray(stored.readChats) ? stored.readChats : base.readChats,
+    chatReactions:
+      stored.chatReactions && typeof stored.chatReactions === 'object' && !Array.isArray(stored.chatReactions)
+        ? Object.fromEntries(
+            Object.entries(stored.chatReactions as Record<string, unknown>).filter(
+              (entry): entry is [string, { mine?: string | null; theirs?: string | null }] =>
+                !!entry[1] && typeof entry[1] === 'object' && !Array.isArray(entry[1]),
+            ),
+          )
+        : base.chatReactions,
+    chatDeleted: Array.isArray(stored.chatDeleted) ? stored.chatDeleted : base.chatDeleted,
     notifications: Array.isArray(stored.notifications) ? stored.notifications : base.notifications,
     acceptedRequests: Array.isArray(stored.acceptedRequests) ? stored.acceptedRequests : base.acceptedRequests,
     declinedRequests: Array.isArray(stored.declinedRequests) ? stored.declinedRequests : base.declinedRequests,
@@ -455,25 +467,79 @@ export const actions = {
   },
 
   sendMessage(userId: string, text: string, replyToId?: string | null): string {
-    const clean = text.trim().slice(0, 1000)
-    if (!userId || !clean) return ''
-    const id = makeId('dm_local')
+    return this.sendChat({ userId, text, replyToId })
+  },
+
+  /** Send one message of any kind: text, shared content, sticker, GIF, voice note or photo. */
+  sendChat(input: ChatMessageInput): string {
+    const id = input.userId ? makeId('dm_local') : ''
+    if (!id) return ''
+    const kind: ChatMessageKind = input.kind ?? 'text'
+    const clean = input.text.trim().slice(0, 1000)
+    if (kind === 'text' && !clean) return ''
+    if (kind === 'content' && !input.contentId) return ''
+    if ((kind === 'voice' || kind === 'photo') && !input.mediaUrl) return ''
+    if (kind === 'gif' && !clean) return ''
+    if (kind === 'sticker' && !clean) return ''
     setState((current) => ({
       ...current,
       chatMessages: [
         ...current.chatMessages,
         {
           id,
-          userId,
+          userId: input.userId,
           senderId: current.sessionUserId,
           text: clean,
           createdAt: nowIso(),
           readAt: null,
-          replyToId: replyToId ?? null,
+          replyToId: input.replyToId ?? null,
+          kind,
+          contentId: input.contentId ?? null,
+          mediaUrl: input.mediaUrl ?? null,
+          posterUrl: input.posterUrl ?? null,
+          durationSec: input.durationSec ?? null,
         },
       ],
     }))
     return id
+  },
+
+  /** Set or clear your reaction on one message. The same emoji twice removes it. */
+  toggleChatReaction(messageId: string, emoji: string): void {
+    if (!messageId || !emoji) return
+    setState((current) => {
+      const entry = current.chatReactions[messageId] ?? {}
+      const nextMine = entry.mine === emoji ? null : emoji
+      return {
+        ...current,
+        chatReactions: { ...current.chatReactions, [messageId]: { ...entry, mine: nextMine } },
+      }
+    })
+  },
+
+  /** Hide a seed or received message on this device, or delete your own local message. */
+  deleteChatMessage(messageId: string): void {
+    if (!messageId) return
+    setState((current) => {
+      const own = current.chatMessages.find((message) => message.id === messageId)
+      if (own) {
+        if (own.senderId !== current.sessionUserId) return current
+        return {
+          ...current,
+          chatMessages: current.chatMessages
+            .filter((message) => message.id !== messageId)
+            .map((message) => (message.replyToId === messageId ? { ...message, replyToId: null } : message)),
+        }
+      }
+      if (current.chatDeleted.includes(messageId)) return current
+      return {
+        ...current,
+        chatDeleted: [...current.chatDeleted, messageId],
+        chatMessages: current.chatMessages.map((message) =>
+          message.replyToId === messageId ? { ...message, replyToId: null } : message,
+        ),
+      }
+    })
   },
 
   /** Delete one of your own locally sent messages. */

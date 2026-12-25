@@ -17,6 +17,12 @@ import type {
   WatchSession,
 } from './models'
 
+/** Reactions on one chat message. `mine` is set on this device; `theirs` only for seed messages. */
+export interface ChatReactionPair {
+  mine?: string | null
+  theirs?: string | null
+}
+
 /** Shape of vela:v2.state. Versioned so old shapes can be dropped safely. */
 export interface AppState {
   sessionUserId: string
@@ -46,6 +52,10 @@ export interface AppState {
   drafts: Draft[]
   chatMessages: ChatMessage[]
   readChats: string[]
+  /** Reaction per message id. `mine` is set on this device; `theirs` only for seed messages. */
+  chatReactions: Record<string, ChatReactionPair>
+  /** Seed or received message ids hidden from the chat on this device. */
+  chatDeleted: string[]
   notInterested: string[]
   catchUpAt: string | null
   /** Views added on this device per content id. Seed counts come from seedViewCount. */

@@ -428,7 +428,27 @@ Gen Z asked for the app to look and feel like a real shipped product, using the 
 - **Research:** findings and sources from X, Instagram, YouTube, Reddit and TikTok are in `docs/RESEARCH-LIVE.md`.
 - **Checks:** lint, typecheck, `npm run build` and `VITE_BASE=/vela/ npm run build` pass. Phone at 390 and 320, and desktop at 1440, were clicked through in light and dark. All new screens were checked again on the live site. Screenshots `home-phone-light`, `home-phone-dark`, `home-desktop-light`, `home-desktop-dark`, `home-scrolled-phone-light`, `post-card-phone-dark`, `messages-phone-light`, `messages-phone-dark`, `messages-desktop-light`, `shorts-phone-dark`, `shorts-full-phone-dark`, `sound-phone-dark`, `mood-phone-light` and `mood-phone-dark` were reviewed.
 
-### Piece 15: Optional backend and phone app (next)
+### Piece 15: Instagram style chat screen (done)
+
+Gen Z said the messages list was good but the open chat felt plain next to Instagram. This piece rebuilds `/inbox/chat/:id`; `/inbox?tab=messages` keeps its layout.
+
+- **Composer:** one row with emoji at the left, a pill input (placeholder `Message...` on one line), a photo, sticker and GIF button inside the pill, a mic when the box is empty and a burgundy send arrow when there is text. No focus ring or glow. Enter sends on a keyboard, Shift and Enter adds a newline. `interactive-widget=resizes-content` on the viewport meta keeps the composer above the soft keyboard.
+- **Bubbles:** mine on the right in `accent-fill` (burgundy) with `on-accent` text, theirs on the left in `surface-2` (grey), radius 22px, 15px text on a 20px line. Rows from the same sender within 5 minutes group: avatar once, time and ticks under the last bubble only, and the last bubble gets a 6px tail corner. Single tick = Delivered, double accent tick = Read.
+- **Gestures and features:** double tap or double click likes with a heart burst and a heart badge; hold, right click or the hover More button opens the actions sheet with an 8 emoji reaction tray and Reply, Copy, Forward and Delete; the other person's reaction shows as a small bubble on the message; Forward sends the message to any person; typing dots and the `typing…` header line show for 1.6 seconds after a text is sent; swipe right starts a reply. Copy is hidden on voice and photo messages, which have no text to copy.
+- **Shared content:** ShareSheet sends a `content` message with the item id. The chat draws a card with the thumb, type label, title and handle that opens the item page. Stickers show large with no bubble, GIFs play as muted bundled loops, photos are resized to a JPEG data URL from the picked file, and voice notes play real audio with a progress bar and full duration.
+- **Voice recording:** the mic uses `getUserMedia` and `MediaRecorder` (opus, 32 kbps, 60 second cap) and shows a red dot and timer while recording. If the mic is off or missing, a toast says so. Recordings are saved as data URLs with the message on this device.
+- **Header:** back, avatar with presence dot, name, Active now or Active recently, `typing…`, View profile next to the name, and call and video buttons that open a small sheet saying calls are not in Vela yet.
+- **Extras:** day chips, the `New messages · Mark as read` divider, scroll to the newest message on open, a greyed `Sending…` bubble with ticks on delivery, `Not sent · Retry` when offline, and an empty state for a new chat with three starter lines. Requests rows use the same avatar size, meta type and buttons, with View profile added.
+- **Data:** `ChatMessage` gained `kind`, `contentId`, `mediaUrl`, `posterUrl` and `durationSec`. `AppState` gained `chatReactions` and `chatDeleted`. Seed chat has a shared post card (`dm_11`), a sticker (`dm_12`) and reactions (`SEED_CHAT_REACTIONS`). New actions: `sendChat`, `toggleChatReaction`, `deleteChatMessage`. `Avatar` gained a 28px size. New shared pieces: `PresenceDot`, `chat/ChatComposer`, `chat/MessageBubble`, `chat/chatUtils`.
+- **Checks:** typecheck, lint (0 errors, 4 old fast refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass. Checked on the dev server at 390 and 1440 in light and dark, and at 320 for overflow. Clicked through: send, sending and read ticks, offline Not sent and Retry, typing, double click like, reaction tray, long press menu, Reply, Forward, Delete, sticker, GIF, photo upload, voice note playback, share a post from its page to a chat, call sheet, empty chat and Requests. Screenshots `piece15-*` were reviewed. The live site was checked after deploy.
+- **Still open:** real phone check by Gen Z of voice note recording, double tap and long press, and the soft keyboard over the composer.
+
+### Piece 16: Smooth header scroll (next)
+
+- The Home header must stop snapping and move smoothly with the scroll. The top bar, tab row and mood row should follow the scroll position instead of jumping between shown and hidden.
+- Keep the page height fixed and the bars always visible near the top. No motion under reduced motion. Check on phone and desktop in light and dark.
+
+### Piece 17: Optional backend and phone app (after piece 16)
 
 - Optional Supabase (own piece, do not start without Gen Z's input): own project, tables that match the entities, row-level security, storage bucket for uploads, auth. Keys only in secrets and `.env.local`. Demo mode stays the default if keys are absent.
 - Later, agreed but not started: a phone app wrapper (Capacitor) that builds an `.aab`.

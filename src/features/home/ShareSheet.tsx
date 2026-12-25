@@ -8,6 +8,7 @@ import { repository } from '../../data/repository'
 import { simulateRequest } from '../../lib/async'
 import { cn } from '../../lib/cn'
 import { absoluteUrl, contentPath, copyText } from '../../lib/links'
+import { contentShareLabel } from '../inbox/chat/chatUtils'
 import { seedRepostCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
 import { getSessionUser, getUser, isReposted, isSaved } from '../../store/selectors'
@@ -130,11 +131,10 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
     if (sendingTo) return
     const order = orderRef.current
     setSendingTo(userId)
-    const text = `Check this out: ${url}`
     try {
       await simulateRequest(260)
       if (order !== orderRef.current) return
-      actions.sendMessage(userId, text)
+      actions.sendChat({ userId, text: contentShareLabel(item.kind), kind: 'content', contentId: item.id })
       toast.show(`Sent to ${name}`, { tone: 'success' })
       close()
     } catch {
@@ -192,7 +192,7 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
     mode === 'menu'
       ? (author ? `@${author.handle}` : undefined)
       : mode === 'send'
-        ? 'Pick a person. The link goes in a message.'
+        ? 'Pick a person. They get a card with the post.'
         : 'Add a thought above the original post.'
 
   return (

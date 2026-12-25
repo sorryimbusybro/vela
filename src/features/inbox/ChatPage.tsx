@@ -1,54 +1,66 @@
-import { ArrowLeft, Check, CheckCheck, Copy, MessageCircle, Reply, Send, Smile, Trash2, X } from 'lucide-react'
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-} from 'react'
+import { ArrowLeft, Copy, Forward, MessageCircle, Phone, Reply, Search, Trash2, Video } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
-import { ButtonLink } from '../../components/ui/Button'
+import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { IconButton } from '../../components/ui/IconButton'
+import { Input } from '../../components/ui/Input'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
+import { repository } from '../../data/repository'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { isTouchKeyboard } from '../../lib/async'
+import { simulateRequest } from '../../lib/async'
 import { cn } from '../../lib/cn'
-import { copyText } from '../../lib/links'
-import { dayKey, shiftDay } from '../../lib/time'
+import { absoluteUrl, contentPath, copyText } from '../../lib/links'
+import { dayKey } from '../../lib/time'
 import { actions, useAppState } from '../../store/appStore'
-import { getConversation, getSessionUser, type ConversationMessage } from '../../store/selectors'
+import {
+  getContentById,
+  getConversation,
+  getSessionUser,
+  getUser,
+  type ConversationMessage,
+} from '../../store/selectors'
 import type { User } from '../../types/models'
+import { PresenceDot } from './PresenceDot'
+import { ChatComposer, type OutgoingChatMessage } from './chat/ChatComposer'
+import { MessageBubble, type PendingState } from './chat/MessageBubble'
+import { dayLabel, findChatGif, messagePreview, REACTION_EMOJIS } from './chat/chatUtils'
 
-const CHAT_MAX = 1000
-const SWIPE_TRIGGER = 48
-const SWIPE_MAX = 72
-const EMOJIS = ['😀', '😂', '🥹', '❤️', '🔥', '👏', '✨', '😊', '😭', '🙌', '👍', '☕']
+const GROUP_GAP_MS = 5 * 60 * 1000
+const MENU_ROW =
+  'flex items-center gap-3 rounded-[14px] px-3 py-3 text-left text-body text-text transition-colors duration-100 hover:bg-surface-2'
 
-function dayLabel(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return 'Earlier'
-  const key = dayKey(date)
-  const today = dayKey()
-  if (key === today) return 'Today'
-  if (key === shiftDay(today, -1)) return 'Yesterday'
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
-  })
+interface PendingItem {
+  tempId: string
+  payload: OutgoingChatMessage
+  replyToId: string | null
+  createdAt: string
+  status: PendingState
 }
 
-function clockTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+function toDisplayMessage(item: PendingItem, senderId: string): ConversationMessage {
+  return {
+    id: item.tempId,
+    senderId,
+    text: item.payload.text,
+    createdAt: item.createdAt,
+    read: false,
+    replyToId: item.replyToId,
+    kind: item.payload.kind,
+    contentId: item.payload.contentId ?? null,
+    mediaUrl: item.payload.mediaUrl ?? null,
+    posterUrl: item.payload.posterUrl ?? null,
+    durationSec: item.payload.durationSec ?? null,
+    reactionMine: null,
+    reactionTheirs: null,
+  }
+}
+
+function nearInTime(a: ConversationMessage | undefined, b: ConversationMessage | undefined): boolean {
+  if (!a || !b) return false
+  return Math.abs(new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()) <= GROUP_GAP_MS
 }
 
 /** First unread incoming message: Nth incoming message from the end, where N is the stored unread count. */
@@ -64,154 +76,26 @@ function findUnreadBoundary(messages: ConversationMessage[], meId: string, unrea
   return null
 }
 
-function MessageBubble({
-  message,
-  mine,
-  quoted,
-  quotedName,
-  other,
-  onReply,
-  onMenu,
-}: {
-  message: ConversationMessage
-  mine: boolean
-  quoted: ConversationMessage | null
-  quotedName: string
-  other: User
-  onReply: (message: ConversationMessage) => void
-  onMenu: (message: ConversationMessage) => void
-}) {
-  const [swipeX, setSwipeX] = useState(0)
-  const swipe = useRef<{ id: number; x: number; y: number; active: boolean } | null>(null)
-  const pressTimer = useRef<number | null>(null)
-  const pressStart = useRef<{ x: number; y: number } | null>(null)
-  const movedRef = useRef(false)
-
-  const clearPress = () => {
-    if (pressTimer.current) window.clearTimeout(pressTimer.current)
-    pressTimer.current = null
-    pressStart.current = null
-  }
-
-  useEffect(() => clearPress, [])
-
-  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse') return
-    movedRef.current = false
-    swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY, active: false }
-    pressStart.current = { x: event.clientX, y: event.clientY }
-    if (pressTimer.current) window.clearTimeout(pressTimer.current)
-    pressTimer.current = window.setTimeout(() => {
-      pressTimer.current = null
-      if (!movedRef.current) onMenu(message)
-    }, 520)
-  }
-
-  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const state = swipe.current
-    if (!state || state.id !== event.pointerId) return
-    const dx = event.clientX - state.x
-    const dy = event.clientY - state.y
-    if (!state.active) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
-      if (Math.abs(dy) > Math.abs(dx) || dx < 0) {
-        // Vertical scroll or left drag: cancel the press and let the page scroll.
-        movedRef.current = true
-        clearPress()
-        swipe.current = null
-        return
-      }
-      state.active = true
-      movedRef.current = true
-      clearPress()
-    }
-    setSwipeX(Math.min(SWIPE_MAX, Math.max(0, dx)))
-  }
-
-  const endSwipe = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const state = swipe.current
-    if (!state || state.id !== event.pointerId) return
-    swipe.current = null
-    const dx = event.clientX - state.x
-    setSwipeX(0)
-    if (state.active && dx >= SWIPE_TRIGGER) onReply(message)
-    clearPress()
-  }
-
-  return (
-    <div className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
-      <div className="relative max-w-[78%]">
-        {swipeX > 16 ? (
-          <Reply
-            size={16}
-            strokeWidth={2}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-text-3"
-            style={{ opacity: Math.min(1, swipeX / SWIPE_TRIGGER) }}
-          />
-        ) : null}
-        <div
-          role="article"
-          aria-label={`${mine ? 'You' : other.name}: ${message.text}`}
-          data-message-id={message.id}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={endSwipe}
-          onPointerCancel={() => {
-            swipe.current = null
-            setSwipeX(0)
-            clearPress()
-          }}
-          onContextMenu={(event) => {
-            event.preventDefault()
-            onMenu(message)
-          }}
-          style={{ transform: swipeX > 0 ? `translateX(${swipeX}px)` : undefined }}
-          className={cn(
-            'rounded-md px-3.5 py-2 text-body-sm',
-            mine ? 'bg-accent-soft text-text' : 'bg-surface-2 text-text',
-            swipeX === 0 && 'transition-transform duration-150 ease-out',
-          )}
-        >
-          {quoted ? (
-            <div className="mb-1.5 rounded-sm border-l-2 border-accent/70 bg-surface/60 py-1 pl-2 pr-2">
-              <p className="text-meta font-semibold text-text-2">{quotedName}</p>
-              <p className="line-clamp-2 text-meta text-text-2">{quoted.text}</p>
-            </div>
-          ) : null}
-          <p className="whitespace-pre-wrap break-words">{message.text}</p>
-          <p className={cn('mt-1 flex items-center gap-1 text-[11px] leading-4 text-text-3', mine && 'justify-end')}>
-            <time dateTime={message.createdAt}>{clockTime(message.createdAt)}</time>
-            {mine ? (
-              message.read ? (
-                <CheckCheck size={14} strokeWidth={2} aria-hidden="true" className="shrink-0 text-accent" />
-              ) : (
-                <Check size={14} strokeWidth={2} aria-hidden="true" className="shrink-0" />
-              )
-            ) : null}
-            {mine ? <span className="sr-only">{message.read ? 'Read' : 'Delivered'}</span> : null}
-          </p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 function ChatHeaderSub({ other, typing, online, activity }: { other: User; typing: boolean; online: boolean; activity: boolean }) {
-  if (typing) return <span className="text-accent">typing…</span>
+  if (typing) return <span className="font-medium text-accent">typing…</span>
   if (online) return <>Active now</>
+  if (!activity) return <>@{other.handle}</>
   return (
     <>
-      @{other.handle}
-      {activity ? ' · Active recently' : ''}
+      @{other.handle} <span className="text-text-3">·</span> Active recently
     </>
   )
 }
 
+function isCopyable(message: ConversationMessage): boolean {
+  const kind = message.kind ?? 'text'
+  return kind === 'text' || kind === 'sticker' || kind === 'content' || kind === 'gif'
+}
+
 /**
- * Chat built to match iMessage / Instagram DMs: day groups, single tick = Delivered, double accent
- * tick = Read, a "New messages" unread divider, typing dots, swipe right or long press for message
- * actions, a quoted reply preview above the composer, and a flat textarea composer with Enter to send.
+ * Instagram style chat: burgundy bubbles on the right, grey bubbles on the left, grouped rows,
+ * double tap to like, long press for React, Reply, Copy, Forward and Delete, typing indicator,
+ * date separators, the New messages divider, rich shared cards, stickers, GIFs, photos and voice notes.
  */
 export function ChatPage() {
   const { chatId = '' } = useParams()
@@ -222,14 +106,17 @@ export function ChatPage() {
   const toast = useToast()
   const conversation = getConversation(state, chatId)
   const me = getSessionUser(state)
-  const [text, setText] = useState('')
-  const [replyTo, setReplyTo] = useState<ConversationMessage | null>(null)
-  const [emojiOpen, setEmojiOpen] = useState(false)
+  const [replyTarget, setReplyTarget] = useState<ConversationMessage | null>(null)
+  const [focusKey, setFocusKey] = useState(0)
   const [menuId, setMenuId] = useState<string | null>(null)
+  const [forwardId, setForwardId] = useState<string | null>(null)
+  const [forwardQuery, setForwardQuery] = useState('')
+  const [callKind, setCallKind] = useState<'voice' | 'video' | null>(null)
+  const [pending, setPending] = useState<PendingItem[]>([])
   const [typing, setTyping] = useState(false)
   const typingTimer = useRef<number | null>(null)
-  const bottomRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const threadRef = useRef<HTMLDivElement>(null)
+  const mountedChat = useRef<string | null>(null)
   // Unread divider is captured on first render of a chat, before opening marks it read.
   const unreadRef = useRef<{ chatId: string; id: string | null } | null>(null)
   if (unreadRef.current?.chatId !== chatId) {
@@ -241,14 +128,17 @@ export function ChatPage() {
   const [unreadBoundary, setUnreadBoundary] = useState<{ chatId: string; id: string } | null>(() =>
     unreadRef.current?.id ? { chatId, id: unreadRef.current.id } : null,
   )
-  // Reset the divider state when the route switches to another chat.
+
+  // Reset per-chat state when the route switches to another person.
   useEffect(() => {
     const current = unreadRef.current
     setUnreadBoundary(current && current.chatId === chatId && current.id ? { chatId, id: current.id } : null)
-    setReplyTo(null)
-    setText('')
-    setEmojiOpen(false)
+    setReplyTarget(null)
     setMenuId(null)
+    setForwardId(null)
+    setForwardQuery('')
+    setCallKind(null)
+    setPending([])
     setTyping(false)
     if (typingTimer.current) window.clearTimeout(typingTimer.current)
   }, [chatId])
@@ -282,7 +172,7 @@ export function ChatPage() {
   // The camera shortcut on a message row opens the chat with the composer ready.
   useEffect(() => {
     if (!compose) return
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 80)
+    const timer = window.setTimeout(() => setFocusKey((value) => value + 1), 80)
     return () => window.clearTimeout(timer)
   }, [compose, chatId])
 
@@ -293,10 +183,6 @@ export function ChatPage() {
     return () => window.clearTimeout(timer)
   }, [chatId, hasUnreadOwn, messageCount])
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: 'end' })
-  }, [messageCount, typing])
-
   useEffect(
     () => () => {
       if (typingTimer.current) window.clearTimeout(typingTimer.current)
@@ -304,67 +190,89 @@ export function ChatPage() {
     [],
   )
 
-  // Auto-grow the composer.
-  useEffect(() => {
-    const area = inputRef.current
-    if (!area) return
-    area.style.height = 'auto'
-    area.style.height = `${Math.min(120, Math.max(40, area.scrollHeight))}px`
-  }, [text])
+  const scrollToNewest = useCallback((smooth: boolean) => {
+    const thread = threadRef.current
+    if (!thread) return
+    thread.scrollTo({ top: thread.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+  }, [])
 
-  const messageNodes: ReactNode[] = useMemo(() => {
+  // Jump to the newest message when a chat opens, then glide down as new messages arrive.
+  useEffect(() => {
+    const first = mountedChat.current !== chatId
+    mountedChat.current = chatId
+    const frame = window.requestAnimationFrame(() => scrollToNewest(!first))
+    return () => window.cancelAnimationFrame(frame)
+  }, [chatId, messageCount, pending.length, typing, scrollToNewest])
+
+  const displayMessages = useMemo<ConversationMessage[]>(() => {
     if (!conversation) return []
-    const byId = new Map(conversation.messages.map((message) => [message.id, message]))
-    const nodes: ReactNode[] = []
-    let lastDay = ''
-    const boundary = unreadBoundary && unreadBoundary.chatId === chatId ? unreadBoundary.id : null
-    for (const message of conversation.messages) {
-      if (boundary && message.id === boundary) {
-        nodes.push(
-          <div key={`unread-${message.id}`} className="flex items-center gap-2 py-1" role="separator" aria-label="New messages">
-            <span className="h-px flex-1 bg-line" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() => {
-                actions.markChatRead(chatId)
-                setUnreadBoundary(null)
-                toast.show('Marked as read', { tone: 'success' })
-              }}
-              className="shrink-0 rounded-sm px-1 text-meta font-medium text-accent hover:underline"
-            >
-              New messages · Mark as read
-            </button>
-            <span className="h-px flex-1 bg-line" aria-hidden="true" />
-          </div>,
-        )
-      }
-      const key = dayKey(new Date(message.createdAt))
-      if (key !== lastDay) {
-        lastDay = key
-        nodes.push(
-          <p key={`day-${key}-${message.id}`} className="self-center py-1 text-meta text-text-3">
-            {dayLabel(message.createdAt)}
-          </p>,
-        )
-      }
-      const mine = message.senderId === me.id
-      const quoted = message.replyToId ? byId.get(message.replyToId) ?? null : null
-      const quotedName = quoted ? (quoted.senderId === me.id ? 'You' : conversation.user.name) : ''
-      nodes.push(
-        <MessageBubble
-          key={message.id}
-          message={message}
-          mine={mine}
-          quoted={quoted}
-          quotedName={quotedName}
-          other={conversation.user}
-          onReply={startReply}
-          onMenu={(target) => setMenuId(target.id)}
-        />,
+    return [...conversation.messages, ...pending.map((item) => toDisplayMessage(item, me.id))]
+  }, [conversation, pending, me.id])
+
+  const pendingById = useMemo(() => new Map(pending.map((item) => [item.tempId, item])), [pending])
+
+  const byId = useMemo(() => new Map(displayMessages.map((message) => [message.id, message])), [displayMessages])
+
+  const forwardPeople = useMemo(() => {
+    const clean = forwardQuery.trim().toLowerCase()
+    return repository
+      .getUsers()
+      .filter((user) => user.id !== me.id)
+      .map((user) => getUser(state, user.id) ?? user)
+      .filter((user) => !clean || user.name.toLowerCase().includes(clean) || user.handle.toLowerCase().includes(clean))
+  }, [state, me.id, forwardQuery])
+
+  const startTyping = () => {
+    setTyping(true)
+    if (typingTimer.current) window.clearTimeout(typingTimer.current)
+    typingTimer.current = window.setTimeout(() => setTyping(false), 1600)
+  }
+
+  const deliver = async (item: PendingItem) => {
+    try {
+      await simulateRequest(260)
+      const id = actions.sendChat({
+        userId: chatId,
+        text: item.payload.text,
+        kind: item.payload.kind,
+        contentId: item.payload.contentId ?? null,
+        mediaUrl: item.payload.mediaUrl ?? null,
+        posterUrl: item.payload.posterUrl ?? null,
+        durationSec: item.payload.durationSec ?? null,
+        replyToId: item.replyToId,
+      })
+      if (!id) throw new Error('send-failed')
+      actions.markChatRead(chatId)
+      setPending((current) => current.filter((entry) => entry.tempId !== item.tempId))
+    } catch {
+      setPending((current) =>
+        current.map((entry) => (entry.tempId === item.tempId ? { ...entry, status: 'failed' } : entry)),
       )
     }
-    return nodes
-  }, [conversation, chatId, me.id, unreadBoundary, toast])
+  }
+
+  const sendPayload = (payload: OutgoingChatMessage) => {
+    const tempId = `pending_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+    const item: PendingItem = {
+      tempId,
+      payload,
+      replyToId: replyTarget?.id ?? null,
+      createdAt: new Date().toISOString(),
+      status: 'sending',
+    }
+    setPending((current) => [...current, item])
+    setReplyTarget(null)
+    if (payload.kind === 'text') startTyping()
+    void deliver(item)
+  }
+
+  const retryPending = (id: string) => {
+    const item = pendingById.get(id)
+    if (!item) return
+    const next: PendingItem = { ...item, status: 'sending' }
+    setPending((current) => current.map((entry) => (entry.tempId === id ? next : entry)))
+    void deliver(next)
+  }
 
   if (!conversation) {
     return (
@@ -388,118 +296,225 @@ export function ChatPage() {
     )
   }
 
-  const menuMessage = menuId ? conversation.messages.find((message) => message.id === menuId) ?? null : null
-  const quotedForComposer = replyTo ? conversation.messages.find((message) => message.id === replyTo.id) ?? replyTo : null
-  const replyName = replyTo ? (replyTo.senderId === me.id ? 'yourself' : conversation.user.name) : ''
+  const other = conversation.user
+  const showPresence = state.settings.showActivityStatus
+  const online = conversation.online && showPresence
 
-  function startReply(message: ConversationMessage) {
+  const menuMessage = menuId ? byId.get(menuId) ?? null : null
+  const forwardMessage = forwardId ? byId.get(forwardId) ?? null : null
+  const replyPreview = replyTarget
+    ? {
+        name: replyTarget.senderId === me.id ? 'yourself' : other.name,
+        preview: messagePreview(replyTarget),
+      }
+    : null
+  const boundary = unreadBoundary && unreadBoundary.chatId === chatId ? unreadBoundary.id : null
+
+  const startReply = (message: ConversationMessage) => {
+    if (pendingById.has(message.id)) return
     setMenuId(null)
-    setReplyTo(message)
-    setEmojiOpen(false)
-    window.setTimeout(() => inputRef.current?.focus(), 30)
+    setForwardId(null)
+    setReplyTarget(message)
+    setFocusKey((value) => value + 1)
   }
 
-  const send = (event?: FormEvent) => {
-    event?.preventDefault()
-    const clean = text.trim()
-    if (!clean) return
-    actions.sendMessage(chatId, clean, replyTo?.id ?? null)
-    actions.markChatRead(chatId)
-    setText('')
-    setReplyTo(null)
-    setEmojiOpen(false)
-    // The other side starts typing for a moment, like a real DM app.
-    setTyping(true)
-    if (typingTimer.current) window.clearTimeout(typingTimer.current)
-    typingTimer.current = window.setTimeout(() => setTyping(false), 1600)
-    inputRef.current?.focus()
+  const openMenu = (message: ConversationMessage) => {
+    if (pendingById.has(message.id)) return
+    setMenuId(message.id)
   }
 
-  const insertEmoji = (emoji: string) => {
-    const area = inputRef.current
-    const start = area?.selectionStart ?? text.length
-    const end = area?.selectionEnd ?? text.length
-    if (text.length - (end - start) + emoji.length > CHAT_MAX) return
-    const next = `${text.slice(0, start)}${emoji}${text.slice(end)}`
-    setText(next)
-    window.requestAnimationFrame(() => {
-      if (!area) return
-      area.focus()
-      area.setSelectionRange(start + emoji.length, start + emoji.length)
-    })
+  const likeMessage = (message: ConversationMessage) => {
+    if ((message.reactionMine ?? null) === '❤️') return
+    actions.toggleChatReaction(message.id, '❤️')
   }
 
-  const onTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Escape' && (replyTo || emojiOpen)) {
-      event.preventDefault()
-      event.stopPropagation()
-      if (replyTo) setReplyTo(null)
-      else setEmojiOpen(false)
-      return
-    }
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !isTouchKeyboard()) {
-      event.preventDefault()
-      send()
-    }
+  const reactTo = (message: ConversationMessage, emoji: string) => {
+    setMenuId(null)
+    actions.toggleChatReaction(message.id, emoji)
   }
 
   const copyMessage = async (message: ConversationMessage) => {
     setMenuId(null)
-    const ok = await copyText(message.text)
-    toast.show(ok ? 'Message copied' : 'Could not copy the message', ok ? { tone: 'success' } : { tone: 'error' })
+    let value = message.text
+    const kind = message.kind ?? 'text'
+    if (kind === 'content') {
+      const item = message.contentId ? getContentById(state, message.contentId) : undefined
+      if (item) value = absoluteUrl(contentPath(item))
+    } else if (kind === 'gif') {
+      const gif = findChatGif(message.text)
+      if (gif) {
+        value = gif.src.startsWith('http')
+          ? gif.src
+          : `${window.location.origin}${gif.src.startsWith('/') ? '' : '/'}${gif.src}`
+      }
+    }
+    const ok = await copyText(value)
+    toast.show(ok ? 'Copied' : 'Could not copy', ok ? { tone: 'success' } : { tone: 'error' })
   }
 
   const deleteMessage = (message: ConversationMessage) => {
     setMenuId(null)
-    actions.removeChatMessage(message.id)
-    if (replyTo?.id === message.id) setReplyTo(null)
+    actions.deleteChatMessage(message.id)
+    if (replyTarget?.id === message.id) setReplyTarget(null)
     toast.show('Message deleted')
   }
+
+  const forwardTo = (person: User) => {
+    if (!forwardMessage) return
+    const id = actions.sendChat({
+      userId: person.id,
+      text: forwardMessage.text,
+      kind: forwardMessage.kind ?? 'text',
+      contentId: forwardMessage.contentId,
+      mediaUrl: forwardMessage.mediaUrl,
+      posterUrl: forwardMessage.posterUrl,
+      durationSec: forwardMessage.durationSec,
+    })
+    if (!id) {
+      toast.show('Could not forward this message', { tone: 'error' })
+      return
+    }
+    setForwardId(null)
+    setForwardQuery('')
+    toast.show(`Forwarded to ${person.name}`, { tone: 'success' })
+  }
+
+  const firstName = other.name.split(' ')[0]
+  const showEmpty = displayMessages.length === 0 && !typing
+
+  const messageNodes: ReactNode[] = displayMessages.map((message, index) => {
+    const prev = displayMessages[index - 1]
+    const next = displayMessages[index + 1]
+    const mine = message.senderId === me.id
+    const messageDay = dayKey(new Date(message.createdAt))
+    const startsDay = !prev || dayKey(new Date(prev.createdAt)) !== messageDay
+    const isBoundary = boundary === message.id
+    const samePrev = !startsDay && !isBoundary && !!prev && prev.senderId === message.senderId && nearInTime(prev, message)
+    const sameNext =
+      !!next &&
+      next.senderId === message.senderId &&
+      nearInTime(message, next) &&
+      dayKey(new Date(next.createdAt)) === messageDay &&
+      boundary !== next.id
+    const quoted = message.replyToId ? byId.get(message.replyToId) ?? null : null
+    const quotedName = quoted ? (quoted.senderId === me.id ? 'You' : other.name) : ''
+    return (
+      <Fragment key={message.id}>
+        {isBoundary ? (
+          <div className="mt-3 flex items-center gap-2 py-1" role="separator" aria-label="New messages">
+            <span className="h-px flex-1 bg-line" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => {
+                actions.markChatRead(chatId)
+                setUnreadBoundary(null)
+                toast.show('Marked as read', { tone: 'success' })
+              }}
+              className="shrink-0 rounded-full px-2 py-1 text-meta font-medium text-accent transition-colors duration-100 hover:bg-surface-2"
+            >
+              New messages · Mark as read
+            </button>
+            <span className="h-px flex-1 bg-line" aria-hidden="true" />
+          </div>
+        ) : null}
+        {startsDay ? (
+          <div className="mt-3 flex justify-center">
+            <span className="rounded-full bg-surface-2 px-3 py-1 text-[11px] font-medium leading-4 text-text-2">
+              {dayLabel(message.createdAt)}
+            </span>
+          </div>
+        ) : null}
+        <div className={samePrev ? 'mt-0.5' : 'mt-3'}>
+          <MessageBubble
+            message={message}
+            mine={mine}
+            other={other}
+            quoted={quoted}
+            quotedName={quotedName}
+            showMeta={!sameNext}
+            showAvatar={!mine && !sameNext}
+            pending={pendingById.get(message.id)?.status}
+            onReply={startReply}
+            onMenu={openMenu}
+            onDoubleLike={likeMessage}
+            onRetry={(target) => retryPending(target.id)}
+          />
+        </div>
+      </Fragment>
+    )
+  })
 
   return (
     <div className="flex h-dvh flex-col">
       <header className="shrink-0 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex h-14 w-full max-w-[720px] items-center gap-1 px-2">
-          <IconButton label="Go back" onClick={goBack} className="text-text">
+        <div className="mx-auto flex h-14 w-full max-w-[720px] items-center gap-0.5 px-1 md:gap-1 md:px-3">
+          <IconButton label="Go back" onClick={goBack} className="size-10 text-text">
             <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
           </IconButton>
-          <Link to={`/u/${conversation.user.handle}`} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm py-1">
-            <Avatar name={conversation.user.name} src={conversation.user.avatarUrl} size={32} alt="" />
-            <span className="min-w-0">
-              <span className="block truncate text-body-strong font-semibold text-text hover:underline">
-                {conversation.user.name}
+          <Link to={`/u/${other.handle}`} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[14px] py-1 pl-0.5 pr-1">
+            <span className="relative shrink-0">
+              <Avatar name={other.name} src={other.avatarUrl} size={32} alt="" />
+              <PresenceDot online={online && !typing} size="sm" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline gap-2">
+                <span className="min-w-0 truncate text-body-sm font-semibold leading-5 text-text">{other.name}</span>
+                <span className="ml-auto shrink-0 text-[12px] font-medium leading-4 text-accent">View profile</span>
               </span>
-              <span className="block truncate text-meta text-text-2" aria-live="polite">
-                <ChatHeaderSub
-                  other={conversation.user}
-                  typing={typing}
-                  online={conversation.online && state.settings.showActivityStatus}
-                  activity={state.settings.showActivityStatus}
-                />
+              <span className="block truncate text-[12px] leading-4 text-text-2" aria-live="polite">
+                <ChatHeaderSub other={other} typing={typing} online={online} activity={showPresence} />
               </span>
             </span>
           </Link>
-          <Link
-            to={`/u/${conversation.user.handle}`}
-            className="shrink-0 rounded-sm px-2 py-1.5 text-meta font-medium text-accent hover:underline"
-          >
-            View profile
-          </Link>
+          <IconButton label={`Call ${other.name}`} size="sm" aria-haspopup="dialog" onClick={() => setCallKind('voice')} className="text-text">
+            <Phone size={20} strokeWidth={1.75} aria-hidden="true" />
+          </IconButton>
+          <IconButton label={`Video call ${other.name}`} size="sm" aria-haspopup="dialog" onClick={() => setCallKind('video')} className="text-text">
+            <Video size={21} strokeWidth={1.75} aria-hidden="true" />
+          </IconButton>
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2 px-4 py-4">
-          <p className="pb-2 text-center text-meta text-text-3">
-            Messages are kept on this device. Swipe right or hold a message to reply.
-          </p>
+      <div ref={threadRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto flex w-full max-w-[720px] flex-col px-3 pb-5 pt-1 md:px-4">
+          {showEmpty ? (
+            <div className="flex flex-col items-center px-4 py-10 text-center">
+              <Avatar name={other.name} src={other.avatarUrl} size={96} alt="" />
+              <p className="mt-3 text-title-3 text-text">{other.name}</p>
+              <p className="text-meta text-text-2">@{other.handle}</p>
+              <p className="mt-4 max-w-[260px] text-body-sm text-text-2">
+                No messages yet. Say hi to {firstName}.
+              </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {['👋 Hey', 'Hi! How are you?', 'Coffee this week?'].map((idea) => (
+                  <button
+                    key={idea}
+                    type="button"
+                    onClick={() => sendPayload({ kind: 'text', text: idea })}
+                    className="rounded-full border border-line bg-surface-2 px-3.5 py-2 text-body-sm text-text transition-colors duration-100 hover:bg-surface-3 active:scale-[0.97]"
+                  >
+                    {idea}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="pb-1 pt-2 text-center text-[11px] leading-4 text-text-3">
+              Messages stay on this device. Double tap a message to like it, hold it for more.
+            </p>
+          )}
+
           {messageNodes}
+
           {typing ? (
-            <div className="flex justify-start">
+            <div className="mt-3 flex items-end gap-2">
+              <span className="w-7 shrink-0">
+                <Avatar name={other.name} src={other.avatarUrl} size={28} alt="" />
+              </span>
               <div
                 role="status"
-                aria-label={`${conversation.user.name} is typing`}
-                className="flex items-center gap-1 rounded-md bg-surface-2 px-3.5 py-3"
+                aria-label={`${other.name} is typing`}
+                className="flex items-center gap-1 rounded-[22px] rounded-bl-[6px] bg-surface-2 px-3.5 py-3"
               >
                 <span className="typing-dot size-1.5 rounded-full bg-text-3" aria-hidden="true" />
                 <span className="typing-dot size-1.5 rounded-full bg-text-3" aria-hidden="true" />
@@ -508,121 +523,143 @@ export function ChatPage() {
               </div>
             </div>
           ) : null}
-          <div ref={bottomRef} />
         </div>
       </div>
 
-      <form
-        onSubmit={send}
-        className="mb-[var(--install-lift,0px)] shrink-0 border-t border-line bg-bg pb-[calc(env(safe-area-inset-bottom)+10px)] pt-2.5 md:pb-3"
-      >
-        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2 px-4">
-          {replyTo && quotedForComposer ? (
-            <div className="flex items-center gap-2 rounded-md border border-line bg-surface-2 px-3 py-2">
-              <Reply size={15} strokeWidth={1.75} className="shrink-0 text-accent" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="text-meta font-medium text-text">Replying to {replyName}</p>
-                <p className="truncate text-meta text-text-2">{quotedForComposer.text}</p>
-              </div>
-              <button
-                type="button"
-                aria-label="Cancel reply"
-                onClick={() => setReplyTo(null)}
-                className="grid size-7 shrink-0 place-items-center rounded-full text-text-2 transition-colors duration-[120ms] hover:bg-surface-3 hover:text-text"
-              >
-                <X size={16} strokeWidth={2} aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
-
-          {emojiOpen ? (
-            <div
-              className="no-scrollbar flex items-center gap-0.5 overflow-x-auto rounded-md border border-line bg-surface-2 px-1.5 py-1"
-              role="group"
-              aria-label="Emoji"
-            >
-              {EMOJIS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  aria-label={`Insert ${emoji}`}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => insertEmoji(emoji)}
-                  className="grid size-9 shrink-0 place-items-center rounded-sm text-[20px] leading-none transition-colors duration-[120ms] hover:bg-surface-3"
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="flex items-end gap-1.5">
-            <IconButton
-              type="button"
-              label="Insert emoji"
-              aria-expanded={emojiOpen}
-              onClick={() => setEmojiOpen((value) => !value)}
-              className={cn('text-text-2', emojiOpen && 'bg-surface-2 text-text')}
-            >
-              <Smile size={22} strokeWidth={1.75} aria-hidden="true" />
-            </IconButton>
-            <textarea
-              ref={inputRef}
-              value={text}
-              rows={1}
-              onChange={(event) => setText(event.target.value.slice(0, CHAT_MAX))}
-              onKeyDown={onTextareaKeyDown}
-              placeholder={`Message ${conversation.user.name}`}
-              aria-label={`Message ${conversation.user.name}`}
-              maxLength={CHAT_MAX}
-              className="min-h-[40px] max-h-[120px] min-w-0 flex-1 resize-none rounded-md border border-line bg-surface-2 px-4 py-2 text-body text-text placeholder:text-text-3"
-            />
-            <IconButton type="submit" label="Send message" variant="primary" disabled={!text.trim()} className="size-10">
-              <Send size={18} strokeWidth={1.75} aria-hidden="true" />
-            </IconButton>
-          </div>
-        </div>
-      </form>
+      <ChatComposer
+        name={other.name}
+        replyTo={replyPreview}
+        onCancelReply={() => setReplyTarget(null)}
+        onSend={sendPayload}
+        onError={(message) => toast.show(message, { tone: 'error' })}
+        focusKey={focusKey}
+      />
 
       <Sheet
         open={!!menuMessage}
         onClose={() => setMenuId(null)}
         title="Message"
-        description={menuMessage ? clockTime(menuMessage.createdAt) : undefined}
+        description={menuMessage ? messagePreview(menuMessage) : undefined}
       >
         {menuMessage ? (
-          <div role="menu" aria-label="Message actions" className="flex flex-col pb-1">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => startReply(menuMessage)}
-              className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
-            >
-              <Reply size={18} strokeWidth={1.75} aria-hidden="true" />
-              Reply
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => void copyMessage(menuMessage)}
-              className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
-            >
-              <Copy size={18} strokeWidth={1.75} aria-hidden="true" />
-              Copy text
-            </button>
-            {menuMessage.senderId === me.id && menuMessage.id.startsWith('dm_local') ? (
+          <div className="flex flex-col gap-1 pb-1">
+            <div className="flex items-center justify-between gap-0.5 pb-2" role="group" aria-label="React to this message">
+              {REACTION_EMOJIS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  aria-label={`React with ${emoji}`}
+                  aria-pressed={menuMessage.reactionMine === emoji}
+                  onClick={() => reactTo(menuMessage, emoji)}
+                  className={cn(
+                    'grid size-10 place-items-center rounded-full text-[24px] leading-none transition-[background-color,transform] duration-100 hover:bg-surface-2 active:scale-90',
+                    menuMessage.reactionMine === emoji && 'bg-accent-soft ring-1 ring-accent/40',
+                  )}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+            <div role="menu" aria-label="Message actions" className="flex flex-col">
+              <button type="button" role="menuitem" onClick={() => startReply(menuMessage)} className={MENU_ROW}>
+                <Reply size={18} strokeWidth={1.75} aria-hidden="true" />
+                Reply
+              </button>
+              {isCopyable(menuMessage) ? (
+                <button type="button" role="menuitem" onClick={() => void copyMessage(menuMessage)} className={MENU_ROW}>
+                  <Copy size={18} strokeWidth={1.75} aria-hidden="true" />
+                  Copy
+                </button>
+              ) : null}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuId(null)
+                  setForwardId(menuMessage.id)
+                  setForwardQuery('')
+                }}
+                className={MENU_ROW}
+              >
+                <Forward size={18} strokeWidth={1.75} aria-hidden="true" />
+                Forward
+              </button>
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => deleteMessage(menuMessage)}
-                className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-danger transition-colors duration-[120ms] hover:bg-surface-2"
+                className={cn(MENU_ROW, 'text-danger')}
               >
                 <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
-                Delete message
+                Delete
               </button>
-            ) : null}
+            </div>
           </div>
         ) : null}
+      </Sheet>
+
+      <Sheet
+        open={!!forwardMessage}
+        onClose={() => {
+          setForwardId(null)
+          setForwardQuery('')
+        }}
+        title="Forward to"
+        description={forwardMessage ? messagePreview(forwardMessage) : undefined}
+      >
+        {forwardMessage ? (
+          <div className="flex flex-col gap-3 pt-1">
+            <Input
+              icon={Search}
+              value={forwardQuery}
+              onChange={(event) => setForwardQuery(event.target.value)}
+              placeholder="Search people"
+              aria-label="Search people to forward to"
+              autoComplete="off"
+            />
+            {forwardPeople.length === 0 ? (
+              <p className="py-6 text-center text-body-sm text-text-2">No people match that name.</p>
+            ) : (
+              <ul className="-mx-2 flex max-h-[46dvh] flex-col overflow-y-auto">
+                {forwardPeople.map((person) => (
+                  <li key={person.id}>
+                    <button
+                      type="button"
+                      onClick={() => forwardTo(person)}
+                      className="flex w-full items-center gap-3 rounded-[14px] px-2 py-2.5 text-left transition-colors duration-100 hover:bg-surface-2"
+                    >
+                      <Avatar name={person.name} src={person.avatarUrl} size={40} alt="" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-body-sm font-medium text-text">{person.name}</span>
+                        <span className="block truncate text-meta text-text-2">@{person.handle}</span>
+                      </span>
+                      <Forward size={17} strokeWidth={1.75} className="shrink-0 text-text-2" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
+      </Sheet>
+
+      <Sheet
+        open={!!callKind}
+        onClose={() => setCallKind(null)}
+        title={callKind === 'video' ? 'Video calls are coming' : 'Voice calls are coming'}
+        description={other.name}
+      >
+        <div className="flex flex-col items-center gap-3 px-2 pb-2 pt-2 text-center">
+          <span className="grid size-14 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
+            {callKind === 'video' ? <Video size={26} strokeWidth={1.75} /> : <Phone size={24} strokeWidth={1.75} />}
+          </span>
+          <p className="max-w-[300px] text-body-sm text-text-2">
+            Calls are not in Vela yet. For now, send a message, a voice note, a photo or a clip.
+          </p>
+          <Button type="button" onClick={() => setCallKind(null)} className="mt-1 w-full">
+            Got it
+          </Button>
+        </div>
       </Sheet>
     </div>
   )

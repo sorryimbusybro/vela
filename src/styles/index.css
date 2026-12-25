@@ -390,6 +390,20 @@
   animation-delay: 280ms;
 }
 
+.rec-dot {
+  animation: vela-rec 1.1s ease-in-out infinite;
+}
+
+@keyframes vela-rec {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
 .animate-comment-in {
   animation: vela-row-in 180ms ease-out;
 }
@@ -397,6 +411,7 @@
 html.reduce-motion .like-pop,
 html.reduce-motion .like-burst,
 html.reduce-motion .typing-dot,
+html.reduce-motion .rec-dot,
 html.reduce-motion .comment-row-in {
   animation: none !important;
 }

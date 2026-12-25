@@ -1,7 +1,8 @@
 import { repository } from '../data/repository'
+import { SEED_CHAT_REACTIONS } from '../data/seed/messages'
 import { SEED_STORY_VIEWERS } from '../data/seed'
 import { hashString, seedLikeCount, seedViewCount } from '../lib/rank'
-import type { Comment, ContentItem, Notification, Playlist, User } from '../types/models'
+import type { ChatMessageKind, Comment, ContentItem, Notification, Playlist, User } from '../types/models'
 import type { AppState } from '../types/store'
 
 /** Pure read helpers over seed data + local state. Safe to call in render. */
@@ -392,6 +393,15 @@ export interface ConversationMessage {
   read: boolean
   /** Quoted message id when this message is a reply. */
   replyToId?: string | null
+  kind: ChatMessageKind
+  contentId: string | null
+  mediaUrl: string | null
+  posterUrl: string | null
+  durationSec: number | null
+  /** Your reaction on this message, if any. */
+  reactionMine: string | null
+  /** The other person's reaction on this message, if any. */
+  reactionTheirs: string | null
 }
 
 export interface ConversationView {
@@ -430,10 +440,47 @@ export function getConversation(state: AppState, userId: string): ConversationVi
     .getSeedMessageRequests()
     .find((request) => request.userId === userId && state.acceptedRequests.includes(request.id))
   const local = state.chatMessages.filter((message) => message.userId === userId)
+  const deleted = new Set(state.chatDeleted)
+  const reactionsFor = (id: string): { reactionMine: string | null; reactionTheirs: string | null } => {
+    const seed = SEED_CHAT_REACTIONS[id]
+    const own = state.chatReactions[id]
+    return {
+      reactionMine: own?.mine ?? seed?.mine ?? null,
+      reactionTheirs: own?.theirs ?? seed?.theirs ?? null,
+    }
+  }
   const messages: ConversationMessage[] = [
-    ...(seedConversation?.messages ?? []).map((message) => ({ ...message, read: true })),
+    ...(seedConversation?.messages ?? []).map((message) => ({
+      id: message.id,
+      senderId: message.senderId,
+      text: message.text,
+      createdAt: message.createdAt,
+      read: true,
+      replyToId: null,
+      kind: message.kind ?? 'text',
+      contentId: message.contentId ?? null,
+      mediaUrl: message.mediaUrl ?? null,
+      posterUrl: message.posterUrl ?? null,
+      durationSec: message.durationSec ?? null,
+      ...reactionsFor(message.id),
+    })),
     ...(acceptedRequest
-      ? [{ id: acceptedRequest.id, senderId: acceptedRequest.userId, text: acceptedRequest.text, createdAt: acceptedRequest.createdAt, read: true }]
+      ? [
+          {
+            id: acceptedRequest.id,
+            senderId: acceptedRequest.userId,
+            text: acceptedRequest.text,
+            createdAt: acceptedRequest.createdAt,
+            read: true,
+            replyToId: null,
+            kind: 'text' as const,
+            contentId: null,
+            mediaUrl: null,
+            posterUrl: null,
+            durationSec: null,
+            ...reactionsFor(acceptedRequest.id),
+          },
+        ]
       : []),
     ...local.map((message) => ({
       id: message.id,
@@ -442,8 +489,16 @@ export function getConversation(state: AppState, userId: string): ConversationVi
       createdAt: message.createdAt,
       read: message.readAt !== null && message.readAt !== undefined,
       replyToId: message.replyToId ?? null,
+      kind: message.kind ?? 'text',
+      contentId: message.contentId ?? null,
+      mediaUrl: message.mediaUrl ?? null,
+      posterUrl: message.posterUrl ?? null,
+      durationSec: message.durationSec ?? null,
+      ...reactionsFor(message.id),
     })),
-  ].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  ]
+    .filter((message) => !deleted.has(message.id))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const last = messages[messages.length - 1]
   const read = state.readChats.includes(userId)
   return {

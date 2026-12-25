@@ -22,6 +22,7 @@ import {
   type ConversationView,
 } from '../../store/selectors'
 import type { ContentItem, User } from '../../types/models'
+import { PresenceDot } from './PresenceDot'
 
 const ROW_MENU =
   'flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
@@ -92,13 +93,7 @@ function ConversationRow({
       >
         <span className="relative shrink-0">
           <Avatar name={user.name} src={user.avatarUrl} size={56} alt={`${user.name} avatar`} />
-          {online ? (
-            <span
-              role="img"
-              aria-label="Active now"
-              className="absolute bottom-0.5 right-0.5 size-3.5 rounded-full border-2 border-bg bg-success"
-            />
-          ) : null}
+          <PresenceDot online={online} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
@@ -350,22 +345,22 @@ export function MessagesList() {
                 <li key={request.id} className="flex flex-col gap-2.5 border-b border-line py-3 last:border-b-0">
                   <div className="flex items-start gap-3">
                     <Link to={`/u/${request.user.handle}`} className="shrink-0 rounded-full" aria-label={`${request.user.name} profile`}>
-                      <Avatar name={request.user.name} src={request.user.avatarUrl} size={40} alt="" />
+                      <Avatar name={request.user.name} src={request.user.avatarUrl} size={56} alt="" />
                     </Link>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline gap-2">
                         <Link to={`/u/${request.user.handle}`} className="truncate text-body-sm font-semibold text-text hover:underline">
                           {request.user.name}
                         </Link>
-                        <span className="truncate text-meta text-text-2">@{request.user.handle}</span>
-                        <span className="ml-auto shrink-0 text-meta text-text-2">
+                        <span className="ml-auto shrink-0 text-[12px] leading-4 text-text-3">
                           <time dateTime={request.createdAt}>{relativeTime(request.createdAt)}</time>
                         </span>
                       </div>
-                      <p className="mt-0.5 line-clamp-2 text-body-sm text-text-2">{request.text}</p>
+                      <p className="truncate text-meta text-text-2">@{request.user.handle}</p>
+                      <p className="mt-1 line-clamp-2 text-body-sm text-text">{request.text}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 pl-[56px]">
+                  <div className="flex items-center gap-2 pl-[68px]">
                     <Button
                       size="sm"
                       onClick={() => {
@@ -385,6 +380,12 @@ export function MessagesList() {
                     >
                       Decline
                     </Button>
+                    <Link
+                      to={`/u/${request.user.handle}`}
+                      className="ml-auto rounded-full px-2 py-1 text-meta font-medium text-accent transition-colors duration-100 hover:bg-surface-2"
+                    >
+                      View profile
+                    </Link>
                   </div>
                 </li>
               ))}

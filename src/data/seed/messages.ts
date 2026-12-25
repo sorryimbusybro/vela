@@ -1,4 +1,4 @@
-import type { SeedConversation, SeedMessageRequest } from '../../types/models'
+import type { SeedChatReaction, SeedConversation, SeedMessageRequest } from '../../types/models'
 
 /** Seed direct messages for the demo user (u_me). Written by hand, one conversation per person. */
 export const CONVERSATIONS: SeedConversation[] = [
@@ -10,6 +10,7 @@ export const CONVERSATIONS: SeedConversation[] = [
       { id: 'dm_01', senderId: 'u_maya', text: 'That harbor photo is the one. Which pier did you shoot it from?', createdAt: '2026-12-20T09:12:00.000Z' },
       { id: 'dm_02', senderId: 'u_me', text: 'The small one behind the fish market. Low tide only, or you stand in the water.', createdAt: '2026-12-20T09:20:00.000Z' },
       { id: 'dm_03', senderId: 'u_maya', text: 'Noted. I will trade you a bag of the Ethiopian for the exact spot.', createdAt: '2026-12-20T09:24:00.000Z' },
+      { id: 'dm_11', senderId: 'u_maya', text: 'Shared a post', kind: 'content', contentId: 'c_p02', createdAt: '2026-12-20T09:27:00.000Z' },
     ],
   },
   {
@@ -28,6 +29,7 @@ export const CONVERSATIONS: SeedConversation[] = [
       { id: 'dm_06', senderId: 'u_lena', text: 'There is a container of pasta with your name on it. Bring the bread.', createdAt: '2026-12-19T19:40:00.000Z' },
       { id: 'dm_07', senderId: 'u_me', text: 'Deal. Sourdough or the seeded one?', createdAt: '2026-12-19T19:52:00.000Z' },
       { id: 'dm_08', senderId: 'u_lena', text: 'Seeded. Mochi has opinions about the crust.', createdAt: '2026-12-19T19:55:00.000Z' },
+      { id: 'dm_12', senderId: 'u_lena', text: '🥹', kind: 'sticker', createdAt: '2026-12-19T19:56:00.000Z' },
     ],
   },
   {
@@ -39,6 +41,12 @@ export const CONVERSATIONS: SeedConversation[] = [
     ],
   },
 ]
+
+/** Seed reactions: the other person reacted to one of your messages, or you reacted to theirs. */
+export const SEED_CHAT_REACTIONS: Record<string, SeedChatReaction> = {
+  dm_02: { theirs: '❤️' },
+  dm_03: { mine: '😂' },
+}
 
 /** Message requests from people the demo user does not follow. */
 export const MESSAGE_REQUESTS: SeedMessageRequest[] = [
