@@ -1,44 +1,103 @@
-import { BadgeCheck, Bookmark, CirclePlay, Heart, ListPlus, ListVideo, MessageCircle, Share2 } from 'lucide-react'
+import {
+  BadgeCheck,
+  Bell,
+  BellOff,
+  Bookmark,
+  ChevronRight,
+  CirclePlay,
+  Flag,
+  Link2,
+  ListPlus,
+  ListVideo,
+  MoreHorizontal,
+  Music2,
+  Share2,
+  ThumbsDown,
+  ThumbsUp,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { HashtagText } from '../../components/ui/HashtagText'
+import { IconButton } from '../../components/ui/IconButton'
+import { Sheet } from '../../components/ui/Sheet'
 import { SoundCredit } from '../../components/ui/SoundCredit'
 import { Switch } from '../../components/ui/Switch'
 import { TimeLimitBlock } from '../../components/ui/TimeLimitBlock'
+import { useToast } from '../../components/ui/Toast'
+import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
-import { formatCount, formatDate, formatDuration } from '../../lib/format'
-import { rankVideos, seedLikeCount } from '../../lib/rank'
+import { formatCount, formatDate, formatDuration, relativeTime } from '../../lib/format'
+import { absoluteUrl, contentPath, copyText } from '../../lib/links'
+import { rankVideos, seedLikeCount, seedRepostCount } from '../../lib/rank'
 import { hasShape } from '../../lib/shapes'
 import { timeBudgetLeftMinutes } from '../../lib/time'
 import { actions, useAppState } from '../../store/appStore'
 import {
+  followerCountWithLocal,
   getAllContent,
   getCommentsFor,
   getPlaylistById,
   getPlaylistItems,
+  getSessionUser,
   getUser,
   getViewCount,
+  isDisliked,
   isFollowing,
   isLiked,
+  isNotifying,
+  isReposted,
   isSaved,
 } from '../../store/selectors'
-import type { ContentItem } from '../../types/models'
+import type { Comment, ContentItem } from '../../types/models'
 import { CommentsSheet } from '../home/CommentsSheet'
 import { ShareSheet } from '../home/ShareSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { AddToPlaylistSheet } from '../playlists/AddToPlaylistSheet'
 import { VideoPlayer } from './VideoPlayer'
 
-function actionClass(active: boolean): string {
-  return cn(
-    'inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface-2 px-4 text-body-sm font-medium text-text transition-[color,background-color,transform] duration-[120ms] ease-out hover:bg-surface-3 active:scale-[0.97]',
-    active && 'border-accent/40 bg-accent-soft text-accent hover:bg-accent-soft',
-  )
+/** "3 days ago" from an ISO date, the way YouTube writes the age on a video. */
+function ageText(iso: string): string {
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return ''
+  const diff = Math.max(0, Date.now() - then)
+  const minute = 60_000
+  const hour = 60 * minute
+  const day = 24 * hour
+  if (diff < minute) return 'Just now'
+  if (diff < hour) {
+    const n = Math.floor(diff / minute)
+    return `${n} ${n === 1 ? 'minute' : 'minutes'} ago`
+  }
+  if (diff < day) {
+    const n = Math.floor(diff / hour)
+    return `${n} ${n === 1 ? 'hour' : 'hours'} ago`
+  }
+  if (diff < 7 * day) {
+    const n = Math.floor(diff / day)
+    return `${n} ${n === 1 ? 'day' : 'days'} ago`
+  }
+  if (diff < 365 * day) {
+    const n = Math.floor(diff / (7 * day))
+    return `${n} ${n === 1 ? 'week' : 'weeks'} ago`
+  }
+  const n = Math.floor(diff / (365 * day))
+  return `${n} ${n === 1 ? 'year' : 'years'} ago`
 }
+
+function likeTotal(comment: Comment): number {
+  return comment.likeCount + (comment.likedByMe ? 1 : 0)
+}
+
+/** One joined pill group for the whole action row, like YouTube: hairline border, dividers, no loose icons. */
+const PILL_GROUP =
+  'inline-flex max-h-11 max-w-full items-center overflow-x-auto rounded-full border border-line bg-surface-2 no-scrollbar'
+const PILL =
+  'inline-flex h-10 shrink-0 items-center gap-1.5 px-3.5 text-body-sm font-medium text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3'
+const PILL_DIVIDER = 'h-5 w-px shrink-0 bg-line'
 
 function UpNextCard({ video, listId }: { video: ContentItem; listId?: string }) {
   const state = useAppState()
@@ -48,8 +107,8 @@ function UpNextCard({ video, listId }: { video: ContentItem; listId?: string }) 
   const to = listId ? `/watch/${video.id}?list=${listId}` : `/watch/${video.id}`
   return (
     <li>
-      <Link to={to} className="group -mx-1.5 flex gap-3 rounded-lg p-1.5 transition-colors duration-[120ms] hover:bg-surface-2">
-        <div className="relative aspect-video w-[148px] shrink-0 overflow-hidden rounded-md bg-surface-2">
+      <Link to={to} className="group -mx-1.5 flex gap-2.5 rounded-lg p-1.5 transition-colors duration-[120ms] hover:bg-surface-2">
+        <div className="relative aspect-video w-[148px] shrink-0 overflow-hidden rounded-md bg-surface-2 xl:w-[168px]">
           <img src={media.posterUrl ?? media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
           {video.durationSec ? (
             <span className="absolute bottom-1 right-1 rounded-xs bg-scrim-strong px-1.5 py-0.5 text-micro tabular-nums text-on-accent">
@@ -57,11 +116,13 @@ function UpNextCard({ video, listId }: { video: ContentItem; listId?: string }) 
             </span>
           ) : null}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-body-sm font-semibold text-text group-hover:text-accent">{video.title ?? video.caption}</p>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="line-clamp-2 text-body-sm font-semibold leading-[18px] text-text group-hover:text-accent">
+            {video.title ?? video.caption}
+          </p>
           <p className="mt-1 truncate text-meta text-text-2">{author.name}</p>
           <p className="truncate text-meta text-text-2">
-            {formatCount(getViewCount(state, video.id))} views · {formatDate(video.createdAt)}
+            {formatCount(getViewCount(state, video.id))} views · {ageText(video.createdAt)}
           </p>
         </div>
       </Link>
@@ -69,15 +130,24 @@ function UpNextCard({ video, listId }: { video: ContentItem; listId?: string }) 
   )
 }
 
+const SHEET_ROW =
+  'flex w-full items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
+
 export function WatchPage() {
   usePageTitle('Watch')
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const state = useAppState()
+  const toast = useToast()
+  const me = getSessionUser(state)
   const [shelfOpen, setShelfOpen] = useState(false)
   const [playlistOpen, setPlaylistOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
+  const [descriptionOpen, setDescriptionOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [remixOpen, setRemixOpen] = useState(false)
+  const [previewSort, setPreviewSort] = useState<'top' | 'newest'>('top')
   const [anchorComment, setAnchorComment] = useState<string | null>(null)
   const [params, setParams] = useSearchParams()
   const autoComments = params.get('comments') === '1'
@@ -115,6 +185,23 @@ export function WatchPage() {
     [navigate, inPlaylist, playlist],
   )
 
+  // Comments preview: root comments sorted the same way as the sheet (pinned first in Top).
+  const threadComments = useMemo(() => (video ? getCommentsFor(state, video.threadId) : []), [state, video])
+  const previewRoots = useMemo(() => {
+    const roots = threadComments.filter(
+      (comment) => !comment.parentId || !threadComments.some((parent) => parent.id === comment.parentId),
+    )
+    const pinned = previewSort === 'top' ? roots.find((comment) => comment.pinned) : undefined
+    const ordered = roots
+      .filter((comment) => comment.id !== pinned?.id)
+      .sort((a, b) =>
+        previewSort === 'top'
+          ? likeTotal(b) - likeTotal(a) || b.createdAt.localeCompare(a.createdAt)
+          : b.createdAt.localeCompare(a.createdAt),
+      )
+    return pinned ? [pinned, ...ordered] : ordered
+  }, [threadComments, previewSort])
+
   // Time budget: soft block when the limit is spent, quiet line when 5 minutes or less remain.
   const left = timeBudgetLeftMinutes(state.timeBudget, state.watchSessions)
   const leftMinutes = left === null ? null : Math.ceil(left)
@@ -141,19 +228,73 @@ export function WatchPage() {
   const author = getUser(state, video.authorId)
   if (!author) return null
   const liked = isLiked(state, video.id)
+  const disliked = isDisliked(state, video.id)
   const saved = isSaved(state, video.id)
+  const reposted = isReposted(state, video.id)
   const following = isFollowing(state, author.id)
+  const notifying = isNotifying(state, author.id)
   const likeCount = seedLikeCount(video.id) + (liked ? 1 : 0)
-  const commentCount = getCommentsFor(state, video.threadId).length
+  const shareCount = seedRepostCount(video.id) + (reposted ? 1 : 0)
+  const commentCount = threadComments.length
   const viewCount = getViewCount(state, video.id)
-  const share = () => setShareOpen(true)
+  const subscribers = followerCountWithLocal(state, author)
+  const sound = video.soundId ? SOUNDS_BY_ID[video.soundId] : undefined
+  const notInterested = state.notInterested.includes(video.id)
   const inPlaylistCount = playlist ? playlist.itemIds.length : 0
   const positionInPlaylist = inPlaylist ? playlistVideos.findIndex((item) => item.id === id) + 1 : 0
   const isLastInPlaylist = inPlaylist && queue.length === 0
+  const previewComments = previewRoots.slice(0, 2)
+  const queueTitle = inPlaylist && playlist ? `Next in ${playlist.title}` : 'Up next'
+  const queueHint =
+    inPlaylist && playlist
+      ? `${queue.length} ${queue.length === 1 ? 'video' : 'videos'} left in this playlist`
+      : `${upNext.length} ${upNext.length === 1 ? 'video' : 'videos'} in queue`
+
+  const toggleSubscribe = () => {
+    const next = actions.toggleFollow(author.id)
+    toast.show(next ? `Subscribed to ${author.name}` : `Unsubscribed from ${author.name}`, {
+      tone: next ? 'success' : 'default',
+    })
+  }
+
+  const toggleBell = () => {
+    const next = !notifying
+    actions.setFollowNotify(author.id, next)
+    toast.show(next ? `Notifications on for ${author.name}` : `Notifications off for ${author.name}`)
+  }
+
+  const toggleDislike = () => {
+    const next = actions.toggleDislike(video.id)
+    toast.show(next ? 'Noted. You disliked this video' : 'Dislike removed', { durationMs: 1400 })
+  }
+
+  const openComment = (commentId: string) => {
+    setAnchorComment(commentId)
+    setCommentsOpen(true)
+  }
+
+  const copyVideoLink = async () => {
+    setMoreOpen(false)
+    const ok = await copyText(absoluteUrl(contentPath(video)))
+    toast.show(ok ? 'Link copied' : 'Could not copy the link', ok ? { tone: 'success' } : { tone: 'error' })
+  }
+
+  const toggleNotInterested = () => {
+    setMoreOpen(false)
+    actions.toggleNotInterested(video.id)
+    toast.show(notInterested ? 'Not interested removed' : "We'll show fewer videos like this")
+  }
+
+  const reportVideo = () => {
+    setMoreOpen(false)
+    toast.show('Thanks. This video was reported.', { tone: 'success' })
+  }
+
+  const remixPath = (kind: 'short' | 'video') => `/upload?type=${kind}${video.soundId ? `&sound=${video.soundId}` : ''}`
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] pb-10 md:px-6 md:py-6 xl:px-8">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="mx-auto w-full max-w-[1440px] pb-12 lg:px-6 lg:py-6 xl:px-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1fr)_356px] xl:grid-cols-[minmax(0,1fr)_396px]">
         <div className="min-w-0">
           {spent ? (
             <div className="flex aspect-video w-full items-center justify-center border-b border-line bg-surface md:rounded-md md:border">
@@ -164,12 +305,12 @@ export function WatchPage() {
           )}
 
           {near && !spent ? (
-            <p role="status" className="px-4 pt-2 text-meta text-accent md:px-0">
+            <p role="status" className="px-4 pt-2 text-meta text-accent lg:px-0">
               {leftMinutes} {leftMinutes === 1 ? 'minute' : 'minutes'} left on your daily limit today.
             </p>
           ) : null}
 
-          <div className="px-4 pt-3 md:px-0 md:pt-4">
+          <div className="px-4 pt-3 lg:px-0 lg:pt-4">
             {inPlaylist && playlist ? (
               <Link
                 to={`/playlists/${playlist.id}`}
@@ -179,106 +320,285 @@ export function WatchPage() {
                 Playing from {playlist.title} · {positionInPlaylist} of {inPlaylistCount}
               </Link>
             ) : null}
-            <h1 className="text-title-2 text-text md:text-title-1">{video.title ?? video.caption}</h1>
-            <p className="mt-1 text-meta text-text-2">
-              {formatCount(viewCount)} views · <time dateTime={video.createdAt}>{formatDate(video.createdAt)}</time>
+
+            <h1 className="break-words text-[20px] font-semibold leading-[26px] tracking-[-0.005em] text-text">
+              {video.title ?? video.caption}
+            </h1>
+
+            {/* One meta line: likes, views, age, and the more link that opens the description sheet. */}
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-meta text-text-2">
+              <span className="font-medium text-text">{formatCount(likeCount)} likes</span>
+              <span aria-hidden="true">·</span>
+              <span>{formatCount(viewCount)} views</span>
+              <span aria-hidden="true">·</span>
+              <time dateTime={video.createdAt}>{ageText(video.createdAt)}</time>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setDescriptionOpen(true)}
+                className="ml-0.5 rounded-sm px-0.5 font-medium text-text-2 underline-offset-2 transition-colors hover:text-text hover:underline"
+              >
+                more
+              </button>
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Link to={`/u/${author.handle}`} aria-label={`${author.name} profile`} className="rounded-full">
-                <Avatar name={author.name} src={author.avatarUrl} size={48} alt="" />
+            {/* Channel row: avatar, name, subscriber count, Subscribe pill and the reminder bell. */}
+            <div className="mt-3 flex items-center gap-2.5">
+              <Link to={`/u/${author.handle}`} aria-label={`${author.name} profile`} className="shrink-0 rounded-full">
+                <Avatar name={author.name} src={author.avatarUrl} size={40} alt="" />
               </Link>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1">
                   <Link to={`/u/${author.handle}`} className="truncate text-body-strong text-text hover:underline">
                     {author.name}
                   </Link>
-                  {author.verified ? <BadgeCheck size={16} strokeWidth={2} className="shrink-0 text-accent" aria-label="Verified" role="img" /> : null}
+                  {author.verified ? (
+                    <BadgeCheck size={15} strokeWidth={2} className="shrink-0 text-accent" aria-label="Verified" role="img" />
+                  ) : null}
                 </div>
                 <p className="truncate text-meta text-text-2">
-                  @{author.handle} · {formatCount(author.followerCount)} followers
+                  @{author.handle} · {formatCount(subscribers)} subscribers
                 </p>
               </div>
-              <Button
-                variant={following ? 'secondary' : 'primary'}
-                size="sm"
-                aria-pressed={following}
-                onClick={() => actions.toggleFollow(author.id)}
-                className="h-9 px-4"
-              >
-                {following ? 'Following' : 'Subscribe'}
-              </Button>
+              {/* You cannot subscribe to yourself, so your own uploads show no Subscribe pill or bell. */}
+              {author.id !== me.id ? (
+                <>
+                  <Button
+                    variant={following ? 'secondary' : 'primary'}
+                    size="sm"
+                    aria-pressed={following}
+                    onClick={toggleSubscribe}
+                    className="h-9 shrink-0 px-4"
+                  >
+                    {following ? 'Subscribed' : 'Subscribe'}
+                  </Button>
+                  {following ? (
+                    <IconButton
+                      label={notifying ? `Turn off notifications for ${author.name}` : `Turn on notifications for ${author.name}`}
+                      aria-pressed={notifying}
+                      onClick={toggleBell}
+                      variant="tonal"
+                      className="-mr-1"
+                    >
+                      {notifying ? (
+                        <Bell size={17} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+                      ) : (
+                        <BellOff size={17} strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                    </IconButton>
+                  ) : null}
+                </>
+              ) : null}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                aria-pressed={liked}
-                aria-label={liked ? `Unlike video, ${formatCount(likeCount)} likes` : `Like video, ${formatCount(likeCount)} likes`}
-                onClick={() => actions.toggleLike(video.id)}
-                className={actionClass(liked)}
-              >
-                <Heart size={18} strokeWidth={1.75} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
-                <span className="tabular-nums" aria-live="polite">
-                  {formatCount(likeCount)}
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-label={`Comments on video, ${commentCount} comments`}
-                onClick={() => setCommentsOpen(true)}
-                className={actionClass(false)}
-              >
-                <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
-                <span className="tabular-nums" aria-live="polite">
-                  {formatCount(commentCount)}
-                </span>
-                <span className="sr-only">comments</span>
-              </button>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-label={saved ? 'Save video to a shelf, saved now' : 'Save video to a shelf'}
-                onClick={() => setShelfOpen(true)}
-                className={actionClass(saved)}
-              >
-                <Bookmark size={18} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
-                {saved ? 'Saved' : 'Save'}
-              </button>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-label="Add video to a playlist"
-                onClick={() => setPlaylistOpen(true)}
-                className={actionClass(false)}
-              >
-                <ListPlus size={18} strokeWidth={1.75} aria-hidden="true" />
-                Playlist
-              </button>
-              <button type="button" aria-haspopup="dialog" aria-label="Share video" onClick={share} className={actionClass(false)}>
-                <Share2 size={18} strokeWidth={1.75} aria-hidden="true" />
-                Share
-              </button>
+            {/* Action row: one joined pill group. Like / Dislike, Share, Save, Remix, more. */}
+            <div className="mt-3.5">
+              <div className={PILL_GROUP} role="group" aria-label="Video actions">
+                <button
+                  type="button"
+                  aria-pressed={liked}
+                  aria-label={liked ? `Unlike video, ${formatCount(likeCount)} likes` : `Like video, ${formatCount(likeCount)} likes`}
+                  onClick={() => actions.toggleLike(video.id)}
+                  className={cn(PILL, liked && 'text-accent hover:bg-accent-soft hover:text-accent')}
+                >
+                  <ThumbsUp size={18} strokeWidth={1.8} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
+                  <span className="tabular-nums" aria-live="polite">
+                    {formatCount(likeCount)}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={disliked}
+                  aria-label={disliked ? 'Remove dislike' : 'Dislike video'}
+                  onClick={toggleDislike}
+                  className={cn(PILL, 'px-3', disliked && 'text-accent hover:bg-accent-soft hover:text-accent')}
+                >
+                  <ThumbsDown size={18} strokeWidth={1.8} fill={disliked ? 'currentColor' : 'none'} aria-hidden="true" />
+                </button>
+                <span aria-hidden="true" className={PILL_DIVIDER} />
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={`Share video, ${formatCount(shareCount)} shares`}
+                  onClick={() => setShareOpen(true)}
+                  className={PILL}
+                >
+                  <Share2 size={18} strokeWidth={1.8} aria-hidden="true" />
+                  <span className="tabular-nums">{formatCount(shareCount)}</span>
+                </button>
+                <span aria-hidden="true" className={PILL_DIVIDER} />
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={saved ? 'Save video to a shelf, saved now' : 'Save video to a shelf'}
+                  onClick={() => setShelfOpen(true)}
+                  className={cn(PILL, saved && 'text-accent hover:bg-accent-soft hover:text-accent')}
+                >
+                  <Bookmark size={18} strokeWidth={1.8} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+                  {saved ? 'Saved' : 'Save'}
+                </button>
+                <span aria-hidden="true" className={PILL_DIVIDER} />
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label="Remix this video"
+                  onClick={() => setRemixOpen(true)}
+                  className={PILL}
+                >
+                  <Music2 size={18} strokeWidth={1.8} aria-hidden="true" />
+                  Remix
+                </button>
+                <span aria-hidden="true" className={PILL_DIVIDER} />
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label="More actions"
+                  onClick={() => setMoreOpen(true)}
+                  className={cn(PILL, 'px-3')}
+                >
+                  <MoreHorizontal size={20} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
-            <p className="mt-4 whitespace-pre-line break-words text-body-sm text-text">
-              <HashtagText text={video.caption} />
-            </p>
-            <SoundCredit soundId={video.soundId} authorId={video.authorId} className="mt-3" />
+            {/* Comments preview card: count, sort, composer entry and the top comments. */}
+            <section aria-labelledby="watch-comments-heading" className="mt-4 rounded-md border border-line bg-surface">
+              <div className="flex items-center justify-between gap-3 px-3.5 pt-3">
+                <h2 id="watch-comments-heading" className="flex items-baseline gap-1.5 text-body-strong text-text">
+                  Comments
+                  <span className="text-meta font-normal tabular-nums text-text-2" aria-live="polite">
+                    {commentCount}
+                  </span>
+                </h2>
+                <div role="group" aria-label="Sort comments" className="inline-flex items-center rounded-full border border-line p-0.5 text-meta">
+                  {(['top', 'newest'] as const).map((entry) => (
+                    <button
+                      key={entry}
+                      type="button"
+                      aria-pressed={previewSort === entry}
+                      onClick={() => setPreviewSort(entry)}
+                      className={cn(
+                        'h-7 rounded-full px-3 font-medium transition-colors duration-[120ms]',
+                        previewSort === entry ? 'bg-surface-2 text-text' : 'text-text-2 hover:text-text',
+                      )}
+                    >
+                      {entry === 'top' ? 'Top' : 'Newest'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 px-3.5 py-3">
+                <Avatar name={me.name} src={me.avatarUrl} size={32} alt="" />
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label="Add a comment"
+                  onClick={() => {
+                    setAnchorComment(null)
+                    setCommentsOpen(true)
+                  }}
+                  className="h-9 min-w-0 flex-1 truncate rounded-full border border-line bg-surface-2 px-3.5 text-left text-body-sm text-text-3 transition-colors duration-[120ms] hover:bg-surface-3 hover:text-text-2"
+                >
+                  Comment…
+                </button>
+              </div>
+
+              {previewComments.length === 0 ? (
+                <p className="border-t border-line px-3.5 py-3 text-body-sm text-text-2">
+                  No comments yet. Start the conversation.
+                </p>
+              ) : (
+                <ul className="border-t border-line">
+                  {previewComments.map((comment) => {
+                    const commentAuthor = getUser(state, comment.authorId)
+                    if (!commentAuthor) return null
+                    const replies = threadComments.filter((entry) => entry.parentId === comment.id).length
+                    const likes = likeTotal(comment)
+                    return (
+                      <li key={comment.id} className="border-b border-line last:border-b-0">
+                        <button
+                          type="button"
+                          onClick={() => openComment(comment.id)}
+                          className="flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors duration-[120ms] hover:bg-surface-2"
+                        >
+                          <Avatar name={commentAuthor.name} src={commentAuthor.avatarUrl} size={32} alt="" />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-x-1.5 text-meta text-text-2">
+                              <span className="font-semibold text-text">{commentAuthor.name}</span>
+                              {comment.authorId === video.authorId ? (
+                                <span className="rounded-xs bg-accent-soft px-1 py-px text-[10px] font-semibold uppercase leading-3 tracking-wide text-accent">
+                                  Creator
+                                </span>
+                              ) : null}
+                              <span aria-hidden="true">·</span>
+                              <span>{relativeTime(comment.createdAt)}</span>
+                              {comment.pinned ? (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span>Pinned</span>
+                                </>
+                              ) : null}
+                            </span>
+                            <span className="mt-0.5 line-clamp-3 block whitespace-pre-wrap break-words text-body-sm leading-5 text-text">
+                              {comment.text}
+                            </span>
+                            <span className="mt-1 flex flex-wrap items-center gap-x-2 text-meta text-text-2">
+                              {likes > 0 ? (
+                                <span className="tabular-nums">
+                                  {formatCount(likes)} {likes === 1 ? 'like' : 'likes'}
+                                </span>
+                              ) : null}
+                              {replies > 0 ? (
+                                <span className="tabular-nums">
+                                  {replies} {replies === 1 ? 'reply' : 'replies'}
+                                </span>
+                              ) : null}
+                              <span className="ml-auto inline-flex items-center gap-0.5 font-medium text-accent">
+                                Open thread
+                                <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
+                              </span>
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+
+              {commentCount > 0 ? (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setAnchorComment(null)
+                    setCommentsOpen(true)
+                  }}
+                  className="flex w-full items-center justify-between gap-2 border-t border-line px-3.5 py-2.5 text-left text-body-sm font-semibold text-accent transition-colors duration-[120ms] hover:bg-surface-2"
+                >
+                  View all {commentCount} {commentCount === 1 ? 'comment' : 'comments'}
+                  <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+                </button>
+              ) : null}
+            </section>
           </div>
         </div>
 
-        <aside aria-label={inPlaylist && playlist ? `Playlist ${playlist.title}` : 'Up next'} className="min-w-0 px-4 md:px-0">
-          <div className="flex items-center justify-between gap-3 pb-2">
-            <h2 className="min-w-0 truncate text-title-3 text-text">
-              {inPlaylist && playlist ? `Next in ${playlist.title}` : 'Up next'}
-            </h2>
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="text-meta text-text-2">Autoplay next</span>
+        <aside aria-label={inPlaylist && playlist ? `Playlist ${playlist.title}` : 'Up next'} className="min-w-0 px-4 pb-2 lg:px-0">
+          <div className="flex items-end justify-between gap-3 pb-2">
+            <div className="min-w-0">
+              <h2 className="truncate text-title-3 text-text">{queueTitle}</h2>
+              <p className="mt-0.5 truncate text-meta text-text-3">{queueHint}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2 pb-0.5">
+              <span className="text-meta text-text-2">Autoplay</span>
               <Switch
                 checked={state.settings.autoplay}
-                onChange={(next) => actions.updateSettings({ autoplay: next })}
+                onChange={(next) => {
+                  actions.updateSettings({ autoplay: next })
+                  toast.show(next ? 'Autoplay on' : 'Autoplay off', { durationMs: 1400 })
+                }}
                 label="Autoplay next"
               />
             </div>
@@ -312,6 +632,7 @@ export function WatchPage() {
           )}
         </aside>
       </div>
+
       <SaveToShelfSheet item={video} open={shelfOpen} onClose={() => setShelfOpen(false)} />
       <AddToPlaylistSheet item={video} open={playlistOpen} onClose={() => setPlaylistOpen(false)} />
       <CommentsSheet
@@ -325,6 +646,80 @@ export function WatchPage() {
         initialCommentId={anchorComment}
       />
       <ShareSheet item={video} open={shareOpen} onClose={() => setShareOpen(false)} />
+
+      {/* "more": the full description in a sheet, like the YouTube description panel. */}
+      <Sheet
+        open={descriptionOpen}
+        onClose={() => setDescriptionOpen(false)}
+        title={video.title ?? 'Description'}
+        description={`${formatCount(viewCount)} views · ${formatDate(video.createdAt)}`}
+      >
+        <div className="flex flex-col gap-3 pt-1">
+          <p className="whitespace-pre-line break-words text-body-sm text-text">
+            <HashtagText text={video.caption} />
+          </p>
+          <SoundCredit soundId={video.soundId} authorId={video.authorId} />
+          <p className="text-meta text-text-2">
+            {formatCount(likeCount)} likes · {formatCount(commentCount)} comments · {formatCount(shareCount)} shares
+          </p>
+          <p className="text-meta text-text-3">
+            Posted {formatDate(video.createdAt)} by @{author.handle}
+          </p>
+        </div>
+      </Sheet>
+
+      {/* Remix: open Create with this sound already chosen. */}
+      <Sheet open={remixOpen} onClose={() => setRemixOpen(false)} title="Remix this video" description={`@${author.handle}`}>
+        <div className="flex flex-col gap-3 pt-1">
+          <p className="text-body-sm text-text-2">
+            Make your own clip with the same sound. It opens in Create with{' '}
+            {sound ? `"${sound.title}"` : 'the original audio'} already chosen.
+          </p>
+          <SoundCredit soundId={video.soundId} authorId={video.authorId} />
+          <div className="flex flex-wrap gap-2 pt-1">
+            <ButtonLink to={remixPath('short')} onClick={() => setRemixOpen(false)}>
+              Make a Short
+            </ButtonLink>
+            <ButtonLink to={remixPath('video')} variant="secondary" onClick={() => setRemixOpen(false)}>
+              Make a video
+            </ButtonLink>
+          </div>
+        </div>
+      </Sheet>
+
+      {/* "..." menu: every row does something real. */}
+      <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Video options" description={video.title ?? undefined}>
+        <div role="menu" aria-label="Video options" className="flex flex-col pb-1">
+          <button type="button" role="menuitem" onClick={toggleNotInterested} className={SHEET_ROW}>
+            <Flag size={18} strokeWidth={1.75} aria-hidden="true" />
+            {notInterested ? 'Undo "Not interested"' : 'Not interested'}
+          </button>
+          <button type="button" role="menuitem" onClick={() => void copyVideoLink()} className={SHEET_ROW}>
+            <Link2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            Copy link
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMoreOpen(false)
+              setPlaylistOpen(true)
+            }}
+            className={SHEET_ROW}
+          >
+            <ListPlus size={18} strokeWidth={1.75} aria-hidden="true" />
+            Save to playlist
+          </button>
+          <Link to={`/u/${author.handle}`} onClick={() => setMoreOpen(false)} role="menuitem" className={SHEET_ROW}>
+            <BadgeCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+            Open channel
+          </Link>
+          <button type="button" role="menuitem" onClick={reportVideo} className={SHEET_ROW}>
+            <Flag size={18} strokeWidth={1.75} aria-hidden="true" />
+            Report video
+          </button>
+        </div>
+      </Sheet>
     </div>
   )
 }

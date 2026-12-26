@@ -8,6 +8,7 @@ import {
   History,
   House,
   ListVideo,
+  Plus,
   type LucideIcon,
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
@@ -75,6 +76,7 @@ export function SideRail() {
       <nav aria-label="Primary" className="flex flex-col gap-2">
         <RailItem to="/" icon={House} label="Home" active={pathname === '/'} />
         <RailItem to="/shorts" icon={Clapperboard} label="Shorts" active={pathname.startsWith('/shorts')} />
+        <RailItem to="/upload" icon={Plus} label="Create" active={pathname === '/upload'} />
         <RailItem
           to="/inbox"
           icon={Bell}

@@ -1,29 +1,13 @@
-import {
-  ArrowLeft,
-  Bell,
-  CircleUserRound,
-  History,
-  Link2,
-  LogOut,
-  MessageCircleMore,
-  MoreHorizontal,
-  Pencil,
-  Search,
-  Settings,
-  Share2,
-  Upload,
-} from 'lucide-react'
+import { ArrowLeft, History, Link2, MoreHorizontal, Pencil, Settings, Share2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useMatches, useNavigate, useParams } from 'react-router'
 import { cn } from '../../lib/cn'
 import { useAppState } from '../../store/appStore'
 import { getInboxCounts, getSessionUser, resolveUser } from '../../store/selectors'
 import { readRouteHandle, type TopBarConfig } from '../../types/chrome'
-import { Avatar } from '../ui/Avatar'
 import { Badge } from '../ui/Badge'
-import { ButtonLink } from '../ui/Button'
 import { IconButton, IconLink } from '../ui/IconButton'
-import { Logo } from '../ui/Logo'
+import { Wordmark } from '../ui/Logo'
 import { Sheet } from '../ui/Sheet'
 import { useToast } from '../ui/Toast'
 
@@ -154,6 +138,28 @@ function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
   )
 }
 
+/** Magnifier: thin 1.8px stroke, round caps, 24px, drawn on the same grid as the chat bubble. */
+function SearchGlyph() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="10.9" cy="10.9" r="6.9" />
+      <path d="M16 16l4.7 4.7" />
+    </svg>
+  )
+}
+
+/**
+ * Messenger style chat bubble: round body with a soft tail at the bottom left, no bolt inside.
+ * Thin 1.8px stroke, round caps, 24px. The unread number sits on the icon, never inside it.
+ */
+function ChatGlyph() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3.6c-4.9 0-8.8 3.5-8.8 7.9 0 2.6 1.3 4.9 3.3 6.4v2.9l3.2-1.7c.7.2 1.5.3 2.3.3 4.9 0 8.8-3.5 8.8-7.9S16.9 3.6 12 3.6Z" />
+    </svg>
+  )
+}
+
 export function TopBar() {
   const matches = useMatches()
   const params = useParams()
@@ -163,9 +169,8 @@ export function TopBar() {
   const state = useAppState()
   const me = getSessionUser(state)
   const unreadMessages = getInboxCounts(state).messages
-  const toast = useToast()
-  const [accountOpen, setAccountOpen] = useState(false)
-  const closeAccount = useCallback(() => setAccountOpen(false), [])
+  // When notifications are paused the number is hidden and the icon carries a plain dot.
+  const countsShown = !state.settings.pauseAllNotifications
   const config = findTopBar(matches)
 
   if (!config) return null
@@ -186,9 +191,9 @@ export function TopBar() {
   const title = resolvedTitle ?? ''
   const showBack = config.mode === 'back'
   const showLockup = config.mode === 'lockup'
+  const messagesLabel = unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : 'Messages'
 
   return (
-    <>
     <header
       className={cn(
         'sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)] transition-[border-color] duration-200 ease-out',
@@ -196,140 +201,50 @@ export function TopBar() {
         config.phoneOverlay && 'hidden md:block',
       )}
     >
-      <div className="flex h-14 items-center gap-1 px-4 md:h-14 md:gap-3 md:px-6 xl:h-16 xl:px-8">
-        <div className="flex min-w-0 flex-1 items-center gap-0.5 md:flex-none md:basis-[160px] md:gap-1 xl:basis-[220px]">
+      <div className="flex h-14 items-center gap-1 px-3 md:h-14 md:px-5 xl:h-16 xl:px-8">
+        <div className="flex min-w-0 flex-1 items-center gap-0.5">
           {showBack ? (
-            <IconButton label="Go back" onClick={goBack} className="-ml-2.5 text-text md:ml-0">
+            <IconButton label="Go back" onClick={goBack} className="-ml-1.5 text-text">
               <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
             </IconButton>
           ) : null}
           {showLockup ? (
-            <>
-              <Link to="/" aria-label="Vela home" className="inline-flex min-h-11 items-center rounded-md pr-2 md:hidden">
-                <Logo size="sm" />
-              </Link>
-              <span className="hidden truncate text-[20px] font-semibold leading-6 tracking-[-0.01em] text-text md:inline">
-                Home
-              </span>
-            </>
+            <Link to="/" aria-label="Vela home" className="inline-flex min-h-11 items-center rounded-md px-1 md:px-0.5">
+              <Wordmark />
+            </Link>
           ) : (
-            <span className="truncate text-[20px] font-semibold leading-6 tracking-[-0.01em] text-text">{title}</span>
+            <span className="truncate px-1 text-[20px] font-semibold leading-6 tracking-[-0.01em] text-text">{title}</span>
           )}
         </div>
 
-        <Link
-          to="/search"
-          aria-label="Search Vela"
-          className="hidden h-11 w-full min-w-0 flex-1 items-center gap-2 rounded-full border border-line bg-surface-2 pl-4 pr-1 text-body text-text-2 transition-colors duration-[120ms] hover:bg-surface-3 md:flex md:max-w-[480px] xl:h-12 xl:max-w-[560px]"
-        >
-          <Search size={20} strokeWidth={1.75} aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">Search Vela</span>
-          <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-bg text-text xl:size-10">
-            <Search size={20} strokeWidth={1.75} />
-          </span>
-        </Link>
-
-        <div className="hidden min-w-0 flex-1 items-center justify-end gap-1 md:flex xl:gap-2">
-          <ButtonLink to="/upload" variant="secondary" className="hidden xl:inline-flex">
-            <Upload size={20} strokeWidth={1.75} aria-hidden="true" />
-            Upload
-          </ButtonLink>
-          <IconLink to="/upload" label="Upload" className="text-text xl:hidden">
-            <Upload size={24} strokeWidth={1.75} aria-hidden="true" />
+        <div className="flex shrink-0 items-center gap-0.5 md:gap-1">
+          <IconLink to="/search" label="Search" className="text-text">
+            <SearchGlyph />
           </IconLink>
           <span className="relative inline-flex">
-            <IconLink
-              to="/inbox?tab=messages"
-              label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : 'Messages'}
-              className="text-text"
-            >
-              <MessageCircleMore size={24} strokeWidth={1.75} aria-hidden="true" />
+            <IconLink to="/inbox?tab=messages" label={messagesLabel} className="text-text">
+              <ChatGlyph />
             </IconLink>
-            <Badge
-              variant="count"
-              count={unreadMessages}
-              className="pointer-events-none absolute right-0.5 top-0.5 border-2 border-bg"
-            />
+            {unreadMessages > 0 ? (
+              countsShown ? (
+                <Badge
+                  variant="count"
+                  count={unreadMessages}
+                  max={99}
+                  className="pointer-events-none absolute right-0.5 top-0.5 border-2 border-bg"
+                />
+              ) : (
+                <Badge
+                  variant="dot"
+                  count={1}
+                  label={`${unreadMessages} unread`}
+                  className="pointer-events-none absolute right-1.5 top-1.5 size-2.5 border-2 border-bg"
+                />
+              )
+            ) : null}
           </span>
-          <IconLink to="/inbox" label="Inbox" className="text-text">
-            <Bell size={24} strokeWidth={1.75} aria-hidden="true" />
-          </IconLink>
-          {config.settingsLink ? (
-            <IconLink to="/settings" label="Settings" className="text-text">
-              <Settings size={24} strokeWidth={1.75} aria-hidden="true" />
-            </IconLink>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setAccountOpen(true)}
-            aria-label="Account menu"
-            aria-haspopup="dialog"
-            className="ml-1 rounded-full"
-          >
-            <Avatar name={me.name} src={me.avatarUrl} size={32} alt={me.name} />
-          </button>
         </div>
-
-        {config.messages ? (
-          <span className="relative inline-flex md:hidden">
-            <IconLink
-              to="/inbox?tab=messages"
-              label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : 'Messages'}
-              className="text-text"
-            >
-              <MessageCircleMore size={24} strokeWidth={1.75} aria-hidden="true" />
-            </IconLink>
-            <Badge
-              variant="count"
-              count={unreadMessages}
-              className="pointer-events-none absolute right-0.5 top-0.5 border-2 border-bg"
-            />
-          </span>
-        ) : null}
-        {config.search ? (
-          <IconLink
-            to="/search"
-            label="Search"
-            className={cn('text-text md:hidden', !config.settingsLink && '-mr-2.5')}
-          >
-            <Search size={24} strokeWidth={1.75} aria-hidden="true" />
-          </IconLink>
-        ) : null}
-        {config.settingsLink ? (
-          <IconLink to="/settings" label="Settings" className="-mr-2.5 text-text md:hidden">
-            <Settings size={24} strokeWidth={1.75} aria-hidden="true" />
-          </IconLink>
-        ) : null}
       </div>
     </header>
-    {/* Shell avatar menu: account-style entries. Sign out is a plain line; the demo has no account. */}
-    <Sheet open={accountOpen} onClose={closeAccount} title={me.name} description={`@${me.handle}`}>
-      <div className="flex flex-col pb-1">
-        <Link to="/profile" onClick={closeAccount} className={MENU_ROW}>
-          <CircleUserRound size={18} strokeWidth={1.75} aria-hidden="true" />
-          Your profile
-        </Link>
-        <Link to="/activity" onClick={closeAccount} className={MENU_ROW}>
-          <History size={18} strokeWidth={1.75} aria-hidden="true" />
-          Your activity
-        </Link>
-        <Link to="/settings" onClick={closeAccount} className={MENU_ROW}>
-          <Settings size={18} strokeWidth={1.75} aria-hidden="true" />
-          Settings
-        </Link>
-        <button
-          type="button"
-          onClick={() => {
-            closeAccount()
-            toast.show('This demo has no account. Signing out clears nothing.')
-          }}
-          className={MENU_ROW}
-        >
-          <LogOut size={18} strokeWidth={1.75} aria-hidden="true" />
-          Sign out
-        </button>
-      </div>
-    </Sheet>
-    </>
   )
 }

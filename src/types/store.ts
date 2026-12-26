@@ -29,6 +29,8 @@ export interface AppState {
   settings: Settings
   follows: Follow[]
   likes: Like[]
+  /** Content ids the demo user disliked. Liking a video clears its dislike, and the other way round. */
+  dislikes: string[]
   saves: Save[]
   comments: Comment[]
   commentLikes: string[]

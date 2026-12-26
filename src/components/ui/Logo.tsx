@@ -28,13 +28,26 @@ export function SailMark({ size = 28, className }: SailMarkProps) {
   )
 }
 
-/** Sail V mark plus wordmark. Wordmark is 20px semibold, lowercase. */
-export function Logo({ className, size = 'md' }: { className?: string; size?: 'sm' | 'md' }) {
-  const mark = size === 'sm' ? 24 : 28
+/**
+ * Vela wordmark: real text set in Grand Hotel (SIL OFL 1.1), a self-hosted script loaded from
+ * src/assets/fonts with font-display swap. Same idea as Instagram's script name in the top bar:
+ * no image, so the text scales, reads in both themes and keeps an accessible name from its link.
+ * Burgundy in light theme, the lighter accent in dark theme (both from the accent token).
+ */
+export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-2', className)}>
-      <SailMark size={mark} />
-      <span className="text-[20px] font-semibold leading-none tracking-[-0.02em] text-text">vela</span>
+    <span
+      className={cn(
+        'select-none font-wordmark text-[26px] font-normal leading-none tracking-[0.005em] text-accent',
+        className,
+      )}
+    >
+      Vela
     </span>
   )
+}
+
+/** Wordmark only. Kept as an alias so older call sites keep working. */
+export function Logo({ className }: { className?: string; size?: 'sm' | 'md' }) {
+  return <Wordmark className={className} />
 }

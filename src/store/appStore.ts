@@ -47,6 +47,7 @@ export function createDefaultState(): AppState {
       createdAt: now,
     })),
     likes: [],
+    dislikes: [],
     saves: [],
     comments: [],
     commentLikes: [],
@@ -160,6 +161,7 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
     sessionUserId: stored.sessionUserId || base.sessionUserId,
     follows: Array.isArray(stored.follows) ? stored.follows : base.follows,
     likes: Array.isArray(stored.likes) ? stored.likes : base.likes,
+    dislikes: Array.isArray(stored.dislikes) ? stored.dislikes : base.dislikes,
     saves: storedSaves,
     comments: Array.isArray(stored.comments) ? stored.comments : base.comments,
     commentLikes: Array.isArray(stored.commentLikes) ? stored.commentLikes : base.commentLikes,
@@ -351,10 +353,27 @@ export const actions = {
       return {
         ...current,
         likes: exists ? current.likes.filter((like) => like.contentId !== contentId) : [...current.likes, { contentId, createdAt: nowIso() }],
+        // A like replaces a dislike on the same item.
+        dislikes: exists ? current.dislikes : current.dislikes.filter((id) => id !== contentId),
         notifications: exists ? current.notifications : withLocalNotification(current, { type: 'like', contentId }),
       }
     })
     return liked
+  },
+
+  /** Thumbs down. Tapping again removes it; a dislike removes a like on the same item. */
+  toggleDislike(contentId: string): boolean {
+    let disliked = false
+    setState((current) => {
+      const exists = current.dislikes.includes(contentId)
+      disliked = !exists
+      return {
+        ...current,
+        dislikes: exists ? current.dislikes.filter((id) => id !== contentId) : [...current.dislikes, contentId],
+        likes: exists ? current.likes : current.likes.filter((like) => like.contentId !== contentId),
+      }
+    })
+    return disliked
   },
 
   /** Quick bookmark toggle: adds to one shelf or removes the item from every shelf. */

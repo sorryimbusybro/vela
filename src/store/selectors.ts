@@ -56,6 +56,11 @@ export function isLiked(state: AppState, contentId: string): boolean {
   return state.likes.some((like) => like.contentId === contentId)
 }
 
+/** Whether the demo user gave this item a thumbs down on this device. */
+export function isDisliked(state: AppState, contentId: string): boolean {
+  return (state.dislikes ?? []).includes(contentId)
+}
+
 export function isSaved(state: AppState, contentId: string): boolean {
   return state.saves.some((save) => save.contentId === contentId)
 }

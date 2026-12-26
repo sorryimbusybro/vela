@@ -191,6 +191,8 @@ export function UploadPage() {
   const [params] = useSearchParams()
   const draftId = params.get('draft')
   const initialType = params.get('type')
+  // Remix links from Watch open Create with that sound already chosen.
+  const initialSound = params.get('sound')
 
   const [files, setFilesState] = useState<LocalFile[]>([])
   const filesRef = useRef<LocalFile[]>([])
@@ -209,7 +211,9 @@ export function UploadPage() {
   const [commentsEnabled, setCommentsEnabled] = useState(state.settings.commentsAudience !== 'nobody')
   const [location, setLocation] = useState('')
   const [selectedShelves, setSelectedShelves] = useState<string[]>([])
-  const [soundId, setSoundId] = useState<string | null>(null)
+  const [soundId, setSoundId] = useState<string | null>(() =>
+    initialSound && SOUNDS_BY_ID[initialSound] ? initialSound : null,
+  )
   const [soundOpen, setSoundOpen] = useState(false)
   const [moods, setMoods] = useState<Mood[]>([])
   const [creatingShelf, setCreatingShelf] = useState(false)

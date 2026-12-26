@@ -119,6 +119,14 @@ Piece 19 is in place: leftover features and rough edges. Research notes are at t
 - **Checks:** typecheck, lint and both builds pass. On a fresh profile the piece 19 flows were clicked through (upload with three shapes, comment add/reply/like/edit/delete/reload, trimmed play and scrub, catch-up open and mark all, export download and JSON check), and a sweep at 320, 390, 768 and 1440 in light and dark found no horizontal overflow, no console errors and no install bar on wide screens. Screenshots `piece19-upload-shapes`, `piece19-upload-comments`, `piece19-watch-trim` and `piece19-export-success` were reviewed. The live site was checked after deploy.
 - **Still open:** a real phone check of the shape chips and the trim handles by thumb, and the iOS install bar above the bottom bar. Gen Z should decide the default shapes for a video upload and whether catch-up covers uploads only.
 
+Piece 20 is in place: the header wordmark, real header icons and a YouTube-level Watch page. Research notes are at the end of [docs/RESEARCH-LIVE.md](docs/RESEARCH-LIVE.md).
+
+- **Header wordmark:** the app icon is gone from the top bar. The bar starts with "Vela" in a script logotype, the way Instagram sets its name. The font is Grand Hotel (SIL OFL 1.1), self-hosted from `src/assets/fonts` with its licence file, loaded with `font-display: swap` and a serif fallback so text is never invisible. Grand Hotel and Yellowtail were both tried at 26px; Grand Hotel reads closest to the Instagram script. The wordmark is real text in a link named "Vela home", uses burgundy `#7E1F31` in light and the lighter accent in dark, and sits on the same centre line as the icons. The side rail shows the same wordmark at 1440. Credits are in [CREDITS.md](CREDITS.md).
+- **Real header icons:** two icons on the right, Search and Messages, at every width. Messages is a round chat bubble with a soft tail and no bolt inside. Both are 24px with a 1.8px stroke, round caps and 44px tap targets. The unread badge is burgundy with white text and shows `99+` past 99; when notifications are paused it becomes a plain dot. The old header extras are removed; Upload is still on the bottom bar on phones and in a new Create item in the side rail on desktop. The top bar is still a plain sticky bar with the hairline after scroll, and the tabs sit right under it.
+- **Watch page:** the player sits at the top, full width, with its full chrome. Under it come the title, one meta line (likes, views, age and a "more" link that opens the description sheet), the channel row with avatar, subscriber count, Subscribe pill and reminder bell, and one joined action pill group: Like with count, Dislike, Share with the repost count, Save, Remix and a "..." menu. Remix opens Create with the video's sound chosen. A comments card shows the count, Top / Newest sort, a "Comment…" input that opens the composer, the top comments and "View all N comments"; the full thread is the same sheet and the count matches everywhere. Up next has real rows, the autoplay switch and a queue line. At 1024px and up the page is two columns with Up next on the right; on phones everything stacks under the video. Trim playback is unchanged.
+- **Checks:** typecheck, lint and both builds pass. Dev checks covered the wordmark font load and colours in both themes, header icon size and position, tabs under the top bar, every Watch action (like, dislike, subscribe, bell, sheets, more menu, Remix link, comment add and reload, trimmed playback start/stop/replay), and a sweep at 320, 390, 768 and 1440 in light and dark with no horizontal overflow and 0 console errors. Screenshots `piece20-header-390-light`, `piece20-header-390-dark`, `piece20-header-1440-light`, `piece20-header-1440-dark`, `piece20-watch-phone`, `piece20-watch-1440`, `piece20-watch-trim` and `piece20-comment-composer` were reviewed. The live site was checked after deploy.
+- **Still open:** a real phone check of the header bubble and badge, the action pill row scroll and the comment composer over the soft keyboard. Gen Z should decide whether the wordmark appears on every tab or Home only, whether Save keeps its text label on phones, and whether Dislike does anything beyond a private local mark.
+
 ## Docs
 
 - [Research](docs/RESEARCH.md): what TikTok, Instagram and YouTube do, with numbers and sources.
@@ -127,6 +135,7 @@ Piece 19 is in place: leftover features and rough edges. Research notes are at t
 - [Plan](docs/PLAN.md): features, routes, data model, build order and what done means.
 - [Design comparison](docs/COMPARISON.md): Vela vs YouTube, X, Reddit, TikTok and Kuaishou by element, with what changed in the finish pass.
 - [Live research](docs/RESEARCH-LIVE.md): what was opened in the real apps for the polish pass, signed out, and the build rules taken from it.
+- [Credits](CREDITS.md): fonts, media and open-source licences, including the SIL OFL licence for the Grand Hotel wordmark font.
 
 ## Screenshots
 
@@ -268,8 +277,24 @@ Piece 19 is in place: leftover features and rough edges. Research notes are at t
 
 ![Vela Data settings with the export success line and file name on a phone in light theme](docs/screenshots/piece19-export-success.png)
 
+![Vela Home header with the script Vela wordmark, search icon and messages icon with a count badge on a phone in light theme](docs/screenshots/piece20-header-390-light.png)
+
+![Vela Home header with the script Vela wordmark, search icon and messages icon with a count badge on a phone in dark theme](docs/screenshots/piece20-header-390-dark.png)
+
+![Vela Home header at 1440 with the side rail wordmark, the top bar wordmark and the two header icons in light theme](docs/screenshots/piece20-header-1440-light.png)
+
+![Vela Home header at 1440 with the side rail wordmark, the top bar wordmark and the two header icons in dark theme](docs/screenshots/piece20-header-1440-dark.png)
+
+![Vela Watch page on a phone in light theme with the player, title, meta line, channel row, action pill group, comments card and Up next](docs/screenshots/piece20-watch-phone.png)
+
+![Vela Watch page at 1440 in light theme with the player and comments on the left and Up next on the right](docs/screenshots/piece20-watch-1440.png)
+
+![Vela Watch page on a trimmed clip showing 0:05 / 0:08 paused on a phone in light theme](docs/screenshots/piece20-watch-trim.png)
+
+![Vela comment composer open over the Watch page on a phone in light theme](docs/screenshots/piece20-comment-composer.png)
+
 ## Live app
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the range that Watch plays, and a clip with no trim plays in full. The polish pass (piece 12), piece 13 (playlists, stories, time budget, moods, PWA install and offline checks), piece 14 (UI and UX quality pass: auto-hide header, quiet moods, sound disc, card order, Messages screen) piece 15 (Instagram style chat screen: composer, bubbles, reactions, rich cards, voice notes, requests), piece 17 (header scroll second pass), piece 18 (header scroll third pass: top bar always stuck, Home tabs scroll with the feed, scroll hide system removed) and piece 19 (cross-post one upload, comments on uploads, trim playback in Watch, catch-up, JSON data export, phone-only install strip) are done. Still open: a real phone check by Gen Z of the plain scrolling feel, the upload shape chips and trim handles, hold 2x on Shorts, chat double tap and long press, voice note recording, the soft keyboard over the composer, the iOS install bar, and the Add to Home Screen steps on an iPhone. The optional back end comes next, as its own piece (piece 20) and only after Gen Z's input.
+The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the range that Watch plays, and a clip with no trim plays in full. The polish pass (piece 12), piece 13 (playlists, stories, time budget, moods, PWA install and offline checks), piece 14 (UI and UX quality pass: auto-hide header, quiet moods, sound disc, card order, Messages screen) piece 15 (Instagram style chat screen: composer, bubbles, reactions, rich cards, voice notes, requests), piece 17 (header scroll second pass), piece 18 (header scroll third pass: top bar always stuck, Home tabs scroll with the feed, scroll hide system removed), piece 19 (cross-post one upload, comments on uploads, trim playback in Watch, catch-up, JSON data export, phone-only install strip) and piece 20 (script Vela wordmark, two real header icons, YouTube-style Watch page) are done. Still open: a real phone check by Gen Z of the plain scrolling feel, the header bubble and badge, the upload shape chips and trim handles, the Watch action pill row and comment composer over the soft keyboard, hold 2x on Shorts, chat double tap and long press, voice note recording, the iOS install bar, and the Add to Home Screen steps on an iPhone. The optional back end comes next, as its own piece (piece 21) and only after Gen Z's input.
