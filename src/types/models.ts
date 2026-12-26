@@ -2,6 +2,9 @@ export type Mood = 'chill' | 'hype' | 'learn' | 'funny' | 'latenight'
 
 export type ContentKind = 'short' | 'video' | 'post' | 'story'
 
+/** The three shapes one upload can go out as. A story is never a cross-post shape. */
+export type ContentShape = 'post' | 'short' | 'video'
+
 export type Aspect = '9:16' | '16:9' | '4:5' | '1:1' | '3:4'
 
 export type Visibility = 'public' | 'followers' | 'private'
@@ -57,7 +60,10 @@ export interface Media {
 /** One content table holds shorts, videos, posts and stories. */
 export interface ContentItem {
   id: string
+  /** Primary shape. Also where the item lands first when opened from its own link. */
   kind: ContentKind
+  /** Uploads only: every shape this one upload appears as. Seeds and older uploads have none and use kind. */
+  shapes?: ContentShape[]
   authorId: string
   media: Media[]
   title: string | null
@@ -241,6 +247,8 @@ export interface Sound {
 export interface Draft {
   id: string
   kind: 'short' | 'video' | 'post'
+  /** Shapes picked on the Create screen. Older drafts have none and use kind. */
+  shapes?: ContentShape[]
   caption: string
   visibility: Visibility
   commentsEnabled: boolean

@@ -330,7 +330,12 @@ export function ProfilePage() {
           </div>
         </div>
 
-        <ProfileGrid items={activeTab.items} emptyText={emptyText} onOpenPost={setOpenPost} />
+        <ProfileGrid
+          items={activeTab.items}
+          shape={activeTab.id === 'posts' ? 'post' : activeTab.id === 'shorts' ? 'short' : activeTab.id === 'videos' ? 'video' : undefined}
+          emptyText={emptyText}
+          onOpenPost={setOpenPost}
+        />
       </div>
 
       <Sheet open={unfollowOpen} onClose={closeUnfollow} title={`Unfollow @${user.handle}?`}>

@@ -139,7 +139,7 @@ function PostMedia({
         {media.map((entry, mediaIndex) => (
           <div key={entry.id} className="relative size-full shrink-0 snap-center">
             <img
-              src={entry.url}
+              src={entry.type === 'video' ? (entry.posterUrl ?? entry.url) : entry.url}
               alt={entry.alt}
               width={entry.width}
               height={entry.height}

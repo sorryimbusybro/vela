@@ -34,6 +34,27 @@ function rateLabel(value: number): string {
   return value === 1 ? 'Normal' : `${value}x`
 }
 
+interface PlayRange {
+  start: number
+  end: number
+  length: number
+  trimmed: boolean
+}
+
+/**
+ * Playable range of a clip. Uploads carry a trim in and trim out point; a clip with no trim
+ * (or a full-length trim) plays from 0 to its whole length, exactly as before.
+ */
+function trimRange(total: number, trimStart?: number, trimEnd?: number): PlayRange {
+  if (!Number.isFinite(total) || total <= 0) return { start: 0, end: 0, length: 0, trimmed: false }
+  const rawStart = typeof trimStart === 'number' && Number.isFinite(trimStart) ? Math.max(0, trimStart) : 0
+  const rawEnd = typeof trimEnd === 'number' && Number.isFinite(trimEnd) ? trimEnd : total
+  const start = Math.min(rawStart, total)
+  const end = Math.min(Math.max(rawEnd, start), total)
+  if (end - start <= 0.05) return { start: 0, end: total, length: total, trimmed: false }
+  return { start, end, length: end - start, trimmed: start > 0.05 || end < total - 0.05 }
+}
+
 const CTRL =
   'grid size-8 shrink-0 place-items-center rounded-full text-on-accent transition-colors duration-[120ms] hover:bg-on-accent/15 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-on-accent sm:size-10'
 
@@ -93,6 +114,14 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
   const [ended, setEnded] = useState(false)
   const [countdown, setCountdown] = useState<number | null>(null)
 
+  // The scrub bar, readout, skip keys and progress save all work on this range.
+  const trimInSec = video.trimStartSec
+  const trimOutSec = video.trimEndSec
+  const range = trimRange(duration, trimInSec, trimOutSec)
+  const rangeRef = useRef(range)
+  const trimRef = useRef({ start: trimInSec, end: trimOutSec })
+  trimRef.current = { start: trimInSec, end: trimOutSec }
+
   // Real watch time for Settings > Time budget. Counts only while the video plays.
   useWatchTimer(video.id, playing)
 
@@ -117,6 +146,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
   speedOpenRef.current = speedOpen
   volOpenRef.current = volOpen
   scrubRef.current = scrubDragging || dragTime !== null
+  rangeRef.current = range
 
   const flash = useCallback((message: string) => toast.show(message, { durationMs: 1400 }), [toast])
 
@@ -145,10 +175,18 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
     const onMeta = () => {
       const total = Number.isFinite(el.duration) ? el.duration : 0
       setDuration(total)
-      if (saved && !saved.completed && saved.positionSec > 2 && saved.positionSec < total - 2) {
+      const active = trimRange(total, trimRef.current.start, trimRef.current.end)
+      rangeRef.current = active
+      // Start at the trim in point, or resume a saved spot only when it sits inside the range.
+      const resume =
+        saved && !saved.completed && saved.positionSec >= active.start + 2 && saved.positionSec < active.end - 2
+          ? saved.positionSec
+          : null
+      const startAt = resume ?? active.start
+      if (startAt > 0) {
         try {
-          el.currentTime = saved.positionSec
-          setCurrent(saved.positionSec)
+          el.currentTime = startAt
+          setCurrent(startAt)
         } catch {
           // Ignore a seek the browser refuses before the first frame.
         }
@@ -196,8 +234,10 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
     if (!playing) return
     const save = () => {
       const el = videoRef.current
+      const active = rangeRef.current
       if (!el || !Number.isFinite(el.duration) || el.duration <= 0 || el.currentTime <= 0.1) return
-      actions.setWatchProgress(video.id, el.currentTime, el.duration, el.currentTime >= el.duration - 0.5)
+      if (active.length <= 0) return
+      actions.setWatchProgress(video.id, el.currentTime, active.end, el.currentTime >= active.end - 0.5)
     }
     const timer = window.setInterval(save, 1000)
     return () => {
@@ -299,11 +339,12 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
     const el = videoRef.current
     if (!el) return
     if (el.paused) {
-      if (el.ended || (Number.isFinite(el.duration) && el.currentTime >= el.duration - 0.05)) {
+      const active = rangeRef.current
+      if (el.ended || (active.length > 0 && el.currentTime >= active.end - 0.05)) {
         setEnded(false)
         setCountdown(null)
         try {
-          el.currentTime = 0
+          el.currentTime = active.start
         } catch {
           // Ignore a seek the browser refuses while the clip is ending.
         }
@@ -317,7 +358,8 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
   const seekTo = (value: number) => {
     const el = videoRef.current
     if (!el || !Number.isFinite(el.duration) || el.duration <= 0) return
-    const next = Math.max(0, Math.min(el.duration, value))
+    const active = rangeRef.current
+    const next = active.length > 0 ? Math.max(active.start, Math.min(active.end, value)) : Math.max(0, Math.min(el.duration, value))
     el.currentTime = next
     setCurrent(next)
   }
@@ -369,14 +411,15 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
   const replay = () => {
     const el = videoRef.current
     if (!el) return
+    const active = rangeRef.current
     setEnded(false)
     setCountdown(null)
     try {
-      el.currentTime = 0
+      el.currentTime = active.start
     } catch {
       // Ignore a seek the browser refuses while the clip is ending.
     }
-    setCurrent(0)
+    setCurrent(active.start)
     el.play().catch(() => setPlaying(false))
   }
 
@@ -415,8 +458,10 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
 
   const updateBuffered = useCallback(() => {
     const el = videoRef.current
-    if (!el || !Number.isFinite(el.duration) || el.duration <= 0 || el.buffered.length === 0) return
-    setBuffered((el.buffered.end(el.buffered.length - 1) / el.duration) * 100)
+    const active = rangeRef.current
+    if (!el || !Number.isFinite(el.duration) || el.duration <= 0 || active.length <= 0) return
+    const loadedEnd = el.buffered.length > 0 ? el.buffered.end(el.buffered.length - 1) : 0
+    setBuffered(Math.min(100, Math.max(0, ((loadedEnd - active.start) / active.length) * 100)))
   }, [])
 
   // Global shortcuts while the Watch page is open. Ignored while typing or in a dialog.
@@ -483,8 +528,8 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
       event.preventDefault()
       wake()
       const percent = Number(key) * 10
-      const total = Number.isFinite(el.duration) ? el.duration : 0
-      if (total > 0) seekTo((total * percent) / 100)
+      const active = rangeRef.current
+      if (active.length > 0) seekTo(active.start + (active.length * percent) / 100)
       flash(`Jump to ${percent}%`)
     } else if (key === '<') {
       event.preventDefault()
@@ -506,8 +551,12 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
   if (!media) return null
 
   const captionText = (video.caption || video.title || 'No captions for this video.').trim()
-  const pct = duration > 0 ? Math.min(100, Math.max(0, (current / duration) * 100)) : 0
-  const dragPct = duration > 0 && dragTime !== null ? Math.min(100, Math.max(0, (dragTime / duration) * 100)) : null
+  const rangeStart = range.start
+  const rangeEnd = range.end
+  const rangeLength = range.length
+  const pct = rangeLength > 0 ? Math.min(100, Math.max(0, ((current - rangeStart) / rangeLength) * 100)) : 0
+  const dragPct =
+    rangeLength > 0 && dragTime !== null ? Math.min(100, Math.max(0, ((dragTime - rangeStart) / rangeLength) * 100)) : null
   const activePct = dragPct ?? pct
   const bubbleRatio = scrubDragging && dragPct !== null ? dragPct / 100 : (hoverRatio ?? 0)
   const visible = controlsVisible || !playing || ended || speedOpen || volOpen || scrubDragging || dragTime !== null
@@ -538,7 +587,24 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
         onDoubleClick={toggleFullscreen}
         onLoadedMetadata={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
         onTimeUpdate={(event) => {
-          setCurrent(event.currentTarget.currentTime)
+          const el = event.currentTarget
+          const active = rangeRef.current
+          // Stop at the trim out point: the clip ends there, the End screen opens and progress saves.
+          if (active.trimmed && active.end > 0 && el.currentTime >= active.end - 0.03) {
+            if (playingRef.current) {
+              el.pause()
+              setPlaying(false)
+              setEnded(true)
+              setControlsVisible(true)
+              actions.setWatchProgress(video.id, active.end, active.end, true)
+              if (speedOpenRef.current) setSpeedOpen(false)
+            }
+            // Keep the readout on the trimmed length, not on the frame a few milliseconds earlier.
+            setCurrent(active.end)
+            updateBuffered()
+            return
+          }
+          setCurrent(el.currentTime)
           updateBuffered()
         }}
         onProgress={updateBuffered}
@@ -551,8 +617,8 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
           setPlaying(false)
           setEnded(true)
           setControlsVisible(true)
-          const el = videoRef.current
-          if (el && Number.isFinite(el.duration) && el.duration > 0) actions.setWatchProgress(video.id, el.duration, el.duration, true)
+          const active = rangeRef.current
+          if (active.end > 0) actions.setWatchProgress(video.id, active.end, active.end, true)
           if (speedOpen) setSpeedOpen(false)
         }}
         className="size-full cursor-pointer object-contain"
@@ -628,7 +694,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
         <div
           className="group/scrub relative flex h-6 items-center"
           onPointerMove={(event) => {
-            if (duration <= 0 || event.pointerType === 'touch') return
+            if (rangeLength <= 0 || event.pointerType === 'touch') return
             const rect = event.currentTarget.getBoundingClientRect()
             if (!rect.width) return
             setHoverRatio(Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)))
@@ -637,13 +703,13 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
             if (event.pointerType !== 'touch' && !scrubDragging) setHoverRatio(null)
           }}
         >
-          {duration > 0 && bubbleRatio >= 0 && (hoverRatio !== null || scrubDragging) ? (
+          {rangeLength > 0 && bubbleRatio >= 0 && (hoverRatio !== null || scrubDragging) ? (
             <span
               aria-hidden="true"
               className="pointer-events-none absolute -top-6 z-10 -translate-x-1/2 whitespace-nowrap rounded-xs bg-scrim-strong px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-on-accent"
               style={{ left: `clamp(28px, ${bubbleRatio * 100}%, calc(100% - 28px))` }}
             >
-              {formatDuration((dragTime ?? duration * (hoverRatio ?? 0)) || 0)}
+              {formatDuration(Math.max(0, (dragTime ?? rangeStart + rangeLength * (hoverRatio ?? 0)) - rangeStart))}
             </span>
           ) : null}
           <div
@@ -652,7 +718,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
           >
             <div className="absolute inset-y-0 left-0 rounded-full bg-on-accent/50" style={{ width: `${Math.min(100, buffered)}%` }} />
             <div className="absolute inset-y-0 left-0 rounded-full bg-on-accent" style={{ width: `${activePct}%` }} />
-            {barActive && duration > 0 ? (
+            {barActive && rangeLength > 0 ? (
               <span
                 className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-on-accent"
                 style={{ left: `${activePct}%` }}
@@ -661,10 +727,10 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
           </div>
           <input
             type="range"
-            min={0}
-            max={duration || 0}
+            min={rangeStart}
+            max={rangeEnd || 0}
             step={0.1}
-            value={Math.min(dragTime ?? current, duration || 0)}
+            value={Math.min(Math.max(dragTime ?? current, rangeStart), rangeEnd || 0)}
             onChange={(event) => {
               const next = Number(event.target.value)
               setDragTime(next)
@@ -689,9 +755,9 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
               setScrubDragging(false)
               setDragTime(null)
             }}
-            disabled={duration <= 0}
+            disabled={rangeLength <= 0}
             aria-label="Seek"
-            aria-valuetext={`${formatDuration(dragTime ?? current)} of ${formatDuration(duration)}`}
+            aria-valuetext={`${formatDuration(Math.max(0, (dragTime ?? current) - rangeStart))} of ${formatDuration(rangeLength)}`}
             className="absolute inset-x-0 top-0 z-10 h-full w-full cursor-pointer touch-none appearance-none bg-transparent opacity-0 disabled:cursor-default"
           />
         </div>
@@ -722,7 +788,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
             </button>
           ) : null}
           <span className="ml-1 hidden whitespace-nowrap text-[11px] font-medium tabular-nums text-on-accent/90 min-[340px]:inline sm:text-meta sm:font-normal" aria-live="off">
-            {formatDuration(current)} / {formatDuration(duration)}
+            {formatDuration(Math.max(0, current - rangeStart))} / {formatDuration(rangeLength)}
           </span>
 
           <div className="ml-auto flex items-center gap-0.5">

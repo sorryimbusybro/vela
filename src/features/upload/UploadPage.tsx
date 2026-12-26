@@ -15,13 +15,16 @@ import { cn } from '../../lib/cn'
 import { formatDuration } from '../../lib/format'
 import { deleteLocalFile, getLocalFile, makeMediaKey, MISSING_MEDIA_URL, putLocalFile } from '../../lib/localMedia'
 import { getTagCounts } from '../../lib/search'
+import { isContentShape, SHAPE_LABEL } from '../../lib/shapes'
 import { extractHashtags } from '../../lib/tags'
 import { actions, getState, useAppState } from '../../store/appStore'
 import { getAllContent, getSessionUser } from '../../store/selectors'
-import type { ContentItem, Draft, Media, Mood } from '../../types/models'
+import type { ContentItem, ContentShape, Draft, Media, Mood } from '../../types/models'
 import { SoundPickerSheet } from '../sounds/SoundPickerSheet'
 
 type Kind = 'short' | 'video' | 'post'
+
+const SHAPE_OPTIONS: ContentShape[] = ['post', 'short', 'video']
 
 interface LocalFile {
   key: string
@@ -194,7 +197,12 @@ export function UploadPage() {
   const keepAliveRef = useRef<Set<string>>(new Set())
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const [kind, setKind] = useState<Kind>(initialType === 'short' ? 'short' : initialType === 'video' ? 'video' : 'post')
+  // One upload can go out as a post, a Short and a long video at the same time.
+  // The first shape picked is the primary kind; the rest only add places where it shows.
+  const [shapes, setShapes] = useState<ContentShape[]>(() =>
+    initialType === 'short' ? ['short'] : initialType === 'video' ? ['video'] : ['post'],
+  )
+  const kind: Kind = shapes[0] ?? 'post'
   const [caption, setCaption] = useState('')
   const [visibility, setVisibility] = useState<'public' | 'followers'>('public')
   // New uploads follow Settings > Privacy > Who can comment: Nobody starts with comments off.
@@ -278,7 +286,8 @@ export function UploadPage() {
         loaded.forEach((entry) => URL.revokeObjectURL(entry.url))
         return
       }
-      setKind(draft.kind)
+      const draftShapes = (draft.shapes ?? []).filter(isContentShape)
+      setShapes(draftShapes.length > 0 ? draftShapes : [draft.kind])
       setCaption(draft.caption)
       setVisibility(draft.visibility === 'followers' ? 'followers' : 'public')
       setCommentsEnabled(draft.commentsEnabled)
@@ -366,7 +375,9 @@ export function UploadPage() {
       const file = goodVideos[0]
       resetVideoState()
       setFiles([{ key: makeMediaKey('up'), type: 'video', file, url: URL.createObjectURL(file) }])
-      setKind((currentKind) => (currentKind === 'short' ? 'short' : 'video'))
+      setShapes((previous) =>
+        previous.includes('short') || previous.includes('video') ? previous : initialType === 'short' ? ['short'] : ['video'],
+      )
     } else if (goodImages.length > 0) {
       const hadVideo = filesRef.current.some((entry) => entry.type === 'video')
       const base = hadVideo ? [] : filesRef.current
@@ -380,7 +391,7 @@ export function UploadPage() {
         if (hadVideo) resetVideoState()
         const entries: LocalFile[] = chosen.map((file) => ({ key: makeMediaKey('up'), type: 'image', file, url: URL.createObjectURL(file) }))
         setFiles([...base, ...entries])
-        setKind('post')
+        setShapes(['post'])
         if (hadVideo || base.length === 0) setPoster(null)
         if (hadVideo) setCoverKey(null)
       }
@@ -642,6 +653,14 @@ export function UploadPage() {
     setSelectedShelves((previous) => (previous.includes(id) ? previous.filter((entry) => entry !== id) : [...previous, id]))
   }
 
+  const toggleShape = (shape: ContentShape) => {
+    if (shape !== 'post' && !isVideo) return
+    setShapes((previous) => {
+      if (previous.includes(shape)) return previous.length === 1 ? previous : previous.filter((entry) => entry !== shape)
+      return [...previous, shape]
+    })
+  }
+
   const toggleMood = (id: Mood) => {
     setMoods((previous) => {
       if (previous.includes(id)) return previous.filter((entry) => entry !== id)
@@ -673,12 +692,14 @@ export function UploadPage() {
       }))
       const firstLine = caption.trim().split('\n')[0].slice(0, 80)
       const trimmedDuration = Math.max(0.1, Math.round((trimEnd - trimStart) * 10) / 10)
+      const clipShape = shapes.some((entry) => entry !== 'post')
       const item: ContentItem = {
         id,
         kind,
+        shapes: [...shapes],
         authorId: me.id,
         media,
-        title: kind === 'video' || kind === 'short' ? firstLine || 'New upload' : null,
+        title: clipShape ? firstLine || 'New upload' : null,
         caption: caption.trim(),
         hashtags: extractHashtags(caption),
         mood: moods,
@@ -708,7 +729,10 @@ export function UploadPage() {
         actions.removeDraft(draftId)
       }
       const openPath = kind === 'video' ? `/watch/${id}` : kind === 'short' ? `/shorts/${id}` : '/?tab=posts'
-      toast.show('Posted', { tone: 'success', action: { label: 'Open', to: openPath } })
+      toast.show(shapes.length > 1 ? `Posted as ${shapes.map((entry) => SHAPE_LABEL[entry]).join(' + ')}` : 'Posted', {
+        tone: 'success',
+        action: { label: 'Open', to: openPath },
+      })
       navigate('/')
     } catch {
       setError('Could not save this post. Check that this device allows local storage and try again.')
@@ -729,6 +753,7 @@ export function UploadPage() {
       const draft: Draft = {
         id: existing?.id ?? newId('dr'),
         kind,
+        shapes: [...shapes],
         caption,
         visibility: visibility === 'followers' ? 'followers' : 'public',
         commentsEnabled,
@@ -859,7 +884,9 @@ export function UploadPage() {
             <div className="px-3 pb-3 pt-2.5">
               {duration > 0 ? (
                 <>
-                  <div ref={trackRef} className="relative h-14 w-full touch-none select-none overflow-hidden rounded-sm bg-surface-2">
+                  {/* The strip clips the frames and the shade; the two trim handles sit outside the clip so the full grab area stays visible at 0% and 100%. */}
+                  <div ref={trackRef} className="relative h-14 w-full touch-none select-none rounded-sm bg-surface-2">
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
                     <div className="absolute inset-0 flex">
                       {frames.map((frame, index) => (
                         <img key={index} src={frame} alt="" draggable={false} className="h-full min-w-0 flex-1 object-cover" />
@@ -881,6 +908,7 @@ export function UploadPage() {
                       className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-on-accent"
                       style={{ left: `${Math.min(100, Math.max(0, duration > 0 ? (current / duration) * 100 : 0))}%` }}
                     />
+                    </div>
                     {trimEnabled ? (
                       <>
                         <button
@@ -996,6 +1024,8 @@ export function UploadPage() {
           <>
             <div className="mt-4 flex gap-3">
               <div className="min-w-0 flex-1">
+                {/* The @ and # list floats over the fields below, so closing it on blur never shifts a chip under a finger. */}
+                <div className="relative">
                 <textarea
                   ref={captionRef}
                   value={caption}
@@ -1018,7 +1048,11 @@ export function UploadPage() {
                   className="min-h-[92px] w-full resize-y rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-body text-text placeholder:text-text-3"
                 />
                 {suggest && suggestions.length > 0 ? (
-                  <ul role="listbox" aria-label={suggest.type === '@' ? 'People' : 'Tags'} className="mt-1 overflow-hidden rounded-md border border-line bg-surface">
+                  <ul
+                    role="listbox"
+                    aria-label={suggest.type === '@' ? 'People' : 'Tags'}
+                    className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-md border border-line bg-surface"
+                  >
                     {suggestions.map((entry) => (
                       <li key={entry.key}>
                         <button
@@ -1034,6 +1068,7 @@ export function UploadPage() {
                     ))}
                   </ul>
                 ) : null}
+                </div>
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <p className="text-meta text-text-2">Tap a tag to add it. Type @ or # for suggestions.</p>
                   <p className={cn('shrink-0 text-meta tabular-nums', caption.length >= CAPTION_MAX * 0.9 ? 'text-danger' : 'text-text-2')}>
@@ -1074,12 +1109,22 @@ export function UploadPage() {
             ) : null}
 
             <div className="mt-5 flex flex-col divide-y divide-line border-y border-line">
-              <FieldRow label="Type">
-                {(['short', 'video', 'post'] as const).map((option) => (
-                  <Chip key={option} selected={kind === option} onClick={() => setKind(option)}>
-                    {option === 'short' ? 'Short' : option === 'video' ? 'Video' : 'Post'}
+              <FieldRow label="Post as">
+                {SHAPE_OPTIONS.map((option) => (
+                  <Chip
+                    key={option}
+                    selected={shapes.includes(option)}
+                    disabled={option !== 'post' && !isVideo}
+                    onClick={() => toggleShape(option)}
+                  >
+                    {SHAPE_LABEL[option]}
                   </Chip>
                 ))}
+                <span className="w-full text-meta text-text-2">
+                  {isVideo
+                    ? 'Pick one or more. One upload, one caption: each shape shows in its own feeds.'
+                    : 'Photos post as a post. Add a video to post as a Short or a Video too.'}
+                </span>
               </FieldRow>
               <div className="flex flex-col gap-2 py-3.5">
                 <div className="flex flex-wrap items-center gap-1.5">

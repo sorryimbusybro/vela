@@ -8,6 +8,7 @@ import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDuration } from '../../lib/format'
+import { hasShape } from '../../lib/shapes'
 import { toggleSound, usePlayingSoundId } from '../../lib/soundPlayer'
 import { useAppState } from '../../store/appStore'
 import { getAllContent, getUser, getViewCount } from '../../store/selectors'
@@ -82,9 +83,9 @@ export function SoundPage() {
   const playing = playingId === sound.id
   const localUses = state.uploads.filter((item) => item.soundId === sound.id).length
   const useCount = sound.usageCount + localUses
-  const videos = uses.filter((item) => item.kind === 'video')
-  const shorts = uses.filter((item) => item.kind === 'short')
-  const posts = uses.filter((item) => item.kind === 'post')
+  const videos = uses.filter((item) => hasShape(item, 'video'))
+  const shorts = uses.filter((item) => hasShape(item, 'short'))
+  const posts = uses.filter((item) => hasShape(item, 'post'))
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 pb-12 pt-4 md:px-6 md:pt-6">
@@ -194,7 +195,7 @@ export function SoundPage() {
                         onClick={() => setOpenPost(item)}
                         className="block aspect-square w-full overflow-hidden rounded-xs bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                       >
-                        <img src={media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
+                        <img src={media.posterUrl ?? media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
                       </button>
                     </li>
                   )

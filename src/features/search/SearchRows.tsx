@@ -95,7 +95,7 @@ export function PostRow({ item, onOpen }: { item: ContentItem; onOpen?: () => vo
         className="flex w-full gap-3 px-4 py-2.5 text-left transition-colors duration-[120ms] ease-out hover:bg-surface-2 md:px-3"
       >
         <span className="block aspect-square w-[64px] shrink-0 overflow-hidden rounded-sm bg-surface-2">
-          <img src={media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
+          <img src={media.posterUrl ?? media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 block text-body-sm font-semibold text-text">{item.caption}</span>

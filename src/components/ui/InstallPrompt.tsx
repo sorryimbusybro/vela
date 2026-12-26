@@ -13,8 +13,9 @@ const IOS_STEPS = [
 ]
 
 /**
- * Slim inline install bar that sits above the bottom bar (phone) or under the top bar (desktop).
- * Full width, 1px border, 44px tall. It is not a floating toast.
+ * Slim install bar for phones only: it sits above the bottom bar or at the bottom edge, fixed.
+ * From 768px up it is hidden, because the browser install prompt lives in the address bar and
+ * a banner must never push the page tabs down. Full width, 1px border, 44px tall.
  * Android Chrome and desktop show an Install button that opens the browser prompt.
  * iOS Safari has no prompt, so the button opens the Share > Add to Home Screen steps.
  */
@@ -41,8 +42,8 @@ export function InstallBar({ aboveBottomBar = true }: { aboveBottomBar?: boolean
         aria-label="Install Vela"
         className={
           aboveBottomBar
-            ? 'fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 flex h-11 items-center gap-2.5 border-t border-line bg-surface pl-4 pr-2 md:static md:z-auto md:h-11 md:border-b md:border-t-0 md:px-6 xl:px-8'
-            : 'fixed inset-x-0 bottom-0 z-30 flex h-11 items-center gap-2.5 border-t border-line bg-surface pl-4 pr-2 md:static md:z-auto md:h-11 md:border-b md:border-t-0 md:px-6 xl:px-8'
+            ? 'fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 flex h-11 items-center gap-2.5 border-t border-line bg-surface pl-4 pr-2 md:hidden'
+            : 'fixed inset-x-0 bottom-0 z-30 flex h-11 items-center gap-2.5 border-t border-line bg-surface pl-4 pr-2 md:hidden'
         }
       >
         <SailMark size={28} className="shrink-0" />

@@ -2,6 +2,7 @@ import { repository } from '../data/repository'
 import { SEED_CHAT_REACTIONS } from '../data/seed/messages'
 import { SEED_STORY_VIEWERS } from '../data/seed'
 import { hashString, seedLikeCount, seedViewCount } from '../lib/rank'
+import { hasShape } from '../lib/shapes'
 import type { ChatMessageKind, Comment, ContentItem, Notification, Playlist, User } from '../types/models'
 import type { AppState } from '../types/store'
 
@@ -202,7 +203,12 @@ export function getStoryViewers(state: AppState, story: ContentItem): User[] {
 /** Content authored by a user, newest first. */
 export function getContentByAuthor(state: AppState, userId: string, kind?: ContentItem['kind']): ContentItem[] {
   return getAllContent(state)
-    .filter((item) => item.authorId === userId && (kind ? item.kind === kind : item.kind !== 'story'))
+    .filter((item) => {
+      if (item.authorId !== userId) return false
+      if (!kind) return item.kind !== 'story'
+      if (kind === 'story') return item.kind === 'story'
+      return hasShape(item, kind)
+    })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
@@ -276,19 +282,37 @@ export function unreadNotifications(state: AppState, userId: string): InboxNotif
 
 export interface InboxCounts {
   activity: number
+  catchUp: number
   messages: number
   requests: number
   total: number
 }
 
-/** Unread counts for the Inbox tabs and the shell badge. */
+/** Unread counts for the Inbox tabs and the shell badge. The badge is the sum of the three tabs. */
 export function getInboxCounts(state: AppState): InboxCounts {
   const activity = unreadNotifications(state, state.sessionUserId).filter((notification) => !notification.read).length
+  const catchUp = getCatchUpItems(state).length
   const chats = getConversations(state).reduce((sum, conversation) => sum + conversation.unread, 0)
   const notifyOn = state.settings.notifyMessages && !state.settings.pauseAllNotifications
   const requests = notifyOn ? getMessageRequests(state).length : 0
   const messages = chats + requests
-  return { activity, messages, requests, total: activity + messages }
+  return { activity, catchUp, messages, requests, total: activity + catchUp + messages }
+}
+
+/**
+ * Catch-up: uploads from people you follow that you have not seen yet, newest first.
+ * Opening one marks it seen (actions.markSeen), so it clears from this list and the badge.
+ */
+export function getCatchUpItems(state: AppState): ContentItem[] {
+  const me = state.sessionUserId
+  const followed = new Set(
+    state.follows.filter((follow) => follow.userId === me && follow.targetId !== me).map((follow) => follow.targetId),
+  )
+  if (followed.size === 0) return []
+  const seen = new Set(state.seen)
+  return getAllContent(state)
+    .filter((item) => item.kind !== 'story' && followed.has(item.authorId) && item.authorId !== me && !seen.has(item.id))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
 /** Pending message requests. Only people who can message you can send one. */

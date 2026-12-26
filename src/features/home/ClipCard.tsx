@@ -13,7 +13,7 @@ import { formatCount, formatDuration, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
 import { getCommentsFor, getUser, getViewCount, isLiked, isSaved } from '../../store/selectors'
-import type { ContentItem } from '../../types/models'
+import type { ContentItem, ContentShape } from '../../types/models'
 import { AddToPlaylistSheet } from '../playlists/AddToPlaylistSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { CommentsSheet } from './CommentsSheet'
@@ -27,7 +27,7 @@ const MENU_ROW =
  * Compact card for shorts and long videos inside the Mix, Videos and Subscribed feeds.
  * Same reading order as a post card: header, caption, mood tags, media, action row, sound.
  */
-export function ClipCard({ item }: { item: ContentItem }) {
+export function ClipCard({ item, shape }: { item: ContentItem; shape?: ContentShape }) {
   const state = useAppState()
   const toast = useToast()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -40,7 +40,9 @@ export function ClipCard({ item }: { item: ContentItem }) {
   const author = getUser(state, item.authorId)
   const media = item.media[0]
   if (!author || !media) return null
-  const isShort = item.kind === 'short'
+  // A cross-posted upload shows the shape of the list it sits in, not always its primary kind.
+  const shown = shape ?? item.kind
+  const isShort = shown === 'short'
   const href = isShort ? `/shorts/${item.id}` : `/watch/${item.id}`
   const poster = media.posterUrl ?? media.url
   const title = item.title ?? item.caption

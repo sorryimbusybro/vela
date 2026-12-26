@@ -12,6 +12,7 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDate, formatDuration } from '../../lib/format'
 import { rankVideos, seedLikeCount } from '../../lib/rank'
+import { hasShape } from '../../lib/shapes'
 import { timeBudgetLeftMinutes } from '../../lib/time'
 import { actions, useAppState } from '../../store/appStore'
 import {
@@ -99,12 +100,12 @@ export function WatchPage() {
     )
   }, [autoComments, commentParam, id, setParams])
 
-  const videos = useMemo(() => getAllContent(state).filter((item) => item.kind === 'video'), [state])
+  const videos = useMemo(() => getAllContent(state).filter((item) => hasShape(item, 'video')), [state])
   const video = videos.find((item) => item.id === id)
 
   // Playlist queue: ?list=<playlistId> plays the playlist's videos in order and stops at the end.
   const playlist = listId ? getPlaylistById(state, listId) : undefined
-  const playlistVideos = playlist ? getPlaylistItems(state, playlist).filter((item) => item.kind === 'video') : []
+  const playlistVideos = playlist ? getPlaylistItems(state, playlist).filter((item) => hasShape(item, 'video')) : []
   const queueIndex = playlistVideos.findIndex((item) => item.id === id)
   const inPlaylist = queueIndex >= 0 && !!playlist
   const queue = inPlaylist ? playlistVideos.slice(queueIndex + 1) : []

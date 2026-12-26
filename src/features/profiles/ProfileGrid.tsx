@@ -3,10 +3,12 @@ import { Link } from 'react-router'
 import { formatCount } from '../../lib/format'
 import { useAppState } from '../../store/appStore'
 import { getViewCount } from '../../store/selectors'
-import type { ContentItem } from '../../types/models'
+import type { ContentItem, ContentShape } from '../../types/models'
 
 interface ProfileGridProps {
   items: ContentItem[]
+  /** Which shape this tab shows. A cross-posted item follows the tab, not only its primary kind. */
+  shape?: ContentShape
   emptyText: string
   onOpenPost: (item: ContentItem) => void
 }
@@ -15,7 +17,7 @@ interface ProfileGridProps {
  * Square grid for a profile or tag tab: 3 columns on phone, 4 on desktop, 2px gaps.
  * Every tile carries the same view count as its card and detail page. Posts open in a sheet.
  */
-export function ProfileGrid({ items, emptyText, onOpenPost }: ProfileGridProps) {
+export function ProfileGrid({ items, shape, emptyText, onOpenPost }: ProfileGridProps) {
   const state = useAppState()
   if (items.length === 0) {
     return <p className="px-4 py-14 text-center text-body-sm text-text-2">{emptyText}</p>
@@ -26,12 +28,13 @@ export function ProfileGrid({ items, emptyText, onOpenPost }: ProfileGridProps) 
         const media = item.media[0]
         if (!media) return null
         const poster = media.posterUrl ?? media.url
-        const isVideo = item.kind === 'video' || item.kind === 'short'
+        const tileShape: ContentShape = shape ?? (item.kind === 'story' ? 'post' : item.kind)
+        const isVideo = tileShape === 'video' || tileShape === 'short'
         const views = getViewCount(state, item.id)
         const label =
-          item.kind === 'video'
+          tileShape === 'video'
             ? `Open video: ${item.title ?? item.caption}`
-            : item.kind === 'short'
+            : tileShape === 'short'
               ? `Open short: ${item.caption}`
               : `Open post: ${item.caption}`
         const inner = (
@@ -49,11 +52,11 @@ export function ProfileGrid({ items, emptyText, onOpenPost }: ProfileGridProps) 
         )
         return (
           <li key={item.id} className="relative aspect-square overflow-hidden bg-surface-2">
-            {item.kind === 'video' ? (
+            {tileShape === 'video' ? (
               <Link to={`/watch/${item.id}`} aria-label={`${label}, ${formatCount(views)} views`} className="block size-full">
                 {inner}
               </Link>
-            ) : item.kind === 'short' ? (
+            ) : tileShape === 'short' ? (
               <Link to={`/shorts/${item.id}`} aria-label={`${label}, ${formatCount(views)} views`} className="block size-full">
                 {inner}
               </Link>

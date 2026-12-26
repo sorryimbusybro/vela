@@ -6,6 +6,7 @@ import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { actions, useAppState } from '../../store/appStore'
+import { hasShape } from '../../lib/shapes'
 import { getContentByTag, isTagFollowed } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { PostCard } from '../home/PostCard'
@@ -25,9 +26,9 @@ export function TagPage() {
   usePageTitle(`#${tag}`)
 
   const following = isTagFollowed(state, tag)
-  const posts = useMemo(() => items.filter((item) => item.kind === 'post'), [items])
-  const shorts = useMemo(() => items.filter((item) => item.kind === 'short'), [items])
-  const videos = useMemo(() => items.filter((item) => item.kind === 'video'), [items])
+  const posts = useMemo(() => items.filter((item) => hasShape(item, 'post')), [items])
+  const shorts = useMemo(() => items.filter((item) => hasShape(item, 'short')), [items])
+  const videos = useMemo(() => items.filter((item) => hasShape(item, 'video')), [items])
 
   const tabs = useMemo(() => {
     const list: { id: string; label: string; items: ContentItem[] }[] = []
@@ -99,7 +100,12 @@ export function TagPage() {
               {activeTab.items.length} {activeTab.items.length === 1 ? 'item' : 'items'}
             </p>
           </div>
-          <ProfileGrid items={activeTab.items} emptyText={emptyText} onOpenPost={setOpenPost} />
+          <ProfileGrid
+            items={activeTab.items}
+            shape={activeTab.id === 'shorts' ? 'short' : activeTab.id === 'videos' ? 'video' : 'post'}
+            emptyText={emptyText}
+            onOpenPost={setOpenPost}
+          />
         </div>
       )}
 

@@ -262,3 +262,27 @@ Opened in December 2026: Instagram's help centre pages and newsroom posts about 
 6. Respect the Activity Status setting for the green dot and the typing line.
 
 Sources: help.instagram.com/918640712797462, help.instagram.com/561290520611666, help.instagram.com/805014243174268, help.instagram.com/136585180482293, help.instagram.com/906123729538696, help.instagram.com/1164377657035425, help.instagram.com/155540431448273, help.instagram.com/585369912141614, about.instagram.com/features/direct, about.instagram.com/blog/announcements/new-instagram-dm-update-2025.
+
+## Piece 19: Cross-post, upload comments, trim playback, catch-up, export and install strip
+
+Opened in December 2026: Instagram, X and YouTube help pages and newsroom posts, signed out. No personal account was used.
+
+### What the real apps do
+
+- **One upload, more than one place.** On Instagram a reel is one upload with one caption and one cover; the share screen has a Share to Feed toggle so the same reel also appears in the main grid alongside photos and carousels (about.instagram.com/blog/tips-and-tricks/how-to-make-instagram-reels). YouTube Studio can cut a segment out of a long video and publish it as a Short from the same Studio flow (support.google.com/youtube/answer/15824265).
+- **Trim without losing the post.** YouTube Studio trims the start or end of a video in place; the URL, view count and comments stay the same (support.google.com/youtube/answer/9057455). YouTube Clips pick a start and an end on the player with a slider, 5 to 60 seconds (support.google.com/youtube/answer/10332730).
+- **Comments on your own posts.** YouTube and Instagram let the author edit or delete their own comment and reply one level deep; the count next to the comment button is the thread count. TikTok comments use the same one-level reply model with a heart to like.
+- **Export your data.** Instagram exports posts, likes, comments, messages and settings as machine readable JSON or HTML from Accounts Center (help.instagram.com/181231772500920, help.instagram.com/6947552812036899). X sends an archive of the account history for download (help.x.com/en/managing-your-account/how-to-download-your-x-archive). YouTube data goes through Google Takeout. In each case the user gets one real file, named and dated, and the app says when it is ready.
+- **Catch-up.** YouTube subscriptions group new uploads by day and show a watched marker; nothing in the public YouTube help centre filters "unwatched only", so a short queue of unseen uploads from people you follow is Vela's own simple version of catch-up.
+- **Install strip.** Chrome, Edge and Android Chrome show their own install prompt from the address bar. A permanent in-flow banner does not exist on their desktop sites, so a 44px strip between the top bar and the page tabs is a Vela problem, not a pattern to copy.
+
+### Build rules taken from this
+
+1. One upload is one item: one id, one caption, one thread. The shape chips pick where it shows (Post, Short, Video); each feed and profile tab filters by shape, so nothing is duplicated and no count doubles.
+2. Comments read and write one thread keyed by the item's thread id, for seeds and uploads alike. Edit and delete only on your own comment, one level of replies, count from one selector.
+3. Watch plays the trimmed range when a clip has one: starts at trim in, stops at trim out, readout and scrub bar use the trimmed length; a clip with no trim plays from 0 to its end as before.
+4. Catch-up groups unseen uploads from followed people by real dates, clears a row when it is opened, and its count is part of the Inbox badge, so badge = Activity + Catch-up + Messages.
+5. Export is local and real: one JSON file named vela-data-YYYY-MM-DD.json, built in the browser, with profile, settings, likes, saves, follows, comments, uploads, chats, watch history, playlists, shelves and drafts; a short list of what is inside; a success line with file name and size.
+6. The install strip is for phones only. It is hidden from 768px up, so the install prompt never sits in the page flow and the tabs always sit right under the top bar.
+
+Sources: about.instagram.com/blog/tips-and-tricks/how-to-make-instagram-reels, support.google.com/youtube/answer/15824265, support.google.com/youtube/answer/10332730, support.google.com/youtube/answer/9057455, help.instagram.com/181231772500920, help.instagram.com/6947552812036899, help.x.com/en/managing-your-account/how-to-download-your-x-archive.

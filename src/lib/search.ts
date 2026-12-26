@@ -1,4 +1,5 @@
-import type { ContentItem, Sound, User } from '../types/models'
+import type { ContentItem, ContentShape, Sound, User } from '../types/models'
+import { hasShape } from './shapes'
 
 /** Case-insensitive search over content, people and tags. Pure functions over data. */
 
@@ -58,7 +59,7 @@ export function searchContent(items: ContentItem[], rawQuery: string, users: Use
     .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score || newestFirst(a.item, b.item))
 
-  const pick = (kind: ContentItem['kind']) => scored.filter((entry) => entry.item.kind === kind).map((entry) => entry.item)
+  const pick = (shape: ContentShape) => scored.filter((entry) => hasShape(entry.item, shape)).map((entry) => entry.item)
   return { videos: pick('video'), shorts: pick('short'), posts: pick('post') }
 }
 

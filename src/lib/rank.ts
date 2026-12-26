@@ -1,4 +1,5 @@
 import type { ContentItem, Mood } from '../types/models'
+import { hasShape } from './shapes'
 
 /**
  * Demo ranking. Pure functions over seed data, no server.
@@ -86,7 +87,7 @@ export function rankShorts(
 ): ContentItem[] {
   const followed = new Set(options.followedIds)
   const pool = items.filter(
-    (item) => item.kind === 'short' && (options.tab === 'foryou' || followed.has(item.authorId) || (options.ownIds ?? []).includes(item.id)),
+    (item) => hasShape(item, 'short') && (options.tab === 'foryou' || followed.has(item.authorId) || (options.ownIds ?? []).includes(item.id)),
   )
   const random = mulberry32((options.seed ?? getSessionSeed()) ^ hashString(`shorts:${options.tab}`))
   const list = [...pool]
@@ -109,7 +110,7 @@ export interface FeedOptions {
 /** Mix and For You: weighted pool, mood filter first, unseen first, not-interested last. */
 export function rankMix(items: ContentItem[], options: FeedOptions): ContentItem[] {
   const pool = items.filter((item) => item.kind !== 'story' && matchesMood(item, options.mood))
-  const weightOf = (item: ContentItem): number => (item.kind === 'short' ? 3 : 2)
+  const weightOf = (item: ContentItem): number => (hasShape(item, 'short') ? 3 : 2)
   const seed = (options.seed ?? getSessionSeed()) ^ hashString(options.mood ?? 'all')
   const shuffle = (group: ContentItem[]): ContentItem[] => {
     const random = mulberry32(seed)
@@ -147,13 +148,13 @@ export function rankPosts(
   const followed = new Set(options.followedIds)
   const own = new Set(options.ownIds ?? [])
   const hidden = new Set(options.notInterested ?? [])
-  const posts = items.filter((item) => item.kind === 'post' && matchesMood(item, options.mood) && !hidden.has(item.id))
+  const posts = items.filter((item) => hasShape(item, 'post') && matchesMood(item, options.mood) && !hidden.has(item.id))
   const byNewest = (a: ContentItem, b: ContentItem) => b.createdAt.localeCompare(a.createdAt)
   return [
     ...posts.filter((item) => own.has(item.id)).sort(byNewest),
     ...posts.filter((item) => !own.has(item.id) && followed.has(item.authorId)).sort(byNewest),
     ...posts.filter((item) => !own.has(item.id) && !followed.has(item.authorId)).sort(byNewest),
-    ...items.filter((item) => item.kind === 'post' && matchesMood(item, options.mood) && hidden.has(item.id)).sort(byNewest),
+    ...items.filter((item) => hasShape(item, 'post') && matchesMood(item, options.mood) && hidden.has(item.id)).sort(byNewest),
   ]
 }
 
@@ -163,7 +164,7 @@ export function rankVideos(
   options: { mood: Mood | null; ownIds?: string[]; notInterested?: string[] },
 ): ContentItem[] {
   const hidden = new Set(options.notInterested ?? [])
-  const videos = items.filter((item) => item.kind === 'video' && matchesMood(item, options.mood))
+  const videos = items.filter((item) => hasShape(item, 'video') && matchesMood(item, options.mood))
   const byNewest = (a: ContentItem, b: ContentItem) => b.createdAt.localeCompare(a.createdAt)
   return [
     ...ownFirst(videos.filter((item) => !hidden.has(item.id)).sort(byNewest), options.ownIds),

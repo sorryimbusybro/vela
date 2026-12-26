@@ -12,7 +12,7 @@ import { MOOD_ICONS } from '../../lib/moodIcons'
 import { rankMix, rankPosts, rankSubscribed, rankVideos } from '../../lib/rank'
 import { useAppState } from '../../store/appStore'
 import { getAllContent, getSessionUser, isStoryExpired } from '../../store/selectors'
-import type { ContentItem, Mood } from '../../types/models'
+import type { ContentItem, ContentShape, Mood } from '../../types/models'
 import { ClipCard } from './ClipCard'
 import { FeedSkeleton } from './FeedSkeleton'
 import { PostCard } from './PostCard'
@@ -36,9 +36,11 @@ function homeHref(tab: HomeTab, mood: MoodId | null): string {
   return search ? `/?${search}` : '/'
 }
 
-function FeedItem({ item, eager }: { item: ContentItem; eager: boolean }) {
-  if (item.kind === 'post') return <PostCard item={item} eager={eager} />
-  if (item.kind === 'short' || item.kind === 'video') return <ClipCard item={item} />
+function FeedItem({ item, eager, shape }: { item: ContentItem; eager: boolean; shape?: ContentShape }) {
+  // A cross-posted upload follows the tab it is in: as a post card in Posts, as a clip in Videos.
+  const shown = shape ?? item.kind
+  if (shown === 'post') return <PostCard item={item} eager={eager} />
+  if (shown === 'short' || shown === 'video') return <ClipCard item={item} shape={shown} />
   return null
 }
 
@@ -230,7 +232,14 @@ export function HomePage() {
               </section>
             ))
           ) : (
-            feed.map((item, index) => <FeedItem key={item.id} item={item} eager={index === 0} />)
+            feed.map((item, index) => (
+              <FeedItem
+                key={item.id}
+                item={item}
+                eager={index === 0}
+                shape={tab === 'posts' ? 'post' : tab === 'videos' ? 'video' : undefined}
+              />
+            ))
           )}
 
           {tab === 'subscribed' && feed.length > 0 ? (

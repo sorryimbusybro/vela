@@ -1,10 +1,11 @@
-import { ChevronRight, FileX, History, RotateCcw } from 'lucide-react'
+import { Check, ChevronRight, Download, FileX, History, RotateCcw } from 'lucide-react'
 import { useEffect, useState, type ComponentType } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { cn } from '../../lib/cn'
+import { downloadDataExport } from '../../lib/exportData'
 import { STORAGE_KEY } from '../../lib/storage'
 import { actions, useAppState } from '../../store/appStore'
 import { SettingsCard } from './controls'
@@ -76,8 +77,8 @@ function ActionRow({
 }
 
 /**
- * Data settings: storage line and three clear actions. Each opens a sheet with the confirm row
- * inside it; the browser confirm() is never used.
+ * Data settings: real JSON export, storage line and three clear actions. Each clear action opens
+ * a sheet with the confirm row inside it; the browser confirm() is never used.
  */
 export function DataSection() {
   const state = useAppState()
@@ -86,6 +87,7 @@ export function DataSection() {
   const [action, setAction] = useState<DataAction | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [siteUsage, setSiteUsage] = useState<number | null>(null)
+  const [exported, setExported] = useState<{ fileName: string; bytes: number } | null>(null)
 
   let localBytes = 0
   try {
@@ -108,6 +110,16 @@ export function DataSection() {
       alive = false
     }
   }, [state])
+
+  const runExport = () => {
+    try {
+      const result = downloadDataExport(state)
+      setExported(result)
+      toast.show('Data exported', { tone: 'success' })
+    } catch {
+      toast.show('Could not build the export file. Try again.')
+    }
+  }
 
   const openAction = (next: DataAction) => {
     setConfirming(false)
@@ -141,6 +153,42 @@ export function DataSection() {
 
   return (
     <>
+      <SettingsCard>
+        <div className="flex flex-col gap-1 px-4 py-3.5">
+          <p className="text-body text-text">Export your data</p>
+          <p className="text-meta text-text-2">
+            Get one JSON file with your likes, saves, follows, comments, uploads, chats, watch history and settings from this
+            device. It is built in the browser and saved straight to your device.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2.5 px-4 py-3.5">
+          <div>
+            <Button
+              variant="secondary"
+              onClick={runExport}
+              icon={<Download size={18} strokeWidth={1.75} aria-hidden="true" />}
+              className="rounded-sm"
+            >
+              {exported ? 'Download again' : 'Download JSON'}
+            </Button>
+          </div>
+          {exported ? (
+            <div role="status" className="flex items-start gap-2.5 rounded-md border border-line bg-surface-2 px-3 py-2.5">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"
+              >
+                <Check size={13} strokeWidth={2.5} />
+              </span>
+              <p className="min-w-0 flex-1 text-meta text-text-2">
+                <span className="block break-all font-medium text-text">{exported.fileName}</span>
+                Exported {formatBytes(exported.bytes)} to your device.
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </SettingsCard>
+
       <SettingsCard>
         <div className="flex flex-col gap-1 px-4 py-3.5">
           <p className="text-body text-text">Storage used</p>
