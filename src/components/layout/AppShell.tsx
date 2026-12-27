@@ -1,5 +1,7 @@
+import { Suspense } from 'react'
 import { Outlet, ScrollRestoration, useMatches } from 'react-router'
 import { readRouteHandle, type RouteHandle } from '../../types/chrome'
+import { RouteSkeleton } from '../ui/RouteSkeleton'
 import { InstallBar } from '../ui/InstallPrompt'
 import { PwaNotice } from '../ui/PwaNotice'
 import { BottomBar } from './BottomBar'
@@ -22,7 +24,9 @@ export function AppShell() {
   if (handle.fullscreen) {
     return (
       <main id="main" className="min-h-dvh bg-bg text-text">
-        <Outlet />
+        <Suspense fallback={<div className="min-h-dvh bg-bg" aria-hidden="true" />}>
+          <Outlet />
+        </Suspense>
       </main>
     )
   }
@@ -46,7 +50,10 @@ export function AppShell() {
           id="main"
           className={hideBottomBar ? 'flex-1' : 'flex-1 pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0'}
         >
-          <Outlet />
+          {/* The shell and top bar stay instant; only the route body waits for its chunk. */}
+          <Suspense fallback={<RouteSkeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
       {hideBottomBar ? null : <BottomBar />}

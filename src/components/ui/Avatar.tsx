@@ -38,7 +38,7 @@ export function Avatar({ name, src, size = 32, alt = '', className }: AvatarProp
       )}
     >
       {src ? (
-        <img src={src} alt={alt} loading="lazy" decoding="async" className="size-full object-cover" />
+        <img src={src} alt={alt} width={size} height={size} loading="lazy" decoding="async" className="size-full object-cover" />
       ) : (
         <span aria-hidden="true">{initialsOf(name)}</span>
       )}

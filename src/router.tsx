@@ -3,27 +3,7 @@ import { AppShell } from './components/layout/AppShell'
 import { MOODS, SETTINGS_SECTIONS } from './config'
 import { HomePage } from './features/home/HomePage'
 import { PostPage } from './features/home/PostPage'
-import { CatchUpPage } from './features/inbox/CatchUpPage'
-import { ChatPage } from './features/inbox/ChatPage'
-import { InboxPage } from './features/inbox/InboxPage'
-import { ActivityPage } from './features/library/ActivityPage'
-import { HistoryPage } from './features/library/HistoryPage'
-import { ShelfPage } from './features/library/ShelfPage'
-import { MoodPage } from './features/moods/MoodPage'
-import { PlaylistEditorPage } from './features/playlists/PlaylistEditorPage'
-import { PlaylistPage } from './features/playlists/PlaylistPage'
-import { PlaylistsPage } from './features/playlists/PlaylistsPage'
 import { LibraryRedirect, MoodRedirect } from './components/layout/Redirects'
-import { FollowListPage } from './features/profiles/FollowListPage'
-import { AtProfilePage, ProfilePage, ProfileRedirect } from './features/profiles/ProfilePage'
-import { SearchPage } from './features/search/SearchPage'
-import { TagPage } from './features/search/TagPage'
-import { SettingsPage } from './features/settings/SettingsPage'
-import { ShortsPage } from './features/shorts/ShortsPage'
-import { SoundPage } from './features/sounds/SoundPage'
-import { StoryPage } from './features/stories/StoryPage'
-import { UploadPage } from './features/upload/UploadPage'
-import { WatchPage } from './features/watch/WatchPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import type { RouteHandle } from './types/chrome'
 import { lazy, Suspense } from 'react'
@@ -44,6 +24,29 @@ const SHORTS_HANDLE: RouteHandle = {
 const PROFILE_HANDLE: RouteHandle = {
   topBar: { mode: 'profile' },
 }
+
+const CatchUpPage = lazy(() => import('./features/inbox/CatchUpPage').then((module) => ({ default: module.CatchUpPage })))
+const ChatPage = lazy(() => import('./features/inbox/ChatPage').then((module) => ({ default: module.ChatPage })))
+const InboxPage = lazy(() => import('./features/inbox/InboxPage').then((module) => ({ default: module.InboxPage })))
+const ActivityPage = lazy(() => import('./features/library/ActivityPage').then((module) => ({ default: module.ActivityPage })))
+const HistoryPage = lazy(() => import('./features/library/HistoryPage').then((module) => ({ default: module.HistoryPage })))
+const ShelfPage = lazy(() => import('./features/library/ShelfPage').then((module) => ({ default: module.ShelfPage })))
+const MoodPage = lazy(() => import('./features/moods/MoodPage').then((module) => ({ default: module.MoodPage })))
+const PlaylistEditorPage = lazy(() => import('./features/playlists/PlaylistEditorPage').then((module) => ({ default: module.PlaylistEditorPage })))
+const PlaylistPage = lazy(() => import('./features/playlists/PlaylistPage').then((module) => ({ default: module.PlaylistPage })))
+const PlaylistsPage = lazy(() => import('./features/playlists/PlaylistsPage').then((module) => ({ default: module.PlaylistsPage })))
+const FollowListPage = lazy(() => import('./features/profiles/FollowListPage').then((module) => ({ default: module.FollowListPage })))
+const AtProfilePage = lazy(() => import('./features/profiles/ProfilePage').then((module) => ({ default: module.AtProfilePage })))
+const ProfilePage = lazy(() => import('./features/profiles/ProfilePage').then((module) => ({ default: module.ProfilePage })))
+const ProfileRedirect = lazy(() => import('./features/profiles/ProfilePage').then((module) => ({ default: module.ProfileRedirect })))
+const SearchPage = lazy(() => import('./features/search/SearchPage').then((module) => ({ default: module.SearchPage })))
+const TagPage = lazy(() => import('./features/search/TagPage').then((module) => ({ default: module.TagPage })))
+const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })))
+const ShortsPage = lazy(() => import('./features/shorts/ShortsPage').then((module) => ({ default: module.ShortsPage })))
+const SoundPage = lazy(() => import('./features/sounds/SoundPage').then((module) => ({ default: module.SoundPage })))
+const StoryPage = lazy(() => import('./features/stories/StoryPage').then((module) => ({ default: module.StoryPage })))
+const UploadPage = lazy(() => import('./features/upload/UploadPage').then((module) => ({ default: module.UploadPage })))
+const WatchPage = lazy(() => import('./features/watch/WatchPage').then((module) => ({ default: module.WatchPage })))
 
 const DevKitPage = import.meta.env.DEV
   ? lazy(() => import('./pages/DevKitPage').then((module) => ({ default: module.DevKitPage })))

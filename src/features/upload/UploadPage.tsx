@@ -893,7 +893,7 @@ export function UploadPage() {
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
                     <div className="absolute inset-0 flex">
                       {frames.map((frame, index) => (
-                        <img key={index} src={frame} alt="" draggable={false} className="h-full min-w-0 flex-1 object-cover" />
+                        <img key={index} src={frame} alt="" decoding="async" draggable={false} className="h-full min-w-0 flex-1 object-cover" />
                       ))}
                     </div>
                     {trimEnabled ? (
@@ -998,7 +998,7 @@ export function UploadPage() {
                     draggingIndex === index && 'opacity-60',
                   )}
                 >
-                  <img src={entry.url} alt={`Photo ${index + 1}`} draggable={false} className="size-full object-cover" />
+                  <img src={entry.url} alt={`Photo ${index + 1}`} decoding="async" draggable={false} className="size-full object-cover" />
                   <button
                     type="button"
                     aria-label={`Remove photo ${index + 1}`}
@@ -1087,7 +1087,7 @@ export function UploadPage() {
                 className="relative block aspect-[3/4] w-[72px] shrink-0 overflow-hidden rounded-sm border border-line bg-surface-2 transition-colors duration-[120ms] hover:border-line-strong md:w-[84px]"
               >
                 {coverPreview ? (
-                  <img src={coverPreview} alt="" className="size-full object-cover" />
+                  <img src={coverPreview} alt="" decoding="async" className="size-full object-cover" />
                 ) : (
                   <span className="grid size-full place-items-center text-text-3" aria-hidden="true">
                     <ImageIcon size={18} strokeWidth={1.75} />
@@ -1179,7 +1179,7 @@ export function UploadPage() {
                   className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-sm border border-line bg-surface-2 px-2 text-left transition-colors duration-[120ms] ease-out hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   {sound ? (
-                    <img src={sound.coverUrl} alt="" className="size-7 shrink-0 rounded-xs border border-line object-cover" />
+                    <img src={sound.coverUrl} alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 shrink-0 rounded-xs border border-line object-cover" />
                   ) : (
                     <span className="grid size-7 shrink-0 place-items-center rounded-xs border border-line bg-surface text-text-2" aria-hidden="true">
                       <Music size={14} strokeWidth={1.75} />
@@ -1293,7 +1293,7 @@ export function UploadPage() {
                         poster === frame ? 'border-accent outline-2 -outline-offset-2 outline-accent' : 'border-line',
                       )}
                     >
-                      <img src={frame} alt="" className="size-full object-cover" />
+                      <img src={frame} alt="" decoding="async" className="size-full object-cover" />
                     </button>
                   </li>
                 ))}
@@ -1316,7 +1316,7 @@ export function UploadPage() {
                     (coverKey ?? files[0]?.key) === entry.key ? 'border-accent outline-2 -outline-offset-2 outline-accent' : 'border-line',
                   )}
                 >
-                  <img src={entry.url} alt="" className="size-full object-cover" />
+                  <img src={entry.url} alt="" decoding="async" className="size-full object-cover" />
                 </button>
               </li>
             ))}

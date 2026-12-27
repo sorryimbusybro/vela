@@ -15,7 +15,7 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLink } from '../../components/ui/Button'
@@ -53,11 +53,13 @@ import {
   isSaved,
 } from '../../store/selectors'
 import type { Comment, ContentItem } from '../../types/models'
-import { CommentsSheet } from '../home/CommentsSheet'
 import { ShareSheet } from '../home/ShareSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { AddToPlaylistSheet } from '../playlists/AddToPlaylistSheet'
-import { VideoPlayer } from './VideoPlayer'
+
+// Heavy leaves load when they are needed: the player with this page, the comment sheet on first open.
+const VideoPlayer = lazy(() => import('./VideoPlayer').then((module) => ({ default: module.VideoPlayer })))
+const CommentsSheet = lazy(() => import('../home/CommentsSheet').then((module) => ({ default: module.CommentsSheet })))
 
 /** "3 days ago" from an ISO date, the way YouTube writes the age on a video. */
 function ageText(iso: string): string {
@@ -303,7 +305,9 @@ export function WatchPage() {
               <TimeLimitBlock />
             </div>
           ) : (
-            <VideoPlayer key={video.id} video={video} nextVideo={upNext[0]} onPlayNext={playNext} />
+            <Suspense fallback={<div className="aspect-video w-full bg-surface-2 md:rounded-md" aria-hidden="true" />}>
+              <VideoPlayer key={video.id} video={video} nextVideo={upNext[0]} onPlayNext={playNext} />
+            </Suspense>
           )}
 
           {near && !spent ? (
@@ -637,16 +641,20 @@ export function WatchPage() {
 
       <SaveToShelfSheet item={video} open={shelfOpen} onClose={() => setShelfOpen(false)} />
       <AddToPlaylistSheet item={video} open={playlistOpen} onClose={() => setPlaylistOpen(false)} />
-      <CommentsSheet
-        open={commentsOpen}
-        onClose={() => {
-          setCommentsOpen(false)
-          setAnchorComment(null)
-        }}
-        item={video}
-        authorName={author.name}
-        initialCommentId={anchorComment}
-      />
+      {commentsOpen ? (
+        <Suspense fallback={null}>
+          <CommentsSheet
+            open
+            onClose={() => {
+              setCommentsOpen(false)
+              setAnchorComment(null)
+            }}
+            item={video}
+            authorName={author.name}
+            initialCommentId={anchorComment}
+          />
+        </Suspense>
+      ) : null}
       <ShareSheet item={video} open={shareOpen} onClose={() => setShareOpen(false)} />
 
       {/* "more": the full description in a sheet, like the YouTube description panel. */}

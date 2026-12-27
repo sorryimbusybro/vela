@@ -16,6 +16,39 @@ function copyIndexTo404(): Plugin {
   }
 }
 
+/**
+ * Adds <link rel="preload" as="font"> for the two self-hosted faces, with their hashed
+ * build names. Runs after the bundle is known, so the href matches the emitted file.
+ */
+function preloadFonts(): Plugin {
+  let base = '/'
+  return {
+    name: 'vela-preload-fonts',
+    apply: 'build',
+    configResolved(config) {
+      base = config.base.endsWith('/') ? config.base : `${config.base}/`
+    },
+    transformIndexHtml(html, ctx) {
+      const bundle = ctx?.bundle
+      if (!bundle) return html
+      const tags = Object.keys(bundle)
+        .filter((file) => /\.(woff2|ttf)$/.test(file))
+        .map((file) => ({
+          tag: 'link',
+          attrs: {
+            rel: 'preload',
+            as: 'font',
+            type: file.endsWith('.woff2') ? 'font/woff2' : 'font/ttf',
+            href: `${base}${file}`,
+            crossorigin: '',
+          },
+          injectTo: 'head' as const,
+        }))
+      return { html, tags }
+    },
+  }
+}
+
 export default defineConfig(({ command }) => {
   const base = process.env.VITE_BASE ?? (command === 'build' ? '/vela/' : '/')
 
@@ -27,7 +60,7 @@ export default defineConfig(({ command }) => {
       VitePWA({
         registerType: 'prompt',
         injectRegister: null,
-        includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+        includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'],
         manifest: {
           name: 'Vela',
           short_name: 'Vela',
@@ -48,13 +81,28 @@ export default defineConfig(({ command }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,woff2}'],
+          // Precache only the app shell: hashed code, the HTML shell, fonts and icons.
+          // Media (JPG, PNG, MP4, MP3) is not downloaded at install time.
+          globPatterns: ['**/*.{js,css,html,svg,ico,woff2,ttf}'],
           navigateFallback: 'index.html',
           navigateFallbackDenylist: [/\/404\.html$/],
           cleanupOutdatedCaches: true,
+          runtimeCaching: [
+            {
+              // Viewed media images are kept for offline use. They are not code, so this cannot pin old code.
+              urlPattern: /\/media\/.*\.(?:jpg|jpeg|png|webp)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'vela-media',
+                expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+          ],
         },
         devOptions: { enabled: false },
       }),
+      preloadFonts(),
       copyIndexTo404(),
     ],
   }

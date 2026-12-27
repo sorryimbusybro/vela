@@ -94,6 +94,7 @@ export function SoundPage() {
           <img
             src={sound.coverUrl}
             alt={`Cover for ${sound.title}`}
+            decoding="async"
             className={cn('sound-disc size-full rounded-full object-cover', !playing && 'sound-disc-paused')}
           />
           <span

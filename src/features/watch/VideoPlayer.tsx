@@ -575,6 +575,10 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
         fullscreen && 'flex h-dvh w-screen items-center justify-center rounded-none bg-bg',
       )}
     >
+      {/* Only the next video's poster is preloaded. The rest of Up next waits until it is scrolled to. */}
+      {nextVideo && nextMedia && state.settings.autoplay ? (
+        <link rel="preload" as="image" href={nextMedia.posterUrl ?? nextMedia.url} />
+      ) : null}
       <video
         ref={videoRef}
         src={media.url}
@@ -664,7 +668,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
               className="group flex min-w-0 max-w-[240px] flex-1 flex-col overflow-hidden rounded-md border border-on-accent/30 bg-scrim-strong/80 text-left transition-colors duration-[120ms] hover:border-on-accent/60 focus-visible:outline-2 focus-visible:outline-on-accent"
             >
               <span className="relative block aspect-video w-full overflow-hidden bg-scrim-strong">
-                <img src={nextMedia.posterUrl ?? nextMedia.url} alt="" className="size-full object-cover" />
+                <img src={nextMedia.posterUrl ?? nextMedia.url} alt="" decoding="async" className="size-full object-cover" />
                 {nextVideo.durationSec ? (
                   <span className="absolute bottom-1 right-1 rounded-xs bg-scrim-strong px-1.5 py-0.5 text-micro tabular-nums text-on-accent">
                     {formatDuration(nextVideo.durationSec)}

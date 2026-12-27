@@ -55,6 +55,8 @@ function DraftRow({ draft }: { draft: Draft }) {
           <img
             src={draft.posterDataUrl}
             alt=""
+            loading="lazy"
+            decoding="async"
             onError={() => setPreviewFailed(true)}
             className="size-full object-cover"
           />
@@ -95,6 +97,8 @@ function CommentRow({ children, item, onOpenPost }: { children: ReactNode; item:
         <img
           src={media.posterUrl ?? media.url}
           alt=""
+          width={44}
+          height={44}
           loading="lazy"
           decoding="async"
           className="size-11 shrink-0 rounded-sm border border-line object-cover"

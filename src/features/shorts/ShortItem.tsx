@@ -1,5 +1,5 @@
 import { BadgeCheck, Bookmark, FastForward, Heart, MessageCircle, Pause, Play, Share2 } from 'lucide-react'
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { HashtagText } from '../../components/ui/HashtagText'
@@ -11,9 +11,10 @@ import { seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
 import { getCommentsFor, getUser, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem, WatchProgress } from '../../types/models'
-import { CommentsSheet } from '../home/CommentsSheet'
 import { ShareSheet } from '../home/ShareSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
+
+const CommentsSheet = lazy(() => import('../home/CommentsSheet').then((module) => ({ default: module.CommentsSheet })))
 
 interface ShortItemProps {
   short: ContentItem
@@ -566,16 +567,20 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedCh
         </>
       ) : null}
 
-      <CommentsSheet
-        open={commentsOpen}
-        onClose={() => {
-          setCommentsOpen(false)
-          setAnchorComment(null)
-        }}
-        item={short}
-        authorName={author.name}
-        initialCommentId={anchorComment}
-      />
+      {commentsOpen ? (
+        <Suspense fallback={null}>
+          <CommentsSheet
+            open
+            onClose={() => {
+              setCommentsOpen(false)
+              setAnchorComment(null)
+            }}
+            item={short}
+            authorName={author.name}
+            initialCommentId={anchorComment}
+          />
+        </Suspense>
+      ) : null}
       <SaveToShelfSheet item={short} open={shelfOpen} onClose={() => setShelfOpen(false)} />
       <ShareSheet item={short} open={shareOpen} onClose={() => setShareOpen(false)} />
     </section>

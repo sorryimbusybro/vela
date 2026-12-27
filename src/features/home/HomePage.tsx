@@ -1,5 +1,5 @@
 import { CheckCircle2, CircleAlert, Image as ImageIcon, Layers, RefreshCw, Rss, SquarePlay, UserPlus } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -18,8 +18,10 @@ import { ClipCard } from './ClipCard'
 import { FeedSkeleton } from './FeedSkeleton'
 import { PostCard } from './PostCard'
 import { StoriesTray } from './StoriesTray'
-import { StoryViewer } from './StoryViewer'
 import { usePullToRefresh } from './usePullToRefresh'
+
+// The story viewer is its own chunk: it loads the first time a story opens.
+const StoryViewer = lazy(() => import('./StoryViewer').then((module) => ({ default: module.StoryViewer })))
 
 function isHomeTab(value: string | null): value is HomeTab {
   return HOME_TABS.some((tab) => tab.id === value)
@@ -41,7 +43,7 @@ function FeedItem({ item, eager, shape }: { item: ContentItem; eager: boolean; s
   // A cross-posted upload follows the tab it is in: as a post card in Posts, as a clip in Videos.
   const shown = shape ?? item.kind
   if (shown === 'post') return <PostCard item={item} eager={eager} />
-  if (shown === 'short' || shown === 'video') return <ClipCard item={item} shape={shown} />
+  if (shown === 'short' || shown === 'video') return <ClipCard item={item} shape={shown} eager={eager} />
   return null
 }
 
@@ -147,14 +149,22 @@ export function HomePage() {
 
   const pull = usePullToRefresh({ onRefresh: refresh, disabled: loading })
 
-  const items = useMemo(() => getAllContent(state), [state])
+  // getAllContent reads seed content plus this device's uploads only, so likes and views do not rebuild it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const items = useMemo(() => getAllContent(state), [state.uploads])
   const stories = useMemo(() => {
     const list = items.filter((item) => item.kind === 'story' && !isStoryExpired(state, item))
     return [...list].sort(
       (a, b) => Number(b.authorId === me.id) - Number(a.authorId === me.id) || b.createdAt.localeCompare(a.createdAt),
     )
-  }, [items, me.id, state])
-  const signals = useMemo(() => getFeedSignals(state), [state])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, me.id, state.storyExpiry])
+  // Ranking signals change only when one of these fields changes, not on every view mark or sheet open.
+  const signals = useMemo(
+    () => getFeedSignals(state),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.follows, state.uploads, state.likes, state.saves, state.comments, state.watchProgress, state.notInterested, state.feedback, state.lessTopics, state.settings.mutedTopics, state.settings.hiddenWords, state.seen],
+  )
   const followedIds = signals.followedAuthors
   const ownIds = signals.ownIds
 
@@ -346,7 +356,11 @@ export function HomePage() {
         </>
       )}
 
-      {storyIndex !== null ? <StoryViewer stories={stories} startIndex={storyIndex} onClose={() => setStoryIndex(null)} /> : null}
+      {storyIndex !== null ? (
+        <Suspense fallback={null}>
+          <StoryViewer stories={stories} startIndex={storyIndex} onClose={() => setStoryIndex(null)} />
+        </Suspense>
+      ) : null}
     </section>
   )
 }

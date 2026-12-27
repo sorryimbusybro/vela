@@ -102,7 +102,7 @@ export function SoundPickerSheet({ open, onClose, selectedId, onSelect }: SoundP
                 aria-pressed={selected}
                 className="flex min-w-0 flex-1 items-center gap-3 rounded-sm px-1 py-2.5 text-left transition-colors duration-[120ms] hover:bg-surface-2"
               >
-                <img src={sound.coverUrl} alt="" className="size-11 shrink-0 rounded-sm border border-line object-cover" />
+                <img src={sound.coverUrl} alt="" width={44} height={44} loading="lazy" decoding="async" className="size-11 shrink-0 rounded-sm border border-line object-cover" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body-sm font-medium text-text">{sound.title}</span>
                   <span className="block truncate text-meta text-text-2">

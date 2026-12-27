@@ -1,5 +1,5 @@
 import { BadgeCheck, Bookmark, EyeOff, Heart, HelpCircle, ListPlus, MessageCircle, MoreHorizontal, Play, Share2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Badge } from '../../components/ui/Badge'
@@ -16,10 +16,12 @@ import { getCommentsFor, getUser, getViewCount, isLiked, isSaved } from '../../s
 import type { ContentItem, ContentShape } from '../../types/models'
 import { AddToPlaylistSheet } from '../playlists/AddToPlaylistSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
-import { CommentsSheet } from './CommentsSheet'
 import { NotInterestedSheet, WhyThisSheet } from './FeedFeedbackSheets'
 import { ShareSheet } from './ShareSheet'
 import { ACTION_LABEL, actionClass } from './cardAction'
+
+// The comment sheet is its own chunk: it loads the first time someone opens it.
+const CommentsSheet = lazy(() => import('./CommentsSheet').then((module) => ({ default: module.CommentsSheet })))
 
 const MENU_ROW =
   'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
@@ -28,7 +30,7 @@ const MENU_ROW =
  * Compact card for shorts and long videos inside the Mix, Videos and Subscribed feeds.
  * Same reading order as a post card: header, caption, mood tags, media, action row, sound.
  */
-export function ClipCard({ item, shape }: { item: ContentItem; shape?: ContentShape }) {
+export function ClipCard({ item, shape, eager = false }: { item: ContentItem; shape?: ContentShape; eager?: boolean }) {
   const state = useAppState()
   const toast = useToast()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -103,7 +105,16 @@ export function ClipCard({ item, shape }: { item: ContentItem; shape?: ContentSh
 
       <Link to={href} aria-label={`${isShort ? 'Open short' : 'Open video'}: ${title}`} className="group relative mt-2.5 block overflow-hidden bg-surface-2">
         <div className="aspect-video w-full">
-          <img src={poster} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
+          <img
+            src={poster}
+            alt={media.alt}
+            width={media.width}
+            height={media.height}
+            loading={eager ? 'eager' : 'lazy'}
+            fetchPriority={eager ? 'high' : undefined}
+            decoding="async"
+            className="size-full object-cover"
+          />
         </div>
         <span
           aria-hidden="true"
@@ -241,7 +252,11 @@ export function ClipCard({ item, shape }: { item: ContentItem; shape?: ContentSh
       </Sheet>
       <WhyThisSheet item={item} open={whyOpen} onClose={() => setWhyOpen(false)} />
       <NotInterestedSheet item={item} open={reasonOpen} onClose={() => setReasonOpen(false)} />
-      <CommentsSheet open={commentsOpen} onClose={() => setCommentsOpen(false)} item={item} authorName={author.name} initialCommentId={null} />
+      {commentsOpen ? (
+        <Suspense fallback={null}>
+          <CommentsSheet open onClose={() => setCommentsOpen(false)} item={item} authorName={author.name} initialCommentId={null} />
+        </Suspense>
+      ) : null}
       <AddToPlaylistSheet item={item} open={playlistOpen} onClose={() => setPlaylistOpen(false)} />
       <SaveToShelfSheet item={item} open={shelfOpen} onClose={() => setShelfOpen(false)} />
       <ShareSheet item={item} open={shareOpen} onClose={() => setShareOpen(false)} />

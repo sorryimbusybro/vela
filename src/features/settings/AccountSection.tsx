@@ -110,7 +110,7 @@ export function AccountSection() {
       <SettingsCard>
         <div className="flex flex-wrap items-center gap-4 px-4 py-4">
           <span className="size-20 shrink-0 overflow-hidden rounded-md border border-line bg-surface-2">
-            <img src={avatar ?? me.avatarUrl} alt="Avatar square crop preview" className="size-full object-cover" />
+            <img src={avatar ?? me.avatarUrl} alt="Avatar square crop preview" decoding="async" className="size-full object-cover" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-body text-text">Profile photo</p>

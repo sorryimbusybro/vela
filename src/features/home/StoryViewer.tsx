@@ -241,7 +241,7 @@ export function StoryViewer({
               className="absolute inset-0 size-full bg-bg object-contain"
             />
           ) : (
-            <img src={media.url} alt={media.alt} className="absolute inset-0 size-full bg-bg object-contain" draggable={false} />
+            <img src={media.url} alt={media.alt} decoding="async" className="absolute inset-0 size-full bg-bg object-contain" draggable={false} />
           )
         ) : null}
 

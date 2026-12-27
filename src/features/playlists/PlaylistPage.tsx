@@ -176,7 +176,7 @@ export function PlaylistPage() {
         <div className="min-w-0">
           <div className="relative aspect-video overflow-hidden bg-surface-2 md:rounded-md">
             {cover ? (
-              <img src={cover.posterUrl ?? cover.url} alt="" className="size-full object-cover" />
+              <img src={cover.posterUrl ?? cover.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
             ) : (
               <span className="grid size-full place-items-center text-text-3" aria-hidden="true">
                 <ListVideo size={30} strokeWidth={1.75} />

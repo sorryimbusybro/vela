@@ -1,5 +1,5 @@
 import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, EyeOff, Heart, HelpCircle, Link2, MessageCircle, MoreHorizontal, Repeat2, Share2 } from 'lucide-react'
-import { useEffect, useRef, useState, type TouchEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type TouchEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { IconButton } from '../../components/ui/IconButton'
@@ -25,7 +25,6 @@ import {
 } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
-import { CommentsSheet } from './CommentsSheet'
 import { NotInterestedSheet, WhyThisSheet } from './FeedFeedbackSheets'
 import { ShareSheet } from './ShareSheet'
 
@@ -45,6 +44,9 @@ function Caption({ text }: { text: string }) {
     </>
   )
 }
+
+// The comment sheet is its own chunk: it loads the first time someone opens it.
+const CommentsSheet = lazy(() => import('./CommentsSheet').then((module) => ({ default: module.CommentsSheet })))
 
 const MENU_ROW =
   'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
@@ -145,6 +147,7 @@ function PostMedia({
               width={entry.width}
               height={entry.height}
               loading={eager && mediaIndex === 0 ? 'eager' : 'lazy'}
+              fetchPriority={eager && mediaIndex === 0 ? 'high' : undefined}
               decoding="async"
               draggable={false}
               className="absolute inset-0 size-full object-cover"
@@ -240,6 +243,8 @@ function QuotedCard({ quotedId }: { quotedId: string }) {
         <img
           src={media.posterUrl ?? media.url}
           alt=""
+          width={48}
+          height={48}
           loading="lazy"
           decoding="async"
           className="size-12 shrink-0 rounded-sm object-cover"
@@ -487,13 +492,17 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
 
       <WhyThisSheet item={item} open={whyOpen} onClose={() => setWhyOpen(false)} />
       <NotInterestedSheet item={item} open={reasonOpen} onClose={() => setReasonOpen(false)} />
-      <CommentsSheet
-        open={commentsOpen}
-        onClose={closeComments}
-        item={item}
-        authorName={authorLabel}
-        initialCommentId={commentsOpen ? commentParam : null}
-      />
+      {commentsOpen ? (
+        <Suspense fallback={null}>
+          <CommentsSheet
+            open
+            onClose={closeComments}
+            item={item}
+            authorName={authorLabel}
+            initialCommentId={commentParam}
+          />
+        </Suspense>
+      ) : null}
       <SaveToShelfSheet item={item} open={shelfOpen} onClose={() => setShelfOpen(false)} />
       <ShareSheet item={item} open={shareOpen} onClose={() => setShareOpen(false)} />
     </article>
