@@ -8,10 +8,11 @@ import { repository } from '../../data/repository'
 import { SHORTS_TABS, type ShortsTab } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
-import { rankShorts } from '../../lib/rank'
+import { rankForYou, rankShorts } from '../../lib/rank'
+import { hasShape } from '../../lib/shapes'
 import { timeBudgetLeftMinutes } from '../../lib/time'
 import { actions, useAppState } from '../../store/appStore'
-import { getSessionUser } from '../../store/selectors'
+import { getFeedSignals, getSessionUser } from '../../store/selectors'
 import type { ContentItem, WatchProgress } from '../../types/models'
 import { ShortItem } from './ShortItem'
 
@@ -224,10 +225,18 @@ export function ShortsPage() {
   // Depend on uploads and follows, not the whole state: watching a short marks it seen, and that
   // state change must not rebuild the feed list.
   const ownIds = useMemo(() => state.uploads.map((item) => item.id), [state.uploads])
-  const shorts = useMemo(
-    () => rankShorts([...state.uploads, ...repository.getSeedContent()], { tab, followedIds, ownIds }),
-    [state.uploads, tab, followedIds, ownIds],
-  )
+  const shorts = useMemo(() => {
+    const pool = [...state.uploads, ...repository.getSeedContent()].filter((item) => hasShape(item, 'short'))
+    if (tab === 'foryou') {
+      // For You uses the same real signals as the Home feed: likes, saves, watch-through, skips, feedback.
+      const signals = getFeedSignals(state)
+      const hidden = new Set(state.notInterested)
+      return rankForYou(pool.filter((item) => !hidden.has(item.id)), signals, null)
+    }
+    return rankShorts(pool, { tab, followedIds, ownIds })
+    // Watching a short changes `seen` and must not rebuild the list, so read the tuning fields only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.uploads, state.likes, state.saves, state.comments, state.watchProgress, state.notInterested, state.feedback, state.lessTopics, state.follows, state.settings.mutedTopics, state.settings.hiddenWords, tab, followedIds, ownIds])
 
   // Time budget: soft block when the daily limit is spent, and a quiet line when 5 minutes or less remain.
   const left = timeBudgetLeftMinutes(state.timeBudget, state.watchSessions)

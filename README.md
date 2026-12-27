@@ -127,6 +127,15 @@ Piece 20 is in place: the header wordmark, real header icons and a YouTube-level
 - **Checks:** typecheck, lint and both builds pass. Dev checks covered the wordmark font load and colours in both themes, header icon size and position, tabs under the top bar, every Watch action (like, dislike, subscribe, bell, sheets, more menu, Remix link, comment add and reload, trimmed playback start/stop/replay), and a sweep at 320, 390, 768 and 1440 in light and dark with no horizontal overflow and 0 console errors. Screenshots `piece20-header-390-light`, `piece20-header-390-dark`, `piece20-header-1440-light`, `piece20-header-1440-dark`, `piece20-watch-phone`, `piece20-watch-1440`, `piece20-watch-trim` and `piece20-comment-composer` were reviewed. The live site was checked after deploy.
 - **Still open:** a real phone check of the header bubble and badge, the action pill row scroll and the comment composer over the soft keyboard. Gen Z should decide whether the wordmark appears on every tab or Home only, whether Save keeps its text label on phones, and whether Dislike does anything beyond a private local mark.
 
+Piece 21 is in place: the professional audit and the feed-control upgrade. Findings, sources, the privacy review, the "needs the back end" list and what Gen Z must do themselves are in [docs/AUDIT.md](docs/AUDIT.md).
+
+- **Feed quality:** For You is ranked from real signals: watch-through, skip, like, save, comment, follow, not-interested reason, recency and topic match. The card menu starts with "Why am I seeing this?": one plain line and a "Show fewer like this" button.
+- **Feed control:** a clear For You / Following switch on Home that remembers the choice; "Not interested" asks why once (Not for me, Too repetitive, Already seen, Wrong mood); Settings, Feed has seven topics to mute, up to 30 hidden words and "Restart my recommendations"; the new `/history` page has Clear and Pause history.
+- **Retention, done honestly:** a watch streak with two freeze days, a daily recap, "On this day" memories with an honest empty state, eight badges from real actions, quiet hours in Notifications, a "You're all caught up" end card, and one gentle pop on the streak flame. Every notification toggle changes real behaviour.
+- **Security:** profile links only open http and https links through `safeExternalUrl`; "Report video" saves the report on this device and says so; scroll position is restored on back; feed choices survive a reload.
+- **Checks:** typecheck, lint and both builds pass. The new sheets, the Feed settings and the history page were clicked through on a fresh profile and the screenshots were reviewed. The live site was checked after deploy.
+- **Still open:** a real phone check of the new sheets and the quiet hours time picker. The optional back end is now piece 22 and still needs Gen Z's input.
+
 ## Docs
 
 - [Research](docs/RESEARCH.md): what TikTok, Instagram and YouTube do, with numbers and sources.
@@ -134,6 +143,7 @@ Piece 20 is in place: the header wordmark, real header icons and a YouTube-level
 - [Design](docs/DESIGN.md): Vela's colors, type, layout, components, navigation and gestures.
 - [Plan](docs/PLAN.md): features, routes, data model, build order and what done means.
 - [Design comparison](docs/COMPARISON.md): Vela vs YouTube, X, Reddit, TikTok and Kuaishou by element, with what changed in the finish pass.
+- [Audit (piece 21)](docs/AUDIT.md): live app research, 2025–2026 store review complaints, UX gaps, privacy and security review, needs-the-back-end list and what Gen Z must do.
 - [Live research](docs/RESEARCH-LIVE.md): what was opened in the real apps for the polish pass, signed out, and the build rules taken from it.
 - [Credits](CREDITS.md): fonts, media and open-source licences, including the SIL OFL licence for the Grand Hotel wordmark font.
 
@@ -293,8 +303,30 @@ Piece 20 is in place: the header wordmark, real header icons and a YouTube-level
 
 ![Vela comment composer open over the Watch page on a phone in light theme](docs/screenshots/piece20-comment-composer.png)
 
+![Vela Home with the For You and Following tabs, the story tray and the first ranked card on a phone in light theme](docs/screenshots/piece21-home-foryou-390-light.png)
+
+![Vela "Why am I seeing this?" sheet with one plain line and a Show fewer like this button on a phone in light theme](docs/screenshots/piece21-why-this-390-light.png)
+
+![Vela "Why not?" sheet with four reasons for Not interested on a phone in light theme](docs/screenshots/piece21-not-interested-390-light.png)
+
+![Vela Home on the Following feed in light theme on a phone](docs/screenshots/piece21-following-390-light.png)
+
+![Vela Feed settings with For You selected, the muted Travel topic and the rest of the topic chips on a phone in light theme](docs/screenshots/piece21-feed-settings-filled-390-light.png)
+
+![Vela Feed settings with the hidden word espresso and the Restart my recommendations button on a phone in light theme](docs/screenshots/piece21-feed-settings-lower-390-light.png)
+
+![Vela Watch history page with the Pause history switch and a watched video on a phone in light theme](docs/screenshots/piece21-history-390-light.png)
+
+![Vela Watch history page in dark theme on a phone](docs/screenshots/piece21-history-390-dark.png)
+
+![Vela Watch history page at 1440 in light theme with the daily recap, the streak card and the badges](docs/screenshots/piece21-history-1440-light.png)
+
+![Vela Watch history page scrolled to the streak card and the progress badges on a phone in light theme](docs/screenshots/piece21-badges-390-light.png)
+
+![Vela Notifications settings with Quiet hours on, start and end times, and the line that quiet hours are on now, in dark theme on a phone](docs/screenshots/piece21-quiet-hours-390-dark.png)
+
 ## Live app
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the range that Watch plays, and a clip with no trim plays in full. The polish pass (piece 12), piece 13 (playlists, stories, time budget, moods, PWA install and offline checks), piece 14 (UI and UX quality pass: auto-hide header, quiet moods, sound disc, card order, Messages screen) piece 15 (Instagram style chat screen: composer, bubbles, reactions, rich cards, voice notes, requests), piece 17 (header scroll second pass), piece 18 (header scroll third pass: top bar always stuck, Home tabs scroll with the feed, scroll hide system removed), piece 19 (cross-post one upload, comments on uploads, trim playback in Watch, catch-up, JSON data export, phone-only install strip) and piece 20 (script Vela wordmark, two real header icons, YouTube-style Watch page) are done. Still open: a real phone check by Gen Z of the plain scrolling feel, the header bubble and badge, the upload shape chips and trim handles, the Watch action pill row and comment composer over the soft keyboard, hold 2x on Shorts, chat double tap and long press, voice note recording, the iOS install bar, and the Add to Home Screen steps on an iPhone. The optional back end comes next, as its own piece (piece 21) and only after Gen Z's input.
+The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the range that Watch plays, and a clip with no trim plays in full. The polish pass (piece 12), piece 13 (playlists, stories, time budget, moods, PWA install and offline checks), piece 14 (UI and UX quality pass: auto-hide header, quiet moods, sound disc, card order, Messages screen) piece 15 (Instagram style chat screen: composer, bubbles, reactions, rich cards, voice notes, requests), piece 17 (header scroll second pass), piece 18 (header scroll third pass: top bar always stuck, Home tabs scroll with the feed, scroll hide system removed), piece 19 (cross-post one upload, comments on uploads, trim playback in Watch, catch-up, JSON data export, phone-only install strip) piece 20 (script Vela wordmark, two real header icons, YouTube-style Watch page) and piece 21 (audit, real For You ranking, "Why am I seeing this?", For You / Following switch that is remembered, Not interested with a reason, Feed settings with muted topics, hidden words and restart, watch history page with pause and clear, honest streak, recap, memories, badges and quiet hours) are done. Still open: a real phone check by Gen Z of the plain scrolling feel, the header bubble and badge, the upload shape chips and trim handles, the Watch action pill row and comment composer over the soft keyboard, hold 2x on Shorts, chat double tap and long press, voice note recording, the iOS install bar, the Add to Home Screen steps on an iPhone, and the new feed sheets and quiet hours time picker. The optional back end comes next, as its own piece (piece 22) and only after Gen Z's input.

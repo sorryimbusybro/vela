@@ -4,7 +4,8 @@ import { ME_ID } from '../data/seed'
 import { deleteLocalFile, getLocalFile, MISSING_MEDIA_URL } from '../lib/localMedia'
 import { writeStoredState, readStoredState, clearStoredState } from '../lib/storage'
 import { dayKey } from '../lib/time'
-import type { ChatMessageInput, ChatMessageKind, Collection, ContentItem, Draft, Notification, NotificationType, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
+import type { ChatMessageInput, ChatMessageKind, Collection, ContentItem, Draft, NotInterestedReason, Notification, NotificationType, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
+import { safeExternalUrl } from '../lib/links'
 import type { AppState } from '../types/store'
 
 const DEFAULT_SETTINGS: Settings = {
@@ -29,6 +30,13 @@ const DEFAULT_SETTINGS: Settings = {
   pauseAllNotifications: false,
   highContrast: false,
   captionsDefault: false,
+  feedMode: 'foryou',
+  mutedTopics: [],
+  hiddenWords: [],
+  historyPaused: false,
+  quietHours: false,
+  quietStart: '22:00',
+  quietEnd: '07:00',
 }
 
 function defaultTimeBudget(): TimeBudget {
@@ -72,6 +80,9 @@ export function createDefaultState(): AppState {
     chatReactions: {},
     chatDeleted: [],
     notInterested: [],
+    feedback: {},
+    lessTopics: [],
+    reportedContent: [],
     catchUpAt: null,
     views: {},
     reposts: [],
@@ -141,7 +152,14 @@ function uniqueById<T extends { id: string }>(items: T[]): T[] {
 export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
   const base = createDefaultState()
   if (!stored) return base
-  const settings = { ...base.settings, ...(stored.settings ?? {}) }
+  const settings: Settings = { ...base.settings, ...(stored.settings ?? {}) }
+  settings.feedMode = settings.feedMode === 'following' ? 'following' : 'foryou'
+  settings.mutedTopics = Array.isArray(settings.mutedTopics) ? settings.mutedTopics.filter((value) => typeof value === 'string') : []
+  settings.hiddenWords = Array.isArray(settings.hiddenWords) ? settings.hiddenWords.filter((value) => typeof value === 'string') : []
+  settings.quietStart = /^\d{2}:\d{2}$/.test(settings.quietStart) ? settings.quietStart : base.settings.quietStart
+  settings.quietEnd = /^\d{2}:\d{2}$/.test(settings.quietEnd) ? settings.quietEnd : base.settings.quietEnd
+  settings.historyPaused = settings.historyPaused === true
+  settings.quietHours = settings.quietHours === true
   const timeBudget = { ...base.timeBudget, ...(stored.timeBudget ?? {}) }
   if (settings.timeBudgetMin === undefined) settings.timeBudgetMin = timeBudget.dailyMinutes
   const collections = mergeCollections(base.collections, stored.collections)
@@ -193,6 +211,19 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
     acceptedRequests: Array.isArray(stored.acceptedRequests) ? stored.acceptedRequests : base.acceptedRequests,
     declinedRequests: Array.isArray(stored.declinedRequests) ? stored.declinedRequests : base.declinedRequests,
     notInterested: Array.isArray(stored.notInterested) ? stored.notInterested : base.notInterested,
+    feedback:
+      stored.feedback && typeof stored.feedback === 'object' && !Array.isArray(stored.feedback)
+        ? Object.fromEntries(
+            Object.entries(stored.feedback as Record<string, unknown>).filter(
+              (entry): entry is [string, NotInterestedReason] =>
+                entry[1] === 'not_for_me' || entry[1] === 'repetitive' || entry[1] === 'already_seen' || entry[1] === 'wrong_mood',
+            ),
+          )
+        : base.feedback,
+    lessTopics: Array.isArray(stored.lessTopics) ? stored.lessTopics.filter((value): value is string => typeof value === 'string') : base.lessTopics,
+    reportedContent: Array.isArray(stored.reportedContent)
+      ? stored.reportedContent.filter((value): value is string => typeof value === 'string')
+      : base.reportedContent,
     catchUpAt: typeof stored.catchUpAt === 'string' ? stored.catchUpAt : base.catchUpAt,
     views:
       stored.views && typeof stored.views === 'object' && !Array.isArray(stored.views)
@@ -310,9 +341,24 @@ function makeId(prefix: string): string {
   return `${prefix}_${random}`
 }
 
+/** True when the clock is inside the quiet hours window. Handles windows that cross midnight. */
+export function inQuietHours(settings: Settings, now: Date = new Date()): boolean {
+  if (!settings.quietHours) return false
+  const toMinutes = (value: string) => {
+    const [hours, minutes] = value.split(':').map(Number)
+    return (Number.isFinite(hours) ? hours : 0) * 60 + (Number.isFinite(minutes) ? minutes : 0)
+  }
+  const start = toMinutes(settings.quietStart)
+  const end = toMinutes(settings.quietEnd)
+  const current = now.getHours() * 60 + now.getMinutes()
+  if (start === end) return false
+  return start < end ? current >= start && current < end : current >= start || current < end
+}
+
 /** Notification switches gate every activity row created by a local action. */
 function notifyAllowed(settings: Settings, type: NotificationType): boolean {
   if (settings.pauseAllNotifications) return false
+  if (inQuietHours(settings)) return false
   if (type === 'like') return settings.notifyLikes
   if (type === 'comment' || type === 'reply') return settings.notifyComments
   if (type === 'follow') return settings.notifyFollows
@@ -793,6 +839,8 @@ export const actions = {
 
   setWatchProgress(contentId: string, positionSec: number, durationSec: number, completed = false): void {
     setState((current) => {
+      // History paused: nothing new is saved. Playback and the time budget keep working.
+      if (current.settings.historyPaused) return current
       const entry = {
         contentId,
         positionSec: Math.max(0, Math.round(positionSec)),
@@ -891,7 +939,8 @@ export const actions = {
       const name = (patch.name ?? previous.name).trim().slice(0, 40) || base.name
       const bio = (patch.bio ?? previous.bio).trim().slice(0, 150)
       const rawLink = patch.link === undefined ? previous.link : patch.link
-      const link = rawLink && rawLink.trim() ? rawLink.trim().slice(0, 200) : null
+      // Only http and https links are kept. A javascript: or data: link is dropped, not shown.
+      const link = rawLink && rawLink.trim() ? safeExternalUrl(rawLink.trim().slice(0, 200)) : null
       const rawHandle = (patch.handle ?? previous.handle).trim().replace(/^@/, '').toLowerCase()
       const handle = rawHandle || base.handle
       const avatarUrl = patch.avatarUrl === undefined ? previous.avatarUrl : patch.avatarUrl
@@ -1077,11 +1126,70 @@ export const actions = {
   },
 
   toggleNotInterested(contentId: string): void {
+    setState((current) => {
+      const exists = current.notInterested.includes(contentId)
+      const feedback = { ...current.feedback }
+      if (exists) delete feedback[contentId]
+      return {
+        ...current,
+        notInterested: exists ? current.notInterested.filter((id) => id !== contentId) : [...current.notInterested, contentId],
+        feedback,
+      }
+    })
+  },
+
+  /** Hide one item and remember the reason picked in the \"Not interested\" sheet. */
+  markNotInterested(contentId: string, reason: NotInterestedReason): void {
+    if (!contentId) return
     setState((current) => ({
       ...current,
-      notInterested: current.notInterested.includes(contentId)
-        ? current.notInterested.filter((id) => id !== contentId)
-        : [...current.notInterested, contentId],
+      notInterested: current.notInterested.includes(contentId) ? current.notInterested : [...current.notInterested, contentId],
+      feedback: { ...current.feedback, [contentId]: reason },
+    }))
+  },
+
+  /** \"Show fewer like this\": hide the item and add its topic to the down-ranked list. */
+  showFewerLikeThis(contentId: string, topic: string | null): void {
+    const clean = topic?.trim() ?? ''
+    setState((current) => ({
+      ...current,
+      notInterested: current.notInterested.includes(contentId) ? current.notInterested : [...current.notInterested, contentId],
+      feedback: { ...current.feedback, [contentId]: 'repetitive' },
+      lessTopics: clean && !current.lessTopics.includes(clean) ? [...current.lessTopics, clean] : current.lessTopics,
+    }))
+  },
+
+  /** Report a video on this device. There is no back end, so nothing is sent anywhere. */
+  reportContent(contentId: string): void {
+    if (!contentId) return
+    setState((current) =>
+      current.reportedContent.includes(contentId)
+        ? current
+        : { ...current, reportedContent: [...current.reportedContent, contentId] },
+    )
+  },
+
+  /** Clear watch history, saved positions and recently seen marks. Watch time totals stay. */
+  clearWatchHistory(): void {
+    setState((current) => ({ ...current, watchProgress: [], seen: [] }))
+  },
+
+  /**
+   * Restart recommendations: clear Not interested choices, Show fewer topics and recently seen marks.
+   * Likes, saves, comments, watch history and follows stay. A new session seed reshuffles the base order.
+   */
+  restartRecommendations(): void {
+    try {
+      window.sessionStorage.removeItem('vela:feed-seed')
+    } catch {
+      // Private mode: the seed just stays for this session.
+    }
+    setState((current) => ({
+      ...current,
+      notInterested: [],
+      feedback: {},
+      lessTopics: [],
+      seen: [],
     }))
   },
 

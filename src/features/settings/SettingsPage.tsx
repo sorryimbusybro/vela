@@ -6,6 +6,7 @@ import { cn } from '../../lib/cn'
 import { AboutSection } from './AboutSection'
 import { AccountSection } from './AccountSection'
 import { DataSection } from './DataSection'
+import { FeedSection } from './FeedSection'
 import { TimeSection } from './TimeSection'
 import {
   AccessibilitySection,
@@ -18,6 +19,7 @@ import {
 const SECTION_DESCRIPTIONS: Record<SettingsSectionId, string> = {
   account: 'Your name, handle, photo and links. Changes show everywhere in the app.',
   privacy: 'Who can comment and message you. These change how the app behaves.',
+  feed: 'Your For You and Following feeds: muted topics, hidden words and restart.',
   playback: 'How videos and Shorts start and load.',
   time: 'Time spent today, a daily limit and the past 7 days.',
   notifications: 'Which actions add rows to your Inbox activity.',
@@ -33,6 +35,8 @@ function SectionBody({ id }: { id: SettingsSectionId }) {
       return <AccountSection />
     case 'privacy':
       return <PrivacySection />
+    case 'feed':
+      return <FeedSection />
     case 'playback':
       return <PlaybackSection />
     case 'time':

@@ -1,9 +1,10 @@
+import { Moon } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
 import { clamp } from '../../lib/format'
-import { actions, useAppState } from '../../store/appStore'
+import { actions, inQuietHours, useAppState } from '../../store/appStore'
 import type { Audience } from '../../types/models'
 import type { ThemeChoice } from '../../types/preferences'
-import { SegmentedRow, SettingsCard, SwitchRow } from './controls'
+import { SegmentedRow, SettingsCard, Switch, SwitchRow } from './controls'
 
 const AUDIENCE_OPTIONS: Array<{ value: Audience; label: string }> = [
   { value: 'everyone', label: 'Everyone' },
@@ -113,7 +114,7 @@ export function NotificationsSection() {
   return (
     <SettingsCard>
       <p className="px-4 pb-1 pt-3.5 text-meta text-text-2">
-        These control the rows added to Inbox when you like, comment, follow or save.
+        These control the rows added to Inbox when you like, comment, follow or save. They change what the app really does.
       </p>
       <SwitchRow
         label="Likes"
@@ -149,7 +150,73 @@ export function NotificationsSection() {
         checked={paused}
         onChange={(next) => actions.updateSettings({ pauseAllNotifications: next })}
       />
+      <QuietHoursBlock paused={paused} />
     </SettingsCard>
+  )
+}
+
+/** Quiet hours: new activity rows are held back inside the window. Nothing is queued or sent later. */
+function QuietHoursBlock({ paused }: { paused: boolean }) {
+  const { settings } = useAppState()
+  const quietNow = inQuietHours(settings)
+  const inputClass =
+    'h-10 rounded-sm border border-line bg-surface-2 px-2.5 text-body-sm tabular-nums text-text'
+  return (
+    <div className="flex flex-col gap-3 px-4 py-3.5" data-setting="quietHours">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-body text-text">
+            <Moon size={16} strokeWidth={1.75} aria-hidden="true" className="text-text-2" />
+            Quiet hours
+          </p>
+          <p className="mt-0.5 text-meta text-text-2">
+            No new activity rows are added during these hours. Nothing is held and sent later. Messages you send and chats still work.
+          </p>
+        </div>
+        <Switch
+          checked={settings.quietHours}
+          onChange={(next) => actions.updateSettings({ quietHours: next })}
+          label="Quiet hours"
+          disabled={paused}
+        />
+      </div>
+      {settings.quietHours ? (
+        <>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-meta text-text-2">
+              From
+              <input
+                type="time"
+                value={settings.quietStart}
+                onChange={(event) =>
+                  actions.updateSettings({ quietStart: /^\d{2}:\d{2}$/.test(event.target.value) ? event.target.value : settings.quietStart })
+                }
+                className={inputClass}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-meta text-text-2">
+              To
+              <input
+                type="time"
+                value={settings.quietEnd}
+                onChange={(event) =>
+                  actions.updateSettings({ quietEnd: /^\d{2}:\d{2}$/.test(event.target.value) ? event.target.value : settings.quietEnd })
+                }
+                className={inputClass}
+              />
+            </label>
+          </div>
+          <p className="text-meta text-text-2" aria-live="polite">
+            {paused
+              ? 'Pause all is on, so quiet hours make no extra difference right now.'
+              : quietNow
+                ? `Quiet hours are on now (${settings.quietStart} to ${settings.quietEnd}). New activity rows are held back.`
+                : `Quiet hours are set from ${settings.quietStart} to ${settings.quietEnd}. They are off right now.`}
+            {settings.quietStart === settings.quietEnd ? ' Start and end are the same, so quiet hours are off.' : ''}
+          </p>
+        </>
+      ) : null}
+    </div>
   )
 }
 

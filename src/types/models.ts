@@ -15,6 +15,12 @@ export type Topic = 'News' | 'Music' | 'Gaming' | 'Tech' | 'Food' | 'Travel' | '
 
 export type NotificationType = 'like' | 'comment' | 'reply' | 'follow' | 'mention' | 'upload' | 'save'
 
+/** The home feed switch: For You is ranked, Following is people you follow, newest first. */
+export type FeedMode = 'foryou' | 'following'
+
+/** Why you tapped "Not interested". Asked once per item, stored on this device. */
+export type NotInterestedReason = 'not_for_me' | 'repetitive' | 'already_seen' | 'wrong_mood'
+
 /** Who is allowed to comment on or message the signed-in user. */
 export type Audience = 'everyone' | 'followers' | 'nobody'
 
@@ -214,6 +220,18 @@ export interface Settings {
   pauseAllNotifications: boolean
   highContrast: boolean
   captionsDefault: boolean
+  /** Home feed choice. Remembered on this device and used when Home opens with no tab in the URL. */
+  feedMode: FeedMode
+  /** Topics (seed topic names) the For You feed should show less of. */
+  mutedTopics: string[]
+  /** Words that hide a feed item when they appear in its caption, title, tags or topic. */
+  hiddenWords: string[]
+  /** When on, new watch positions are not saved to history. */
+  historyPaused: boolean
+  /** Quiet hours hold back new Inbox activity rows, like Pause all does. */
+  quietHours: boolean
+  quietStart: string
+  quietEnd: string
 }
 
 export interface RecentSearch {

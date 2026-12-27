@@ -6,6 +6,7 @@ import type {
   Draft,
   Follow,
   Like,
+  NotInterestedReason,
   Notification,
   Playlist,
   ProfileEdit,
@@ -59,6 +60,12 @@ export interface AppState {
   /** Seed or received message ids hidden from the chat on this device. */
   chatDeleted: string[]
   notInterested: string[]
+  /** Reason picked for each \"Not interested\" item. Missing entries are older hides with no reason. */
+  feedback: Record<string, NotInterestedReason>
+  /** Topics you asked to see fewer of with \"Show fewer like this\". Down-ranked, not hidden. */
+  lessTopics: string[]
+  /** Content you reported on this device. Not sent anywhere: there is no back end yet. */
+  reportedContent: string[]
   catchUpAt: string | null
   /** Views added on this device per content id. Seed counts come from seedViewCount. */
   views: Record<string, number>

@@ -163,7 +163,7 @@ export function ActivityPage() {
               return (
                 <li key={entry.id} className="border-b border-line last:border-b-0">
                   <Link
-                    to={`/activity?view=${entry.id}`}
+                    to={entry.id === 'history' ? '/history' : `/activity?view=${entry.id}`}
                     className="flex h-14 items-center gap-3 rounded-sm px-2 text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
                   >
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
@@ -233,11 +233,17 @@ export function ActivityPage() {
           ) : null}
 
           {view === 'history' ? (
-            <ProfileGrid
-              items={history.map((entry) => entry.item)}
-              emptyText="No watch history yet. Start a video or a short and it shows up here."
-              onOpenPost={setOpenPost}
-            />
+            <div className="flex flex-col gap-3 px-4 md:px-6 xl:px-8">
+              <p className="text-body-sm text-text-2">Pause, clear and see your recap, streak and badges on the watch history page.</p>
+              <div>
+                <ChipLink to="/history">Open watch history</ChipLink>
+              </div>
+              <ProfileGrid
+                items={history.map((entry) => entry.item)}
+                emptyText="No watch history yet. Start a video or a short and it shows up here."
+                onOpenPost={setOpenPost}
+              />
+            </div>
           ) : null}
         </>
       )}

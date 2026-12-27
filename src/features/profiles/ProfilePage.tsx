@@ -8,6 +8,7 @@ import { useToast } from '../../components/ui/Toast'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatCount } from '../../lib/format'
+import { safeExternalUrl } from '../../lib/links'
 import { actions, useAppState } from '../../store/appStore'
 import {
   followerCountWithLocal,
@@ -189,16 +190,16 @@ export function ProfilePage() {
             Private account
           </p>
         ) : null}
-        {user.link ? (
+        {safeExternalUrl(user.link) ? (
           <a
-            href={user.link}
+            href={safeExternalUrl(user.link) ?? undefined}
             target="_blank"
-            rel="noreferrer noopener"
-            aria-label={`Profile link: ${user.link}`}
+            rel="noopener noreferrer nofollow ugc"
+            aria-label={`Profile link: ${user.link ?? ''}`}
             className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-sm text-meta font-medium text-accent hover:underline"
           >
             <Link2 size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
-            <span className="truncate">{linkLabel(user.link)}</span>
+            <span className="truncate">{linkLabel(safeExternalUrl(user.link) ?? '')}</span>
             <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
           </a>
         ) : null}

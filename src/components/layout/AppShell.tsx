@@ -1,4 +1,4 @@
-import { Outlet, useMatches } from 'react-router'
+import { Outlet, ScrollRestoration, useMatches } from 'react-router'
 import { readRouteHandle, type RouteHandle } from '../../types/chrome'
 import { InstallBar } from '../ui/InstallPrompt'
 import { PwaNotice } from '../ui/PwaNotice'
@@ -51,6 +51,8 @@ export function AppShell() {
       </div>
       {hideBottomBar ? null : <BottomBar />}
       <PwaNotice />
+      {/* Restores the feed scroll position when you come back from a card, and starts new pages at the top. */}
+      <ScrollRestoration />
     </div>
   )
 }

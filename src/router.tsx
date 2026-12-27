@@ -7,6 +7,7 @@ import { CatchUpPage } from './features/inbox/CatchUpPage'
 import { ChatPage } from './features/inbox/ChatPage'
 import { InboxPage } from './features/inbox/InboxPage'
 import { ActivityPage } from './features/library/ActivityPage'
+import { HistoryPage } from './features/library/HistoryPage'
 import { ShelfPage } from './features/library/ShelfPage'
 import { MoodPage } from './features/moods/MoodPage'
 import { PlaylistEditorPage } from './features/playlists/PlaylistEditorPage'
@@ -95,7 +96,7 @@ const routes: RouteObject[] = [
       { path: 'shelf/:id', element: <ShelfPage />, handle: {} satisfies RouteHandle },
       { path: 'activity', element: <ActivityPage />, handle: { topBar: { mode: 'back', title: 'Your activity' } } satisfies RouteHandle },
       { path: 'library', element: <LibraryRedirect />, handle: { topBar: { mode: 'back', title: 'Library' } } satisfies RouteHandle },
-      { path: 'history', element: <Navigate to="/activity?view=history" replace />, handle: { topBar: { mode: 'back', title: 'History' } } satisfies RouteHandle },
+      { path: 'history', element: <HistoryPage />, handle: { topBar: { mode: 'back', title: 'Watch history' } } satisfies RouteHandle },
       { path: 'playlists', element: <PlaylistsPage />, handle: {} satisfies RouteHandle },
       {
         path: 'playlists/:id',

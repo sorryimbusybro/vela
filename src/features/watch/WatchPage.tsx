@@ -287,7 +287,9 @@ export function WatchPage() {
 
   const reportVideo = () => {
     setMoreOpen(false)
-    toast.show('Thanks. This video was reported.', { tone: 'success' })
+    actions.reportContent(video.id)
+    // No back end yet, so say where the report went instead of promising a moderator will see it.
+    toast.show('Reported. It is saved on this device only.', { tone: 'success' })
   }
 
   const remixPath = (kind: 'short' | 'video') => `/upload?type=${kind}${video.soundId ? `&sound=${video.soundId}` : ''}`

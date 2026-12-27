@@ -138,6 +138,12 @@ export function buildDataExport(state: AppState, now: Date = new Date()) {
     })),
     followedTags: state.followedTags,
     recentSearches: state.recentSearches,
+    feedFeedback: {
+      notInterested: state.notInterested,
+      reasons: state.feedback,
+      lessTopics: state.lessTopics,
+      reportedContent: state.reportedContent,
+    },
   }
 }
 

@@ -1,8 +1,9 @@
 import { repository } from '../data/repository'
 import { SEED_CHAT_REACTIONS } from '../data/seed/messages'
 import { SEED_STORY_VIEWERS } from '../data/seed'
-import { hashString, seedLikeCount, seedViewCount } from '../lib/rank'
+import { hashString, seedLikeCount, seedViewCount, type FeedSignals } from '../lib/rank'
 import { hasShape } from '../lib/shapes'
+import { dayKey, secondsWatchedOn, shiftDay } from '../lib/time'
 import type { ChatMessageKind, Comment, ContentItem, Notification, Playlist, User } from '../types/models'
 import type { AppState } from '../types/store'
 
@@ -558,4 +559,202 @@ export function getContinueWatching(state: AppState) {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .map((entry) => ({ ...entry, item: all.find((item) => item.id === entry.contentId) }))
     .filter((entry): entry is typeof entry & { item: ContentItem } => Boolean(entry.item))
+}
+
+/** Signals the For You ranking reads. Built from real local actions and feedback. */
+export function getFeedSignals(state: AppState): FeedSignals {
+  const me = state.sessionUserId
+  return {
+    followedAuthors: state.follows.filter((follow) => follow.userId === me).map((follow) => follow.targetId),
+    ownIds: state.uploads.map((item) => item.id),
+    likedIds: state.likes.map((like) => like.contentId),
+    savedIds: Array.from(new Set(state.saves.map((save) => save.contentId))),
+    commentedIds: Array.from(new Set(state.comments.filter((comment) => comment.authorId === me).map((comment) => comment.contentId))),
+    watchProgress: state.watchProgress,
+    notInterested: state.notInterested,
+    feedback: state.feedback,
+    lessTopics: state.lessTopics,
+    mutedTopics: state.settings.mutedTopics,
+    hiddenWords: state.settings.hiddenWords,
+    seen: state.seen,
+  }
+}
+
+export interface StreakInfo {
+  current: number
+  best: number
+  freezesLeft: number
+  freezesUsed: number
+  watchedToday: boolean
+  minutesToday: number
+  atRisk: boolean
+  /** Last 7 local days, oldest first. Frozen days sit between watched days. */
+  days: Array<{ day: string; watched: boolean; frozen: boolean }>
+}
+
+export const STREAK_FREEZES = 2
+const STREAK_MINUTES_PER_DAY = 1
+
+/**
+ * Streak from real watch time: a day counts when at least one minute was watched on this device.
+ * Two gentle freezes bridge missed days, so one or two busy days do not erase a streak.
+ * Today is never counted as missed until it ends.
+ */
+export function getStreak(state: AppState, now: Date = new Date()): StreakInfo {
+  const watched = new Set<string>()
+  const seenDays = new Set(state.watchSessions.map((session) => session.day))
+  for (const day of seenDays) {
+    if (secondsWatchedOn(state.watchSessions, day) >= STREAK_MINUTES_PER_DAY * 60) watched.add(day)
+  }
+  const today = dayKey(now)
+  const watchedToday = watched.has(today)
+  const frozen = new Set<string>()
+  let freezesLeft = STREAK_FREEZES
+  let freezesUsed = 0
+  let current = 0
+  let cursor = watchedToday ? today : shiftDay(today, -1)
+  if (watchedToday) {
+    current = 1
+    cursor = shiftDay(today, -1)
+  }
+  for (let guard = 0; guard < 4000; guard += 1) {
+    if (watched.has(cursor)) {
+      current += 1
+      cursor = shiftDay(cursor, -1)
+      continue
+    }
+    const before = shiftDay(cursor, -1)
+    if (freezesLeft > 0 && watched.has(before)) {
+      freezesLeft -= 1
+      freezesUsed += 1
+      frozen.add(cursor)
+      cursor = before
+      continue
+    }
+    break
+  }
+  // Best run ever: consecutive watched days in local time, no freezes.
+  const sorted = Array.from(watched).sort()
+  let best = 0
+  let run = 0
+  let previous: string | null = null
+  for (const day of sorted) {
+    run = previous && shiftDay(previous, 1) === day ? run + 1 : 1
+    previous = day
+    if (run > best) best = run
+  }
+  const days: StreakInfo['days'] = []
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const day = shiftDay(today, -offset)
+    days.push({ day, watched: watched.has(day), frozen: frozen.has(day) })
+  }
+  return {
+    current,
+    best: Math.max(best, current),
+    freezesLeft,
+    freezesUsed,
+    watchedToday,
+    minutesToday: Math.round(secondsWatchedOn(state.watchSessions, today) / 60),
+    atRisk: current > 0 && !watchedToday,
+    days,
+  }
+}
+
+export interface DailyRecap {
+  seconds: number
+  items: ContentItem[]
+  completed: number
+  likes: number
+  comments: number
+  saves: number
+}
+
+/** Today so far, from real local actions. Everything resets at local midnight. */
+export function getDailyRecap(state: AppState, now: Date = new Date()): DailyRecap {
+  const today = dayKey(now)
+  const all = getAllContent(state)
+  const me = state.sessionUserId
+  const items = state.watchProgress
+    .filter((entry) => dayKey(new Date(entry.updatedAt)) === today)
+    .slice()
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map((entry) => all.find((item) => item.id === entry.contentId))
+    .filter((item): item is ContentItem => Boolean(item))
+  return {
+    seconds: secondsWatchedOn(state.watchSessions, today),
+    items,
+    completed: state.watchProgress.filter((entry) => dayKey(new Date(entry.updatedAt)) === today && entry.completed).length,
+    likes: state.likes.filter((like) => dayKey(new Date(like.createdAt)) === today).length,
+    comments: state.comments.filter((comment) => comment.authorId === me && dayKey(new Date(comment.createdAt)) === today).length,
+    saves: state.saves.filter((save) => dayKey(new Date(save.createdAt)) === today).length,
+  }
+}
+
+export interface MemoryGroup {
+  year: number
+  items: ContentItem[]
+}
+
+/** "On this day": things you watched on the same month and day in an earlier year. */
+export function getMemories(state: AppState, now: Date = new Date()): MemoryGroup[] {
+  const all = getAllContent(state)
+  const month = now.getMonth()
+  const date = now.getDate()
+  const yearNow = now.getFullYear()
+  const groups = new Map<number, Set<string>>()
+  for (const entry of state.watchProgress) {
+    const when = new Date(entry.updatedAt)
+    if (when.getFullYear() >= yearNow || when.getMonth() !== month || when.getDate() !== date) continue
+    const set = groups.get(when.getFullYear()) ?? new Set<string>()
+    set.add(entry.contentId)
+    groups.set(when.getFullYear(), set)
+  }
+  return Array.from(groups.entries())
+    .sort((a, b) => b[0] - a[0])
+    .map(([year, ids]) => ({ year, items: Array.from(ids).map((id) => all.find((item) => item.id === id)).filter((item): item is ContentItem => Boolean(item)) }))
+    .filter((group) => group.items.length > 0)
+}
+
+export interface BadgeInfo {
+  id: string
+  label: string
+  help: string
+  earned: boolean
+  progress: number
+  target: number
+}
+
+/** Progress badges from real activity. No badges for opening the app or for time spent. */
+export function getBadges(state: AppState, now: Date = new Date()): BadgeInfo[] {
+  const me = state.sessionUserId
+  const all = getAllContent(state)
+  const watchedIds = new Set(state.watchProgress.map((entry) => entry.contentId))
+  const likedIds = state.likes.map((like) => like.contentId)
+  const savedIds = Array.from(new Set(state.saves.map((save) => save.contentId)))
+  const topics = new Set<string>()
+  for (const id of [...watchedIds, ...likedIds, ...savedIds]) {
+    const item = all.find((entry) => entry.id === id)
+    if (item?.topic) topics.add(item.topic)
+  }
+  const completed = state.watchProgress.filter((entry) => entry.completed).length
+  const ownComments = state.comments.filter((comment) => comment.authorId === me).length
+  const streak = getStreak(state, now)
+  const make = (id: string, label: string, help: string, progress: number, target: number): BadgeInfo => ({
+    id,
+    label,
+    help,
+    progress: Math.min(progress, target),
+    target,
+    earned: progress >= target,
+  })
+  return [
+    make('first-watch', 'First play', 'Open one video or Short.', watchedIds.size, 1),
+    make('first-finish', 'Full watch', 'Watch one video to the end.', completed, 1),
+    make('first-comment', 'First comment', 'Write one comment.', ownComments, 1),
+    make('five-saves', 'Five saves', 'Save five things to your shelves.', savedIds.length, 5),
+    make('ten-likes', 'Ten hearts', 'Like ten posts, Shorts or videos.', likedIds.length, 10),
+    make('explorer', 'Explorer', 'Watch or save things from five topics.', topics.size, 5),
+    make('streak-3', 'Three days', 'Watch for a minute on three days in a row.', Math.max(streak.current, streak.best), 3),
+    make('streak-7', 'Seven days', 'Watch for a minute on seven days in a row.', Math.max(streak.current, streak.best), 7),
+  ]
 }

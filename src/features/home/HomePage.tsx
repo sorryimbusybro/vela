@@ -1,17 +1,18 @@
-import { CircleAlert, Image as ImageIcon, Layers, RefreshCw, Rss, SquarePlay } from 'lucide-react'
+import { CheckCircle2, CircleAlert, Image as ImageIcon, Layers, RefreshCw, Rss, SquarePlay, UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { MoodTabs } from '../../components/ui/MoodTabs'
 import { Tabs } from '../../components/ui/Tabs'
+import { useToast } from '../../components/ui/Toast'
 import { HOME_TABS, MOODS, type HomeTab, type MoodId } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { dayGroupLabel, dayKey } from '../../lib/time'
 import { MOOD_ICONS } from '../../lib/moodIcons'
-import { rankMix, rankPosts, rankSubscribed, rankVideos } from '../../lib/rank'
-import { useAppState } from '../../store/appStore'
-import { getAllContent, getSessionUser, isStoryExpired } from '../../store/selectors'
+import { getSessionSeed, isFilteredOut, rankForYou, rankPosts, rankSubscribed, rankVideos } from '../../lib/rank'
+import { actions, useAppState } from '../../store/appStore'
+import { getAllContent, getFeedSignals, getSessionUser, isStoryExpired } from '../../store/selectors'
 import type { ContentItem, ContentShape, Mood } from '../../types/models'
 import { ClipCard } from './ClipCard'
 import { FeedSkeleton } from './FeedSkeleton'
@@ -44,19 +45,80 @@ function FeedItem({ item, eager, shape }: { item: ContentItem; eager: boolean; s
   return null
 }
 
+/** Tasteful end of feed: honest "all caught up" with real next steps, no fake urgency. */
+function FeedEnd({ tab, onSwitch }: { tab: HomeTab; onSwitch: (tab: HomeTab) => void }) {
+  const toast = useToast()
+  if (tab === 'subscribed') {
+    return (
+      <EmptyState
+        icon={CheckCircle2}
+        title="You're all caught up"
+        help="You have seen every new post from people you follow. Switch to For You for more."
+        action={
+          <>
+            <Button type="button" variant="secondary" size="sm" onClick={() => onSwitch('mix')}>
+              See For You
+            </Button>
+            <ButtonLink to="/search" variant="secondary" size="sm">
+              Find people
+            </ButtonLink>
+          </>
+        }
+      />
+    )
+  }
+  if (tab === 'posts' || tab === 'videos') {
+    return (
+      <EmptyState
+        icon={CheckCircle2}
+        title="You're all caught up"
+        help={tab === 'posts' ? 'You have seen every post for now.' : 'You have seen every video for now.'}
+        action={
+          <Button type="button" variant="secondary" size="sm" onClick={() => onSwitch('mix')}>
+            Back to For You
+          </Button>
+        }
+      />
+    )
+  }
+  return (
+    <EmptyState
+      icon={CheckCircle2}
+      title="You're all caught up"
+      help="That is every new post for now. For You changes when you like, watch or hide things."
+      action={
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            actions.restartRecommendations()
+            toast.show('Recommendations restarted', { tone: 'success' })
+          }}
+        >
+          Restart my recommendations
+        </Button>
+      }
+    />
+  )
+}
+
 export function HomePage() {
   usePageTitle('Home')
   const state = useAppState()
+  const navigate = useNavigate()
   const me = getSessionUser(state)
   const [params] = useSearchParams()
   const tabParam = params.get('tab')
-  const tab: HomeTab = isHomeTab(tabParam) ? tabParam : 'mix'
+  // No tab in the URL: use the remembered For You / Following choice, so a reload keeps it.
+  const tab: HomeTab = isHomeTab(tabParam) ? tabParam : state.settings.feedMode === 'following' ? 'subscribed' : 'mix'
   const moodParam = params.get('mood')
   const mood: MoodId | null = isMood(moodParam) ? moodParam : null
   const moodMeta = mood ? MOODS.find((item) => item.id === mood) : null
   const [loading, setLoading] = useState(true)
   const [feedError, setFeedError] = useState(false)
   const [storyIndex, setStoryIndex] = useState<number | null>(null)
+  const [refreshCount, setRefreshCount] = useState(0)
 
   // The feed data lives on this device, so a first load works offline too. The offline bar
   // explains the state; only a manual refresh while offline shows the error and Retry state.
@@ -78,6 +140,7 @@ export function HomePage() {
     setLoading(true)
     window.setTimeout(() => {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) setFeedError(true)
+      setRefreshCount((count) => count + 1)
       setLoading(false)
     }, 620)
   }
@@ -91,25 +154,36 @@ export function HomePage() {
       (a, b) => Number(b.authorId === me.id) - Number(a.authorId === me.id) || b.createdAt.localeCompare(a.createdAt),
     )
   }, [items, me.id, state])
-  const followedIds = useMemo(
-    () => state.follows.filter((follow) => follow.userId === me.id).map((follow) => follow.targetId),
-    [state.follows, me.id],
-  )
-  const ownIds = useMemo(() => state.uploads.map((item) => item.id), [state.uploads])
+  const signals = useMemo(() => getFeedSignals(state), [state])
+  const followedIds = signals.followedAuthors
+  const ownIds = signals.ownIds
 
   const feed = useMemo(() => {
     const selectedMood = mood as Mood | null
-    if (tab === 'posts') return rankPosts(items, { mood: selectedMood, followedIds, ownIds, notInterested: state.notInterested })
-    if (tab === 'videos') return rankVideos(items, { mood: selectedMood, ownIds, notInterested: state.notInterested })
-    if (tab === 'subscribed') return rankSubscribed(items, { mood: selectedMood, followedIds, notInterested: state.notInterested })
-    return rankMix(items, {
-      mood: selectedMood,
-      followedIds,
-      seen: state.seen,
-      notInterested: state.notInterested,
-      ownIds,
-    })
-  }, [tab, items, mood, followedIds, ownIds, state.seen, state.notInterested])
+    const allowed = (item: ContentItem) => !isFilteredOut(item, signals)
+    if (tab === 'posts') {
+      return rankPosts(items, { mood: selectedMood, followedIds, ownIds, notInterested: state.notInterested }).filter(allowed)
+    }
+    if (tab === 'videos') {
+      return rankVideos(items, { mood: selectedMood, ownIds, notInterested: state.notInterested }).filter(allowed)
+    }
+    if (tab === 'subscribed') {
+      return rankSubscribed(items, { mood: selectedMood, followedIds, notInterested: state.notInterested }).filter(allowed)
+    }
+    // For You: real signals. A pull to refresh rotates the stable jitter seed, so the order changes.
+    const seed = refreshCount === 0 ? undefined : (getSessionSeed() ^ (refreshCount * 2654435761)) >>> 0
+    return rankForYou(items, signals, selectedMood, seed)
+  }, [tab, items, mood, followedIds, ownIds, state.notInterested, signals, refreshCount])
+
+  const pickTab = useCallback(
+    (next: HomeTab) => {
+      if (next === 'mix' || next === 'subscribed') {
+        actions.updateSettings({ feedMode: next === 'subscribed' ? 'following' : 'foryou' })
+      }
+      navigate(homeHref(next, mood))
+    },
+    [mood, navigate],
+  )
 
   const groups = useMemo(() => {
     if (tab !== 'subscribed') return []
@@ -127,7 +201,9 @@ export function HomePage() {
     id: item.id,
     label: item.label,
     active: item.id === tab,
-    to: homeHref(item.id, mood),
+    ...(item.id === 'mix' || item.id === 'subscribed'
+      ? { onClick: () => pickTab(item.id as HomeTab) }
+      : { to: homeHref(item.id, mood) }),
   }))
 
   const empty = (() => {
@@ -150,14 +226,26 @@ export function HomePage() {
       }
     }
     if (tab === 'subscribed') {
+      if (followedIds.length === 0) {
+        return {
+          icon: UserPlus,
+          title: 'You are not following anyone yet',
+          help: 'Follow people and their newest posts show up here, newest first.',
+          action: (
+            <ButtonLink to="/search" variant="secondary" size="sm">
+              Find people
+            </ButtonLink>
+          ),
+        }
+      }
       return {
         icon: Rss,
-        title: 'No subscriptions yet',
-        help: 'Follow people to see their newest posts here.',
+        title: 'No posts from people you follow',
+        help: 'The people you follow have not posted yet. For You has more in the meantime.',
         action: (
-          <ButtonLink to="/" variant="secondary" size="sm">
-            Back to Mix
-          </ButtonLink>
+          <Button type="button" variant="secondary" size="sm" onClick={() => pickTab('mix')}>
+            See For You
+          </Button>
         ),
       }
     }
@@ -166,6 +254,18 @@ export function HomePage() {
     }
     if (tab === 'posts') {
       return { icon: ImageIcon, title: 'No posts yet', help: 'Photo posts will show up here.' }
+    }
+    if (state.settings.mutedTopics.length > 0 || state.settings.hiddenWords.length > 0) {
+      return {
+        icon: Layers,
+        title: 'Nothing left in For You',
+        help: 'Muted topics or hidden words are hiding everything here. You can change them in Settings, Feed.',
+        action: (
+          <ButtonLink to="/settings/feed" variant="secondary" size="sm">
+            Open Feed settings
+          </ButtonLink>
+        ),
+      }
     }
     return { icon: Layers, title: 'No content yet', help: 'Posts, shorts and videos will show up here.' }
   })()
@@ -242,9 +342,7 @@ export function HomePage() {
             ))
           )}
 
-          {tab === 'subscribed' && feed.length > 0 ? (
-            <p className="px-4 py-6 text-center text-meta text-text-2 md:px-0">You are all caught up from the people you follow.</p>
-          ) : null}
+          {feed.length > 0 && !moodMeta ? <FeedEnd tab={tab} onSwitch={pickTab} /> : null}
         </>
       )}
 

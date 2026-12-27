@@ -1,4 +1,4 @@
-import { BadgeCheck, Bookmark, EyeOff, Heart, ListPlus, MessageCircle, MoreHorizontal, Play, Share2 } from 'lucide-react'
+import { BadgeCheck, Bookmark, EyeOff, Heart, HelpCircle, ListPlus, MessageCircle, MoreHorizontal, Play, Share2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
@@ -17,6 +17,7 @@ import type { ContentItem, ContentShape } from '../../types/models'
 import { AddToPlaylistSheet } from '../playlists/AddToPlaylistSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { CommentsSheet } from './CommentsSheet'
+import { NotInterestedSheet, WhyThisSheet } from './FeedFeedbackSheets'
 import { ShareSheet } from './ShareSheet'
 import { ACTION_LABEL, actionClass } from './cardAction'
 
@@ -35,6 +36,8 @@ export function ClipCard({ item, shape }: { item: ContentItem; shape?: ContentSh
   const [shelfOpen, setShelfOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
+  const [whyOpen, setWhyOpen] = useState(false)
+  const [reasonOpen, setReasonOpen] = useState(false)
   const [likePop, setLikePop] = useState(false)
   const likeTimer = useRef<number | null>(null)
   const author = getUser(state, item.authorId)
@@ -49,6 +52,7 @@ export function ClipCard({ item, shape }: { item: ContentItem; shape?: ContentSh
   const kindLabel = isShort ? 'Short' : 'Video'
   const liked = isLiked(state, item.id)
   const saved = isSaved(state, item.id)
+  const hidden = state.notInterested.includes(item.id)
   const comments = getCommentsFor(state, item.threadId)
   const views = getViewCount(state, item.id)
   const likeCount = seedLikeCount(item.id) + (liked ? 1 : 0)
@@ -178,12 +182,27 @@ export function ClipCard({ item, shape }: { item: ContentItem; shape?: ContentSh
             className={MENU_ROW}
             onClick={() => {
               setMenuOpen(false)
-              actions.toggleNotInterested(item.id)
-              toast.show('You will see fewer posts like this.', { tone: 'success' })
+              setWhyOpen(true)
+            }}
+          >
+            <HelpCircle size={18} strokeWidth={1.75} aria-hidden="true" />
+            Why am I seeing this?
+          </button>
+          <button
+            type="button"
+            className={MENU_ROW}
+            onClick={() => {
+              setMenuOpen(false)
+              if (hidden) {
+                actions.toggleNotInterested(item.id)
+                toast.show('Not interested removed')
+              } else {
+                setReasonOpen(true)
+              }
             }}
           >
             <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
-            Not interested
+            {hidden ? 'Undo not interested' : 'Not interested'}
           </button>
           <button
             type="button"
@@ -220,6 +239,8 @@ export function ClipCard({ item, shape }: { item: ContentItem; shape?: ContentSh
           </button>
         </div>
       </Sheet>
+      <WhyThisSheet item={item} open={whyOpen} onClose={() => setWhyOpen(false)} />
+      <NotInterestedSheet item={item} open={reasonOpen} onClose={() => setReasonOpen(false)} />
       <CommentsSheet open={commentsOpen} onClose={() => setCommentsOpen(false)} item={item} authorName={author.name} initialCommentId={null} />
       <AddToPlaylistSheet item={item} open={playlistOpen} onClose={() => setPlaylistOpen(false)} />
       <SaveToShelfSheet item={item} open={shelfOpen} onClose={() => setShelfOpen(false)} />

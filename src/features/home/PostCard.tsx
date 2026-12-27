@@ -1,4 +1,4 @@
-import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, EyeOff, Heart, Link2, MessageCircle, MoreHorizontal, Repeat2, Share2 } from 'lucide-react'
+import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, EyeOff, Heart, HelpCircle, Link2, MessageCircle, MoreHorizontal, Repeat2, Share2 } from 'lucide-react'
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
@@ -26,6 +26,7 @@ import {
 import type { ContentItem } from '../../types/models'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { CommentsSheet } from './CommentsSheet'
+import { NotInterestedSheet, WhyThisSheet } from './FeedFeedbackSheets'
 import { ShareSheet } from './ShareSheet'
 
 function Caption({ text }: { text: string }) {
@@ -265,7 +266,10 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
   const [shelfOpen, setShelfOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [whyOpen, setWhyOpen] = useState(false)
+  const [reasonOpen, setReasonOpen] = useState(false)
   const [likePop, setLikePop] = useState(false)
+  const hidden = state.notInterested.includes(item.id)
   const likeTimer = useRef<number | null>(null)
   const commentParam = params.get('comment')
   const autoComments = params.get('comments') === '1'
@@ -302,8 +306,12 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
   }
 
   const hidePost = () => {
-    actions.toggleNotInterested(item.id)
-    toast.show('You will see fewer posts like this.', { tone: 'success' })
+    if (hidden) {
+      actions.toggleNotInterested(item.id)
+      toast.show('Not interested removed')
+    } else {
+      setReasonOpen(true)
+    }
   }
 
   const closeComments = () => {
@@ -446,11 +454,22 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
             className={MENU_ROW}
             onClick={() => {
               setMenuOpen(false)
+              setWhyOpen(true)
+            }}
+          >
+            <HelpCircle size={18} strokeWidth={1.75} aria-hidden="true" />
+            Why am I seeing this?
+          </button>
+          <button
+            type="button"
+            className={MENU_ROW}
+            onClick={() => {
+              setMenuOpen(false)
               hidePost()
             }}
           >
             <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
-            Not interested
+            {hidden ? 'Undo not interested' : 'Not interested'}
           </button>
           <button
             type="button"
@@ -466,6 +485,8 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
         </div>
       </Sheet>
 
+      <WhyThisSheet item={item} open={whyOpen} onClose={() => setWhyOpen(false)} />
+      <NotInterestedSheet item={item} open={reasonOpen} onClose={() => setReasonOpen(false)} />
       <CommentsSheet
         open={commentsOpen}
         onClose={closeComments}
