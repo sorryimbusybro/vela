@@ -45,7 +45,7 @@ export function MoodTabs({ active, hrefFor, label = 'Moods', className }: MoodTa
   return (
     <nav aria-label={label} className={cn('scroll-row flex items-center gap-0.5', className)}>
       <MoodLink to={hrefFor(null)} selected={active === null} icon={Sparkles}>
-        For you
+        Any mood
       </MoodLink>
       {MOODS.map((mood) => (
         <MoodLink key={mood.id} to={hrefFor(mood.id)} selected={active === mood.id} icon={MOOD_ICONS[mood.id]}>

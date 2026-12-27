@@ -284,7 +284,7 @@ export function DevKitPage() {
                 { id: 'mix', label: 'Mix', active: tab === 'mix', onClick: () => setTab('mix') },
                 { id: 'posts', label: 'Posts', active: tab === 'posts', onClick: () => setTab('posts') },
                 { id: 'videos', label: 'Videos', active: tab === 'videos', onClick: () => setTab('videos') },
-                { id: 'sub', label: 'Subscribed', active: tab === 'sub', onClick: () => setTab('sub') },
+                { id: 'sub', label: 'Following', active: tab === 'sub', onClick: () => setTab('sub') },
               ]}
             />
           </div>

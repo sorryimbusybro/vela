@@ -146,6 +146,17 @@ Piece 22 is in place: the performance pass. Numbers before and after, and what e
 - **Result:** Lighthouse mobile 65 → 66 median (66 / 70 / 66), FCP 2.5 → 2.1 s, speed index 3.6 → 2.9 s, total first-load bytes 929 → 804 KiB, CLS 0. TBT stayed around 1.5 s because Home still renders all feed cards at once. Nothing looks or behaves differently.
 - **Still open:** a real phone check of first-load scroll feel, the image cache on iOS, Shorts autoplay data use on cellular, and the update prompt after a deploy. Gen Z should decide whether to keep the image cache, keep prompt updates or auto-update, allow fewer cards on first paint to cut the blocking time, and whether to recompress media.
 
+Piece 23 is in place: the feedback pass on the header, Watch, fullscreen, comments and Shorts.
+
+- **Home header:** the big row is Mix / Posts / Videos / Shorts again with a clean 2px accent underline under the active label. For You / Following is a quiet capsule switch under the tabs and remembers the choice. The mood row starts with "Any mood". Home paints 12 cards, then adds 12 more as you scroll.
+- **Watch:** the action row is YouTube's capsule row: joined Like / Dislike, then Share with count, Save with its icon and label, Remix and more. The channel row says Follow / Followed and counts followers; Subscribe and Subscribed are gone from every video surface.
+- **Fullscreen:** on phones the player asks the browser to lock landscape and fills the screen like YouTube, with a plain fallback when the lock is refused and the native player on iPhone.
+- **Comments:** the sort is a clean hand-made capsule (Top comments / Newest) in the sheet and on the Watch card. Opening comments no longer focuses the field, so the keyboard stays down until you tap it.
+- **Shorts:** a Follow / Followed pill sits on the creator row in the Shorts feed and on Shorts in Home. Pausing shows one centered Play badge only.
+- **Media:** all 70 JPGs were re-encoded lightly at the same pixel sizes, saving 177,796 B in total (photos 4.5% smaller); videos and sounds are unchanged because a test re-encode made them bigger.
+- **Checks:** typecheck, lint and both builds pass; dev checks covered the header, the Watch row at 390 and 320, Follow toggles, fullscreen code, comments focus and capsule, Shorts pause and 1440 layout, and the screenshots listed below were viewed. The live site was checked after deploy.
+- **Still open:** a real phone check of the landscape fullscreen lock (Android Chrome and iPhone), the Shorts Follow pill by thumb, and the 320 sideways scroll of the Watch action row.
+
 ## Docs
 
 - [Research](docs/RESEARCH.md): what TikTok, Instagram and YouTube do, with numbers and sources.
@@ -336,8 +347,26 @@ Piece 22 is in place: the performance pass. Numbers before and after, and what e
 
 ![Vela Notifications settings with Quiet hours on, start and end times, and the line that quiet hours are on now, in dark theme on a phone](docs/screenshots/piece21-quiet-hours-390-dark.png)
 
+![Vela Home header with Mix, Posts, Videos and Shorts tabs, the For You and Following capsule, and the Any mood row on a phone in light theme](docs/screenshots/piece23-home-header-390-light.png)
+
+![Vela Home header at 320 with the four tabs and the Following capsule on a phone in light theme](docs/screenshots/piece23-home-header-320-light.png)
+
+![Vela Home header at 1440 with Mix, Posts, Videos and Shorts and the For You and Following capsule in light theme](docs/screenshots/piece23-home-header-1440-light.png)
+
+![Vela Home with the Following scope active, day groups, and the Shorts tab showing Follow pills on a phone in light theme](docs/screenshots/piece23-home-shorts-390-light.png)
+
+![Vela Watch page with YouTube style capsules for Like, Dislike, Share, Save, Remix and more on a phone in light theme](docs/screenshots/piece23-watch-390-light.png)
+
+![Vela Watch page with the capsule action row and the Top comments and Newest capsule on a phone in dark theme](docs/screenshots/piece23-watch-390-dark.png)
+
+![Vela Watch page at 1440 in dark theme with the capsule action row, Follow pill and Up next column](docs/screenshots/piece23-watch-1440-dark.png)
+
+![Vela comments sheet with the Top comments and Newest capsule on a phone in light theme](docs/screenshots/piece23-comments-capsule-390-light.png)
+
+![Vela Shorts paused with one centered Play badge and a Followed pill on the creator row on a phone in light theme](docs/screenshots/piece23-shorts-paused-390-light.png)
+
 ## Live app
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the range that Watch plays, and a clip with no trim plays in full. The polish pass (piece 12), piece 13 (playlists, stories, time budget, moods, PWA install and offline checks), piece 14 (UI and UX quality pass: auto-hide header, quiet moods, sound disc, card order, Messages screen) piece 15 (Instagram style chat screen: composer, bubbles, reactions, rich cards, voice notes, requests), piece 17 (header scroll second pass), piece 18 (header scroll third pass: top bar always stuck, Home tabs scroll with the feed, scroll hide system removed), piece 19 (cross-post one upload, comments on uploads, trim playback in Watch, catch-up, JSON data export, phone-only install strip) piece 20 (script Vela wordmark, two real header icons, YouTube-style Watch page) piece 21 (audit, real For You ranking, "Why am I seeing this?", For You / Following switch that is remembered, Not interested with a reason, Feed settings with muted topics, hidden words and restart, watch history page with pause and clear, honest streak, recap, memories, badges and quiet hours) and piece 22 (performance pass: route-level code splitting, lazy player, story viewer, comment sheet and media picker, two preloaded fonts, lighter service worker, paint before IndexedDB) are done. Still open: a real phone check by Gen Z of the plain scrolling feel, the header bubble and badge, the upload shape chips and trim handles, the Watch action pill row and comment composer over the soft keyboard, hold 2x on Shorts, chat double tap and long press, voice note recording, the iOS install bar, the Add to Home Screen steps on an iPhone, and the new feed sheets and quiet hours time picker. The optional back end comes next, as its own piece (piece 23) and only after Gen Z's input.
+The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the range that Watch plays, and a clip with no trim plays in full. The polish pass (piece 12), piece 13 (playlists, stories, time budget, moods, PWA install and offline checks), piece 14 (UI and UX quality pass: auto-hide header, quiet moods, sound disc, card order, Messages screen) piece 15 (Instagram style chat screen: composer, bubbles, reactions, rich cards, voice notes, requests), piece 17 (header scroll second pass), piece 18 (header scroll third pass: top bar always stuck, Home tabs scroll with the feed, scroll hide system removed), piece 19 (cross-post one upload, comments on uploads, trim playback in Watch, catch-up, JSON data export, phone-only install strip) piece 20 (script Vela wordmark, two real header icons, YouTube-style Watch page) piece 21 (audit, real For You ranking, "Why am I seeing this?", For You / Following switch that is remembered, Not interested with a reason, Feed settings with muted topics, hidden words and restart, watch history page with pause and clear, honest streak, recap, memories, badges and quiet hours), piece 22 (performance pass: route-level code splitting, lazy player, story viewer, comment sheet and media picker, two preloaded fonts, lighter service worker, paint before IndexedDB) and piece 23 (feedback pass: Mix / Posts / Videos / Shorts header with a Following capsule, YouTube capsule action row on Watch, Follow wording, landscape fullscreen, comments capsule without keyboard pop, Follow on Shorts, one-glyph pause, light JPG recompress) are done. Still open: a real phone check by Gen Z of the plain scrolling feel, the header bubble and badge, the upload shape chips and trim handles, the Watch action pill row and comment composer over the soft keyboard, hold 2x on Shorts, chat double tap and long press, voice note recording, the iOS install bar, the Add to Home Screen steps on an iPhone, and the new feed sheets and quiet hours time picker. The optional back end comes next, as its own piece (piece 24) and only after Gen Z's input.

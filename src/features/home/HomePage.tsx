@@ -1,5 +1,5 @@
-import { CheckCircle2, CircleAlert, Image as ImageIcon, Layers, RefreshCw, Rss, SquarePlay, UserPlus } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { CheckCircle2, CircleAlert, Clapperboard, Image as ImageIcon, Layers, RefreshCw, Rss, SquarePlay, UserPlus } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -8,9 +8,11 @@ import { Tabs } from '../../components/ui/Tabs'
 import { useToast } from '../../components/ui/Toast'
 import { HOME_TABS, MOODS, type HomeTab, type MoodId } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { cn } from '../../lib/cn'
 import { dayGroupLabel, dayKey } from '../../lib/time'
 import { MOOD_ICONS } from '../../lib/moodIcons'
 import { getSessionSeed, isFilteredOut, rankForYou, rankPosts, rankSubscribed, rankVideos } from '../../lib/rank'
+import { hasShape } from '../../lib/shapes'
 import { actions, useAppState } from '../../store/appStore'
 import { getAllContent, getFeedSignals, getSessionUser, isStoryExpired } from '../../store/selectors'
 import type { ContentItem, ContentShape, Mood } from '../../types/models'
@@ -22,6 +24,11 @@ import { usePullToRefresh } from './usePullToRefresh'
 
 // The story viewer is its own chunk: it loads the first time a story opens.
 const StoryViewer = lazy(() => import('./StoryViewer').then((module) => ({ default: module.StoryViewer })))
+
+/** First paint shows 12 cards, then the next 12 join as the feed scrolls. */
+const PAGE_SIZE = 12
+
+type FeedScope = 'foryou' | 'following'
 
 function isHomeTab(value: string | null): value is HomeTab {
   return HOME_TABS.some((tab) => tab.id === value)
@@ -40,7 +47,7 @@ function homeHref(tab: HomeTab, mood: MoodId | null): string {
 }
 
 function FeedItem({ item, eager, shape }: { item: ContentItem; eager: boolean; shape?: ContentShape }) {
-  // A cross-posted upload follows the tab it is in: as a post card in Posts, as a clip in Videos.
+  // A cross-posted upload follows the tab it is in: as a post card in Posts, as a clip in Videos or Shorts.
   const shown = shape ?? item.kind
   if (shown === 'post') return <PostCard item={item} eager={eager} />
   if (shown === 'short' || shown === 'video') return <ClipCard item={item} shape={shown} eager={eager} />
@@ -48,9 +55,19 @@ function FeedItem({ item, eager, shape }: { item: ContentItem; eager: boolean; s
 }
 
 /** Tasteful end of feed: honest "all caught up" with real next steps, no fake urgency. */
-function FeedEnd({ tab, onSwitch }: { tab: HomeTab; onSwitch: (tab: HomeTab) => void }) {
+function FeedEnd({
+  scope,
+  tab,
+  onSeeForYou,
+  onBackToMix,
+}: {
+  scope: FeedScope
+  tab: HomeTab
+  onSeeForYou: () => void
+  onBackToMix: () => void
+}) {
   const toast = useToast()
-  if (tab === 'subscribed') {
+  if (scope === 'following') {
     return (
       <EmptyState
         icon={CheckCircle2}
@@ -58,7 +75,7 @@ function FeedEnd({ tab, onSwitch }: { tab: HomeTab; onSwitch: (tab: HomeTab) => 
         help="You have seen every new post from people you follow. Switch to For You for more."
         action={
           <>
-            <Button type="button" variant="secondary" size="sm" onClick={() => onSwitch('mix')}>
+            <Button type="button" variant="secondary" size="sm" onClick={onSeeForYou}>
               See For You
             </Button>
             <ButtonLink to="/search" variant="secondary" size="sm">
@@ -69,15 +86,21 @@ function FeedEnd({ tab, onSwitch }: { tab: HomeTab; onSwitch: (tab: HomeTab) => 
       />
     )
   }
-  if (tab === 'posts' || tab === 'videos') {
+  if (tab !== 'mix') {
+    const help =
+      tab === 'posts'
+        ? 'You have seen every post for now.'
+        : tab === 'videos'
+          ? 'You have seen every video for now.'
+          : 'You have seen every short for now.'
     return (
       <EmptyState
         icon={CheckCircle2}
         title="You're all caught up"
-        help={tab === 'posts' ? 'You have seen every post for now.' : 'You have seen every video for now.'}
+        help={help}
         action={
-          <Button type="button" variant="secondary" size="sm" onClick={() => onSwitch('mix')}>
-            Back to For You
+          <Button type="button" variant="secondary" size="sm" onClick={onBackToMix}>
+            Back to Mix
           </Button>
         }
       />
@@ -112,8 +135,10 @@ export function HomePage() {
   const me = getSessionUser(state)
   const [params] = useSearchParams()
   const tabParam = params.get('tab')
-  // No tab in the URL: use the remembered For You / Following choice, so a reload keeps it.
-  const tab: HomeTab = isHomeTab(tabParam) ? tabParam : state.settings.feedMode === 'following' ? 'subscribed' : 'mix'
+  // Old links used ?tab=subscribed for the Following feed. Treat it as Following scope on Mix.
+  const legacySubscribed = tabParam === 'subscribed'
+  const tab: HomeTab = isHomeTab(tabParam) ? tabParam : 'mix'
+  const scope: FeedScope = legacySubscribed || state.settings.feedMode === 'following' ? 'following' : 'foryou'
   const moodParam = params.get('mood')
   const mood: MoodId | null = isMood(moodParam) ? moodParam : null
   const moodMeta = mood ? MOODS.find((item) => item.id === mood) : null
@@ -121,6 +146,8 @@ export function HomePage() {
   const [feedError, setFeedError] = useState(false)
   const [storyIndex, setStoryIndex] = useState<number | null>(null)
   const [refreshCount, setRefreshCount] = useState(0)
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
   // The feed data lives on this device, so a first load works offline too. The offline bar
   // explains the state; only a manual refresh while offline shows the error and Retry state.
@@ -171,58 +198,98 @@ export function HomePage() {
   const feed = useMemo(() => {
     const selectedMood = mood as Mood | null
     const allowed = (item: ContentItem) => !isFilteredOut(item, signals)
+    const seed = refreshCount === 0 ? undefined : (getSessionSeed() ^ (refreshCount * 2654435761)) >>> 0
+    if (scope === 'following') {
+      // Following: newest first from people you follow, inside the chosen shape tab.
+      const shape = tab === 'posts' ? 'post' : tab === 'videos' ? 'video' : tab === 'shorts' ? 'short' : null
+      const pool = shape ? items.filter((item) => hasShape(item, shape)) : items
+      return rankSubscribed(pool, { mood: selectedMood, followedIds, notInterested: state.notInterested })
+    }
     if (tab === 'posts') {
       return rankPosts(items, { mood: selectedMood, followedIds, ownIds, notInterested: state.notInterested }).filter(allowed)
     }
     if (tab === 'videos') {
       return rankVideos(items, { mood: selectedMood, ownIds, notInterested: state.notInterested }).filter(allowed)
     }
-    if (tab === 'subscribed') {
-      return rankSubscribed(items, { mood: selectedMood, followedIds, notInterested: state.notInterested }).filter(allowed)
+    if (tab === 'shorts') {
+      return rankForYou(
+        items.filter((item) => hasShape(item, 'short')),
+        signals,
+        selectedMood,
+        seed,
+      )
     }
-    // For You: real signals. A pull to refresh rotates the stable jitter seed, so the order changes.
-    const seed = refreshCount === 0 ? undefined : (getSessionSeed() ^ (refreshCount * 2654435761)) >>> 0
+    // Mix = For You: real signals. A pull to refresh rotates the stable jitter seed, so the order changes.
     return rankForYou(items, signals, selectedMood, seed)
-  }, [tab, items, mood, followedIds, ownIds, state.notInterested, signals, refreshCount])
+  }, [tab, scope, items, mood, followedIds, ownIds, state.notInterested, signals, refreshCount])
+
+  // Start each new tab, scope or refresh at 12 cards, then load more as the feed is scrolled.
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE)
+  }, [tab, scope, mood, refreshCount])
+
+  const visibleItems = useMemo(() => feed.slice(0, visibleCount), [feed, visibleCount])
+
+  useEffect(() => {
+    if (loading || visibleCount >= feed.length) return
+    const node = sentinelRef.current
+    if (!node) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisibleCount(feed.length)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((count) => Math.min(feed.length, count + PAGE_SIZE))
+        }
+      },
+      { rootMargin: '800px 0px' },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [loading, visibleCount, feed.length])
 
   const pickTab = useCallback(
     (next: HomeTab) => {
-      if (next === 'mix' || next === 'subscribed') {
-        actions.updateSettings({ feedMode: next === 'subscribed' ? 'following' : 'foryou' })
-      }
       navigate(homeHref(next, mood))
     },
     [mood, navigate],
   )
 
+  const pickScope = useCallback((next: FeedScope) => {
+    actions.updateSettings({ feedMode: next === 'following' ? 'following' : 'foryou' })
+  }, [])
+
   const groups = useMemo(() => {
-    if (tab !== 'subscribed') return []
+    if (scope !== 'following') return []
     const map = new Map<string, ContentItem[]>()
-    for (const item of feed) {
+    for (const item of visibleItems) {
       const day = dayKey(new Date(item.createdAt))
       const list = map.get(day)
       if (list) list.push(item)
       else map.set(day, [item])
     }
     return Array.from(map.entries()).map(([day, groupItems]) => ({ day, label: dayGroupLabel(day), items: groupItems }))
-  }, [tab, feed])
+  }, [scope, visibleItems])
 
   const tabs = HOME_TABS.map((item) => ({
     id: item.id,
     label: item.label,
     active: item.id === tab,
-    ...(item.id === 'mix' || item.id === 'subscribed'
-      ? { onClick: () => pickTab(item.id as HomeTab) }
-      : { to: homeHref(item.id, mood) }),
+    to: homeHref(item.id, mood),
   }))
 
   const empty = (() => {
+    const following = scope === 'following'
     if (moodMeta) {
       const copy: Record<HomeTab, string> = {
-        mix: 'Nothing in this mood right now. Try another mood or clear the filter.',
+        mix: following
+          ? 'No posts from people you follow in this mood. Try another mood or clear the filter.'
+          : 'Nothing in this mood right now. Try another mood or clear the filter.',
         posts: 'No posts in this mood. Try another mood or clear the filter.',
         videos: 'No videos in this mood. Try another mood or clear the filter.',
-        subscribed: 'No posts from people you follow in this mood. Try another mood or another tab.',
+        shorts: 'No shorts in this mood. Try another mood or clear the filter.',
       }
       return {
         icon: MOOD_ICONS[moodMeta.id],
@@ -235,7 +302,7 @@ export function HomePage() {
         ),
       }
     }
-    if (tab === 'subscribed') {
+    if (following) {
       if (followedIds.length === 0) {
         return {
           icon: UserPlus,
@@ -250,14 +317,24 @@ export function HomePage() {
       }
       return {
         icon: Rss,
-        title: 'No posts from people you follow',
-        help: 'The people you follow have not posted yet. For You has more in the meantime.',
+        title: 'Nothing new from people you follow',
+        help:
+          tab === 'mix'
+            ? 'The people you follow have not posted yet. For You has more in the meantime.'
+            : tab === 'posts'
+              ? 'The people you follow have not posted a post yet. For You has more in the meantime.'
+              : tab === 'videos'
+                ? 'The people you follow have not posted a video yet. For You has more in the meantime.'
+                : 'The people you follow have not posted a short yet. For You has more in the meantime.',
         action: (
-          <Button type="button" variant="secondary" size="sm" onClick={() => pickTab('mix')}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => pickScope('foryou')}>
             See For You
           </Button>
         ),
       }
+    }
+    if (tab === 'shorts') {
+      return { icon: Clapperboard, title: 'No shorts yet', help: 'Short clips will show up here.' }
     }
     if (tab === 'videos') {
       return { icon: SquarePlay, title: 'No videos yet', help: 'Long videos will show up here.' }
@@ -280,12 +357,35 @@ export function HomePage() {
     return { icon: Layers, title: 'No content yet', help: 'Posts, shorts and videos will show up here.' }
   })()
 
+  const shapeForTab: ContentShape | undefined = tab === 'posts' ? 'post' : tab === 'videos' ? 'video' : tab === 'shorts' ? 'short' : undefined
+  const hasMore = visibleCount < feed.length
+
   return (
     <section className="mx-auto w-full max-w-[600px]" {...pull.handlers}>
       <h1 className="sr-only">Home</h1>
       <header className="border-b border-line bg-bg">
         <div className="px-2 md:px-0">
           <Tabs items={tabs} label="Home feeds" />
+        </div>
+        {/* For You / Following is a quiet switch under the tabs, so the big row stays Mix, Posts, Videos, Shorts. */}
+        <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-2 md:px-0">
+          <div role="group" aria-label="Feed choice" className="inline-flex shrink-0 items-center rounded-full bg-surface-2 p-[3px]">
+            {(['foryou', 'following'] as const).map((entry) => (
+              <button
+                key={entry}
+                type="button"
+                aria-pressed={scope === entry}
+                onClick={() => pickScope(entry)}
+                className={cn(
+                  'h-7 rounded-full px-3 text-[12px] leading-4 transition-colors duration-[120ms] ease-out',
+                  scope === entry ? 'bg-bg font-semibold text-text' : 'font-medium text-text-2 hover:text-text',
+                )}
+              >
+                {entry === 'foryou' ? 'For You' : 'Following'}
+              </button>
+            ))}
+          </div>
+          {scope === 'following' ? <span className="truncate text-meta text-text-3">Newest from people you follow</span> : null}
         </div>
         <MoodTabs active={mood} hrefFor={(next) => homeHref(tab, next)} className="pb-1 md:px-0" />
       </header>
@@ -332,27 +432,30 @@ export function HomePage() {
 
           {feed.length === 0 ? (
             <EmptyState icon={empty.icon} title={empty.title} help={empty.help} action={empty.action} />
-          ) : tab === 'subscribed' ? (
-            groups.map((group) => (
-              <section key={group.day} aria-label={group.label}>
-                <h2 className="px-4 pb-1 pt-4 text-meta font-semibold uppercase tracking-wide text-text-3 md:px-0">{group.label}</h2>
-                {group.items.map((item, index) => (
-                  <FeedItem key={item.id} item={item} eager={index === 0} />
-                ))}
-              </section>
-            ))
           ) : (
-            feed.map((item, index) => (
-              <FeedItem
-                key={item.id}
-                item={item}
-                eager={index === 0}
-                shape={tab === 'posts' ? 'post' : tab === 'videos' ? 'video' : undefined}
-              />
-            ))
-          )}
+            <>
+              {scope === 'following' ? (
+                groups.map((group) => (
+                  <section key={group.day} aria-label={group.label}>
+                    <h2 className="px-4 pb-1 pt-4 text-meta font-semibold uppercase tracking-wide text-text-3 md:px-0">{group.label}</h2>
+                    {group.items.map((item, index) => (
+                      <FeedItem key={item.id} item={item} eager={index === 0} shape={tab === 'mix' ? undefined : shapeForTab} />
+                    ))}
+                  </section>
+                ))
+              ) : (
+                visibleItems.map((item, index) => (
+                  <FeedItem key={item.id} item={item} eager={index === 0} shape={shapeForTab} />
+                ))
+              )}
 
-          {feed.length > 0 && !moodMeta ? <FeedEnd tab={tab} onSwitch={pickTab} /> : null}
+              {hasMore ? (
+                <div ref={sentinelRef} aria-hidden="true" className="h-4" />
+              ) : !moodMeta ? (
+                <FeedEnd scope={scope} tab={tab} onSeeForYou={() => pickScope('foryou')} onBackToMix={() => pickTab('mix')} />
+              ) : null}
+            </>
+          )}
         </>
       )}
 

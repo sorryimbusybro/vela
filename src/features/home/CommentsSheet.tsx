@@ -45,6 +45,7 @@ import {
   getUser,
 } from '../../store/selectors'
 import type { AppState } from '../../types/store'
+import { CommentSortCapsule } from './CommentSort'
 import type { Comment, ContentItem, User } from '../../types/models'
 
 const COMMENT_MAX = 500
@@ -421,11 +422,12 @@ export function CommentsSheet({
       }
     }
     document.addEventListener('keydown', onKeyDown)
-    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 40)
+    // Focus the panel, not the composer: the sheet opens quietly and the keyboard stays down
+    // until the person taps the field.
+    panelRef.current?.focus({ preventScroll: true })
     return () => {
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', onKeyDown)
-      window.clearTimeout(focusTimer)
       returnFocusRef.current?.focus()
     }
   }, [open])
@@ -768,24 +770,8 @@ export function CommentsSheet({
           </button>
         </header>
 
-        <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
-          <div role="group" aria-label="Sort comments" className="inline-flex items-center rounded-full border border-line p-0.5 text-meta">
-            {(['top', 'newest'] as const).map((entry) => (
-              <button
-                key={entry}
-                type="button"
-                aria-pressed={sort === entry}
-                onClick={() => setSort(entry)}
-                className={cn(
-                  'h-7 rounded-full px-3 font-medium transition-colors duration-[120ms]',
-                  sort === entry ? 'bg-surface-2 text-text' : 'text-text-2 hover:text-text',
-                )}
-              >
-                {entry === 'top' ? 'Top' : 'Newest'}
-              </button>
-            ))}
-          </div>
-          <span className="truncate text-meta text-text-3">{comments.length > 0 && sort === 'top' ? 'Pinned first, then most liked' : ''}</span>
+        <div className="flex h-11 shrink-0 items-center border-b border-line px-4">
+          <CommentSortCapsule value={sort} onChange={setSort} />
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">

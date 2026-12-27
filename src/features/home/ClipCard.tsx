@@ -12,7 +12,7 @@ import { cn } from '../../lib/cn'
 import { formatCount, formatDuration, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
-import { getCommentsFor, getUser, getViewCount, isLiked, isSaved } from '../../store/selectors'
+import { getCommentsFor, getSessionUser, getUser, getViewCount, isFollowing, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem, ContentShape } from '../../types/models'
 import { AddToPlaylistSheet } from '../playlists/AddToPlaylistSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
@@ -27,7 +27,7 @@ const MENU_ROW =
   'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
 
 /**
- * Compact card for shorts and long videos inside the Mix, Videos and Subscribed feeds.
+ * Compact card for shorts and long videos inside the Mix, Posts, Videos, Shorts and Following feeds.
  * Same reading order as a post card: header, caption, mood tags, media, action row, sound.
  */
 export function ClipCard({ item, shape, eager = false }: { item: ContentItem; shape?: ContentShape; eager?: boolean }) {
@@ -42,6 +42,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
   const [reasonOpen, setReasonOpen] = useState(false)
   const [likePop, setLikePop] = useState(false)
   const likeTimer = useRef<number | null>(null)
+  const me = getSessionUser(state)
   const author = getUser(state, item.authorId)
   const media = item.media[0]
   if (!author || !media) return null
@@ -58,6 +59,12 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
   const comments = getCommentsFor(state, item.threadId)
   const views = getViewCount(state, item.id)
   const likeCount = seedLikeCount(item.id) + (liked ? 1 : 0)
+  const following = isFollowing(state, author.id)
+
+  const toggleFollow = () => {
+    const next = actions.toggleFollow(author.id)
+    toast.show(next ? `Following ${author.name}` : `Unfollowed ${author.name}`, { tone: next ? 'success' : 'default' })
+  }
 
   const toggleLike = () => {
     actions.toggleLike(item.id)
@@ -83,7 +90,24 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
             @{author.handle} · <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
           </p>
         </div>
-        <Badge variant="soft">{kindLabel}</Badge>
+        {isShort ? (
+          author.id !== me.id ? (
+            <button
+              type="button"
+              aria-pressed={following}
+              aria-label={following ? `Unfollow ${author.name}` : `Follow ${author.name}`}
+              onClick={toggleFollow}
+              className={cn(
+                'inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
+                following ? 'border border-line bg-surface-2 text-text hover:bg-surface-3' : 'bg-accent-fill text-on-accent hover:opacity-90',
+              )}
+            >
+              {following ? 'Followed' : 'Follow'}
+            </button>
+          ) : null
+        ) : (
+          <Badge variant="soft">{kindLabel}</Badge>
+        )}
         <IconButton
           label={`More options for ${kindLabel.toLowerCase()}: ${title}`}
           aria-haspopup="dialog"

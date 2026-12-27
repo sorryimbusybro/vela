@@ -247,7 +247,19 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
   }, [playing, video.id])
 
   useEffect(() => {
-    const onChange = () => setFullscreen(document.fullscreenElement === containerRef.current)
+    const orientation = window.screen?.orientation as (ScreenOrientation & { unlock?: () => void }) | undefined
+    const onChange = () => {
+      const active = document.fullscreenElement === containerRef.current
+      setFullscreen(active)
+      // Leaving fullscreen: let the phone go back to its normal turn.
+      if (!active && !document.fullscreenElement) {
+        try {
+          orientation?.unlock?.()
+        } catch {
+          // The browser did not lock the turn. Nothing to unlock.
+        }
+      }
+    }
     document.addEventListener('fullscreenchange', onChange)
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
@@ -434,8 +446,29 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
     const el = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null
     if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => {})
-    } else if (container?.requestFullscreen) {
-      void container.requestFullscreen().catch(() => {})
+      return
+    }
+    // Phones: turn the player sideways and fill the screen like YouTube. Tablets and desktops keep their turn.
+    const lockLandscape = () => {
+      const orientation = window.screen?.orientation as (ScreenOrientation & { lock?: (orientation: string) => Promise<void> }) | undefined
+      if (!orientation?.lock) return
+      if (!window.matchMedia('(pointer: coarse) and (max-width: 900px)').matches) return
+      orientation.lock('landscape').catch(() => {
+        // The browser did not allow the lock. Fullscreen still works in the current turn.
+      })
+    }
+    if (container?.requestFullscreen) {
+      container
+        .requestFullscreen({ navigationUI: 'hide' })
+        .then(lockLandscape)
+        .catch(() => {
+          // Element fullscreen was refused (some iOS builds): try the native video player.
+          try {
+            el?.webkitEnterFullscreen?.()
+          } catch {
+            // Fullscreen is not available on this browser.
+          }
+        })
     } else if (el?.webkitEnterFullscreen) {
       try {
         el.webkitEnterFullscreen()

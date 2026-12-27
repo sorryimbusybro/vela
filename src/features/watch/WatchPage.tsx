@@ -55,6 +55,7 @@ import {
 import type { Comment, ContentItem } from '../../types/models'
 import { ShareSheet } from '../home/ShareSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
+import { CommentSortCapsule } from '../home/CommentSort'
 import { AddToPlaylistSheet } from '../playlists/AddToPlaylistSheet'
 
 // Heavy leaves load when they are needed: the player with this page, the comment sheet on first open.
@@ -94,12 +95,17 @@ function likeTotal(comment: Comment): number {
   return comment.likeCount + (comment.likedByMe ? 1 : 0)
 }
 
-/** One joined pill group for the whole action row, like YouTube: hairline border, dividers, no loose icons. */
-const PILL_GROUP =
-  'inline-flex max-h-11 max-w-full items-center overflow-x-auto rounded-full border border-line bg-surface-2 no-scrollbar'
-const PILL =
-  'inline-flex h-10 shrink-0 items-center gap-1.5 px-3.5 text-body-sm font-medium text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3'
-const PILL_DIVIDER = 'h-5 w-px shrink-0 bg-line'
+/**
+ * YouTube's action row: one joined capsule for Like and Dislike, then single capsules with a
+ * small gap for Share, Save, Remix and more. Each capsule is 36px tall with a 13px label,
+ * the same weight and shape across the row, so Save reads as a real YouTube Save pill.
+ */
+const CAPSULE_GROUP = 'inline-flex h-9 shrink-0 items-center rounded-full bg-surface-2'
+const CAPSULE =
+  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-[13px] font-medium leading-none text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3 sm:px-3'
+const CAPSULE_HALF =
+  'inline-flex h-9 items-center gap-1.5 px-2.5 text-[13px] font-medium leading-none text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3 sm:px-3'
+const CAPSULE_DIVIDER = 'h-5 w-px shrink-0 bg-line'
 
 function UpNextCard({ video, listId }: { video: ContentItem; listId?: string }) {
   const state = useAppState()
@@ -239,7 +245,7 @@ export function WatchPage() {
   const shareCount = seedRepostCount(video.id) + (reposted ? 1 : 0)
   const commentCount = threadComments.length
   const viewCount = getViewCount(state, video.id)
-  const subscribers = followerCountWithLocal(state, author)
+  const followers = followerCountWithLocal(state, author)
   const sound = video.soundId ? SOUNDS_BY_ID[video.soundId] : undefined
   const notInterested = state.notInterested.includes(video.id)
   const inPlaylistCount = playlist ? playlist.itemIds.length : 0
@@ -252,9 +258,9 @@ export function WatchPage() {
       ? `${queue.length} ${queue.length === 1 ? 'video' : 'videos'} left in this playlist`
       : `${upNext.length} ${upNext.length === 1 ? 'video' : 'videos'} in queue`
 
-  const toggleSubscribe = () => {
+  const toggleFollow = () => {
     const next = actions.toggleFollow(author.id)
-    toast.show(next ? `Subscribed to ${author.name}` : `Unsubscribed from ${author.name}`, {
+    toast.show(next ? `Following ${author.name}` : `Unfollowed ${author.name}`, {
       tone: next ? 'success' : 'default',
     })
   }
@@ -348,7 +354,7 @@ export function WatchPage() {
               </button>
             </p>
 
-            {/* Channel row: avatar, name, subscriber count, Subscribe pill and the reminder bell. */}
+            {/* Channel row: avatar, name, follower count, Follow pill and the reminder bell. */}
             <div className="mt-3 flex items-center gap-2.5">
               <Link to={`/u/${author.handle}`} aria-label={`${author.name} profile`} className="shrink-0 rounded-full">
                 <Avatar name={author.name} src={author.avatarUrl} size={40} alt="" />
@@ -362,21 +368,21 @@ export function WatchPage() {
                     <BadgeCheck size={15} strokeWidth={2} className="shrink-0 text-accent" aria-label="Verified" role="img" />
                   ) : null}
                 </div>
-                <p className="truncate text-meta text-text-2">
-                  @{author.handle} · {formatCount(subscribers)} subscribers
+                <p className="text-meta leading-[18px] text-text-2">
+                  @{author.handle} · <span className="whitespace-nowrap">{formatCount(followers)} followers</span>
                 </p>
               </div>
-              {/* You cannot subscribe to yourself, so your own uploads show no Subscribe pill or bell. */}
+              {/* You cannot follow yourself, so your own uploads show no Follow pill or bell. */}
               {author.id !== me.id ? (
                 <>
                   <Button
                     variant={following ? 'secondary' : 'primary'}
                     size="sm"
                     aria-pressed={following}
-                    onClick={toggleSubscribe}
+                    onClick={toggleFollow}
                     className="h-9 shrink-0 px-4"
                   >
-                    {following ? 'Subscribed' : 'Subscribe'}
+                    {following ? 'Followed' : 'Follow'}
                   </Button>
                   {following ? (
                     <IconButton
@@ -397,74 +403,76 @@ export function WatchPage() {
               ) : null}
             </div>
 
-            {/* Action row: one joined pill group. Like / Dislike, Share, Save, Remix, more. */}
-            <div className="mt-3.5">
-              <div className={PILL_GROUP} role="group" aria-label="Video actions">
+            {/* Action row: YouTube capsules. Joined Like / Dislike, then Share, Save, Remix, more. */}
+            <div
+              className="-mx-4 mt-3.5 flex items-center gap-1 overflow-x-auto px-4 pb-0.5 no-scrollbar sm:gap-1.5 lg:mx-0 lg:px-0"
+              role="group"
+              aria-label="Video actions"
+            >
+              <div className={CAPSULE_GROUP}>
                 <button
                   type="button"
                   aria-pressed={liked}
                   aria-label={liked ? `Unlike video, ${formatCount(likeCount)} likes` : `Like video, ${formatCount(likeCount)} likes`}
                   onClick={() => actions.toggleLike(video.id)}
-                  className={cn(PILL, liked && 'text-accent hover:bg-accent-soft hover:text-accent')}
+                  className={cn(CAPSULE_HALF, 'rounded-l-full', liked && 'text-accent hover:text-accent')}
                 >
                   <ThumbsUp size={18} strokeWidth={1.8} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
                   <span className="tabular-nums" aria-live="polite">
                     {formatCount(likeCount)}
                   </span>
                 </button>
+                <span aria-hidden="true" className={CAPSULE_DIVIDER} />
                 <button
                   type="button"
                   aria-pressed={disliked}
                   aria-label={disliked ? 'Remove dislike' : 'Dislike video'}
                   onClick={toggleDislike}
-                  className={cn(PILL, 'px-3', disliked && 'text-accent hover:bg-accent-soft hover:text-accent')}
+                  className={cn(CAPSULE_HALF, 'rounded-r-full pr-3 sm:pr-3.5', disliked && 'text-accent hover:text-accent')}
                 >
                   <ThumbsDown size={18} strokeWidth={1.8} fill={disliked ? 'currentColor' : 'none'} aria-hidden="true" />
                 </button>
-                <span aria-hidden="true" className={PILL_DIVIDER} />
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-label={`Share video, ${formatCount(shareCount)} shares`}
-                  onClick={() => setShareOpen(true)}
-                  className={PILL}
-                >
-                  <Share2 size={18} strokeWidth={1.8} aria-hidden="true" />
-                  <span className="tabular-nums">{formatCount(shareCount)}</span>
-                </button>
-                <span aria-hidden="true" className={PILL_DIVIDER} />
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-label={saved ? 'Save video to a shelf, saved now' : 'Save video to a shelf'}
-                  onClick={() => setShelfOpen(true)}
-                  className={cn(PILL, saved && 'text-accent hover:bg-accent-soft hover:text-accent')}
-                >
-                  <Bookmark size={18} strokeWidth={1.8} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
-                  {saved ? 'Saved' : 'Save'}
-                </button>
-                <span aria-hidden="true" className={PILL_DIVIDER} />
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-label="Remix this video"
-                  onClick={() => setRemixOpen(true)}
-                  className={PILL}
-                >
-                  <Music2 size={18} strokeWidth={1.8} aria-hidden="true" />
-                  Remix
-                </button>
-                <span aria-hidden="true" className={PILL_DIVIDER} />
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  aria-label="More actions"
-                  onClick={() => setMoreOpen(true)}
-                  className={cn(PILL, 'px-3')}
-                >
-                  <MoreHorizontal size={20} strokeWidth={1.8} aria-hidden="true" />
-                </button>
               </div>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={`Share video, ${formatCount(shareCount)} shares`}
+                onClick={() => setShareOpen(true)}
+                className={CAPSULE}
+              >
+                <Share2 size={18} strokeWidth={1.8} aria-hidden="true" />
+                <span className="tabular-nums">{formatCount(shareCount)}</span>
+              </button>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-pressed={saved}
+                aria-label={saved ? 'Save video to a shelf, saved now' : 'Save video to a shelf'}
+                onClick={() => setShelfOpen(true)}
+                className={cn(CAPSULE, saved && 'text-accent hover:text-accent')}
+              >
+                <Bookmark size={18} strokeWidth={1.8} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+                <span>{saved ? 'Saved' : 'Save'}</span>
+              </button>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-label="Remix this video"
+                onClick={() => setRemixOpen(true)}
+                className={cn(CAPSULE, 'px-2.5 sm:px-3')}
+              >
+                <Music2 size={18} strokeWidth={1.8} aria-hidden="true" />
+                <span className="hidden min-[420px]:inline">Remix</span>
+              </button>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-label="More actions"
+                onClick={() => setMoreOpen(true)}
+                className={cn(CAPSULE, 'px-2.5 sm:px-3')}
+              >
+                <MoreHorizontal size={20} strokeWidth={1.8} aria-hidden="true" />
+              </button>
             </div>
 
             {/* Comments preview card: count, sort, composer entry and the top comments. */}
@@ -476,22 +484,7 @@ export function WatchPage() {
                     {commentCount}
                   </span>
                 </h2>
-                <div role="group" aria-label="Sort comments" className="inline-flex items-center rounded-full border border-line p-0.5 text-meta">
-                  {(['top', 'newest'] as const).map((entry) => (
-                    <button
-                      key={entry}
-                      type="button"
-                      aria-pressed={previewSort === entry}
-                      onClick={() => setPreviewSort(entry)}
-                      className={cn(
-                        'h-7 rounded-full px-3 font-medium transition-colors duration-[120ms]',
-                        previewSort === entry ? 'bg-surface-2 text-text' : 'text-text-2 hover:text-text',
-                      )}
-                    >
-                      {entry === 'top' ? 'Top' : 'Newest'}
-                    </button>
-                  ))}
-                </div>
+                <CommentSortCapsule value={previewSort} onChange={setPreviewSort} />
               </div>
 
               <div className="flex items-center gap-2.5 px-3.5 py-3">

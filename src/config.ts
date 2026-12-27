@@ -6,10 +6,10 @@ export const MY_HANDLE = 'manish'
 export const MY_NAME = 'Manish'
 
 export const HOME_TABS = [
-  { id: 'mix', label: 'For You' },
-  { id: 'subscribed', label: 'Following' },
+  { id: 'mix', label: 'Mix' },
   { id: 'posts', label: 'Posts' },
   { id: 'videos', label: 'Videos' },
+  { id: 'shorts', label: 'Shorts' },
 ] as const
 
 export type HomeTab = (typeof HOME_TABS)[number]['id']

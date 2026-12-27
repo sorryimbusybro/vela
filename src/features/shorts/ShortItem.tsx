@@ -1,15 +1,16 @@
-import { BadgeCheck, Bookmark, FastForward, Heart, MessageCircle, Pause, Play, Share2 } from 'lucide-react'
+import { BadgeCheck, Bookmark, FastForward, Heart, MessageCircle, Play, Share2 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { HashtagText } from '../../components/ui/HashtagText'
 import { SoundCredit } from '../../components/ui/SoundCredit'
+import { useToast } from '../../components/ui/Toast'
 import { useWatchTimer } from '../../hooks/useWatchTimer'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDuration, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
-import { getCommentsFor, getUser, isLiked, isSaved } from '../../store/selectors'
+import { getCommentsFor, getSessionUser, getUser, isFollowing, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem, WatchProgress } from '../../types/models'
 import { ShareSheet } from '../home/ShareSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
@@ -33,6 +34,8 @@ const MOVE_PX = 10
 
 function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedChange }: ShortItemProps) {
   const state = useAppState()
+  const toast = useToast()
+  const me = getSessionUser(state)
   const author = getUser(state, short.authorId)
   const media = short.media[0]
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -74,6 +77,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedCh
 
   const liked = isLiked(state, short.id)
   const saved = isSaved(state, short.id)
+  const following = author ? isFollowing(state, author.id) : false
   const comments = getCommentsFor(state, short.threadId)
   const likeCount = seedLikeCount(short.id) + (liked ? 1 : 0)
 
@@ -209,10 +213,16 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedCh
         }
       })
     } else {
-      showGlyph('pause')
+      // Stop: the one centered Play badge appears by itself. No second glyph on top of it.
       video.pause()
       setPaused(true)
     }
+  }
+
+  const toggleFollow = () => {
+    if (!author) return
+    const next = actions.toggleFollow(author.id)
+    toast.show(next ? `Following ${author.name}` : `Unfollowed ${author.name}`, { tone: next ? 'success' : 'default' })
   }
 
   // Tap toggles play/pause after a short press; holding reaches 2x speed until release.
@@ -381,16 +391,12 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedCh
             </span>
           ) : null}
 
-          {glyph ? (
+          {glyph === 'play' && !paused ? (
             <span
               aria-hidden="true"
               className="shorts-glyph pointer-events-none absolute left-1/2 top-1/2 z-10 grid size-16 place-items-center rounded-full bg-scrim-strong/80 text-on-accent"
             >
-              {glyph === 'pause' ? (
-                <Pause size={28} fill="currentColor" />
-              ) : (
-                <Play size={30} fill="currentColor" className="translate-x-0.5" />
-              )}
+              <Play size={30} fill="currentColor" className="translate-x-0.5" />
             </span>
           ) : null}
 
@@ -492,6 +498,22 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedCh
                   @{author.handle}
                 </Link>
                 {author.verified ? <BadgeCheck size={16} strokeWidth={2} className="shrink-0 text-on-accent" aria-label="Verified" role="img" /> : null}
+                {author.id !== me.id ? (
+                  <button
+                    type="button"
+                    aria-pressed={following}
+                    aria-label={following ? `Unfollow ${author.name}` : `Follow ${author.name}`}
+                    onClick={toggleFollow}
+                    className={cn(
+                      'inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
+                      following
+                        ? 'border border-on-accent/40 bg-scrim-strong/50 text-on-accent'
+                        : 'bg-on-accent text-text',
+                    )}
+                  >
+                    {following ? 'Followed' : 'Follow'}
+                  </button>
+                ) : null}
                 <span className="shrink-0 text-meta text-on-accent/75">{relativeTime(short.createdAt)}</span>
               </div>
               <p className="mt-2 break-words text-body-sm text-on-accent">
