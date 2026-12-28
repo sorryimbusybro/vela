@@ -12,6 +12,8 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { MissingMedia } from '../../components/ui/MissingMedia'
+import { isMediaMissing } from '../../lib/mediaState'
 import { useToast } from '../../components/ui/Toast'
 import { useWatchTimer } from '../../hooks/useWatchTimer'
 import { cn } from '../../lib/cn'
@@ -594,6 +596,19 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
   const bubbleRatio = scrubDragging && dragPct !== null ? dragPct / 100 : (hoverRatio ?? 0)
   const visible = controlsVisible || !playing || ended || speedOpen || volOpen || scrubDragging || dragTime !== null
   const barActive = hoverRatio !== null || scrubDragging
+
+  // The stored file for this video is gone: say so on the post instead of showing a blank player.
+  if (isMediaMissing(media)) {
+    return (
+      <div
+        role="region"
+        aria-label={`Video player: ${video.title ?? 'video'}`}
+        className="relative aspect-video w-full select-none overflow-hidden bg-surface-2 md:rounded-md"
+      >
+        <MissingMedia type="video" />
+      </div>
+    )
+  }
 
   return (
     <div

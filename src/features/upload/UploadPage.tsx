@@ -13,7 +13,7 @@ import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatDuration } from '../../lib/format'
-import { deleteLocalFile, getLocalFile, makeMediaKey, MISSING_MEDIA_URL, putLocalFile } from '../../lib/localMedia'
+import { deleteLocalFile, getLocalFile, hasLocalFile, isQuotaError, makeMediaKey, MISSING_MEDIA_URL, putLocalFile } from '../../lib/localMedia'
 import { getTagCounts } from '../../lib/search'
 import { isContentShape, SHAPE_LABEL } from '../../lib/shapes'
 import { extractHashtags } from '../../lib/tags'
@@ -761,7 +761,7 @@ export function UploadPage() {
     }
     if (existing) {
       const stale = existing.mediaKeys.filter((key) => !files.some((entry) => entry.key === key))
-      void Promise.all(stale.map((key) => deleteLocalFile(key)))
+      await Promise.all(stale.map((key) => deleteLocalFile(key)))
     }
     actions.addDraft(draft)
     return draft.id
@@ -868,20 +868,44 @@ export function UploadPage() {
           }
           if (exportedFiles.length === 0) throw new Error('nothing encoded')
           setEncodeProgress(100)
-        } catch {
+        } catch (encodeError) {
+          // A failed encode or a file that did not stick must not leave stored files behind.
+          const orphaned = exportedFiles.map((entry) => entry.key)
           encodeFailed = true
           exportedFiles.forEach((entry) => URL.revokeObjectURL(entry.url))
           exportedFiles.length = 0
-          encodeFallbackMessage = isVideo
-            ? 'This browser could not encode the edit. Posted the original clip.'
-            : 'This browser could not encode the edit. Posted the original photos.'
+          await Promise.all(orphaned.map((key) => deleteLocalFile(key)))
+          encodeFallbackMessage = isQuotaError(encodeError)
+            ? isVideo
+              ? 'This device is out of storage space. Posted the original clip.'
+              : 'This device is out of storage space. Posted the original photos.'
+            : isVideo
+              ? 'This browser could not encode the edit. Posted the original clip.'
+              : 'This browser could not encode the edit. Posted the original photos.'
           setEncodeNote(encodeFallbackMessage)
         } finally {
           setEncodeProgress(null)
         }
       }
 
-      const useExport = wantEdit && !encodeFailed && exportedFiles.length > 0
+      let useExport = wantEdit && !encodeFailed && exportedFiles.length > 0
+      // Never point a post at a key the store does not hold: read every exported file back first.
+      // If one is gone, drop the export, remove what was written and post the raw file with the note.
+      if (useExport) {
+        const stored = await Promise.all(exportedFiles.map((entry) => hasLocalFile(entry.key)))
+        if (stored.some((ok) => !ok)) {
+          const lost = exportedFiles.map((entry) => entry.key)
+          exportedFiles.forEach((entry) => URL.revokeObjectURL(entry.url))
+          exportedFiles.length = 0
+          useExport = false
+          encodeFailed = true
+          encodeFallbackMessage = isVideo
+            ? 'This device did not keep the edited file. Posted the original clip.'
+            : 'This device did not keep the edited files. Posted the original photos.'
+          setEncodeNote(encodeFallbackMessage)
+          await Promise.all(lost.map((key) => deleteLocalFile(key)))
+        }
+      }
       const posterFor = (entryPoster: string | null, index: number) => entryPoster ?? editState?.coverDataUrl ?? finalPoster ?? MISSING_MEDIA_URL ?? (index < 0 ? '' : null)
       const media: Media[] = useExport
         ? exportedFiles.map((entry, index) => ({
@@ -906,10 +930,6 @@ export function UploadPage() {
           }))
       if (useExport) {
         for (const entry of exportedFiles) keepAliveRef.current.add(entry.url)
-        // The raw cut files are no longer needed once the edited file is stored.
-        const rawKeys = files.map((entry) => entry.key)
-        const stillUsed = draftId ? (state.drafts.find((entry) => entry.id === draftId)?.mediaKeys ?? []) : []
-        void Promise.all(rawKeys.filter((key) => !stillUsed.includes(key)).map((key) => deleteLocalFile(key)))
       }
       const firstLine = caption.trim().split('\n')[0].slice(0, 80)
       const trimmedDuration = Math.max(0.1, Math.round((trimEnd - trimStart) * 10) / 10)
@@ -954,15 +974,26 @@ export function UploadPage() {
       for (const entry of files) keepAliveRef.current.add(entry.url)
       actions.addUpload(item)
       for (const shelfId of selectedShelves) actions.setSaveIn(id, shelfId, true)
+      // Cleanup runs only after the post is saved, and only for keys nothing points at any more:
+      // the saved post, every other draft and any kept media stay untouched.
+      const kept = new Set<string>()
+      for (const entry of media) if (entry.storageKey) kept.add(entry.storageKey)
+      for (const entry of state.drafts) {
+        if (entry.id === draftId) continue
+        for (const key of entry.mediaKeys) kept.add(key)
+      }
+      const release = new Set<string>()
+      if (useExport) {
+        for (const entry of files) if (!kept.has(entry.key)) release.add(entry.key)
+      }
       if (draftId) {
         const previousDraft = state.drafts.find((entry) => entry.id === draftId)
         if (previousDraft) {
-          const keep = new Set(media.map((entry) => entry.storageKey))
-          const stale = previousDraft.mediaKeys.filter((key) => !files.some((entry) => entry.key === key) && !keep.has(key))
-          void Promise.all(stale.map((key) => deleteLocalFile(key)))
+          for (const key of previousDraft.mediaKeys) if (!kept.has(key)) release.add(key)
         }
         actions.removeDraft(draftId)
       }
+      if (release.size > 0) await Promise.all([...release].map((key) => deleteLocalFile(key)))
       const openPath = kind === 'video' ? `/watch/${id}` : kind === 'short' ? `/shorts/${id}` : '/?tab=posts'
       if (schedDate) {
         toast.show(`Scheduled for ${schedDate.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, {
@@ -979,9 +1010,13 @@ export function UploadPage() {
         navigate('/')
       }
       setBusy(null)
-    } catch {
+    } catch (error) {
       setEncodeProgress(null)
-      setError('Could not save this post. Check that this device allows local storage and try again.')
+      setError(
+        isQuotaError(error)
+          ? 'This device is out of storage space. Free some space, then try again.'
+          : 'Could not save this post. Nothing was posted. Check that this device allows local storage and try again.',
+      )
       setBusy(null)
     }
   }

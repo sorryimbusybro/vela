@@ -4,6 +4,8 @@ import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Badge } from '../../components/ui/Badge'
 import { IconButton } from '../../components/ui/IconButton'
+import { MissingMedia } from '../../components/ui/MissingMedia'
+import { isMediaMissing } from '../../lib/mediaState'
 import { MoodTags } from '../../components/ui/MoodTags'
 import { Sheet } from '../../components/ui/Sheet'
 import { SoundCredit } from '../../components/ui/SoundCredit'
@@ -148,23 +150,29 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
 
       <Link to={href} aria-label={`${isShort ? 'Open short' : 'Open video'}: ${title}`} className="group relative mt-2.5 block overflow-hidden bg-surface-2">
         <div className="aspect-video w-full">
-          <img
-            src={poster}
-            alt={media.alt}
-            width={media.width}
-            height={media.height}
-            loading={eager ? 'eager' : 'lazy'}
-            fetchPriority={eager ? 'high' : undefined}
-            decoding="async"
-            className="size-full object-cover"
-          />
+          {isMediaMissing(media) ? (
+            <MissingMedia type="video" />
+          ) : (
+            <img
+              src={poster}
+              alt={media.alt}
+              width={media.width}
+              height={media.height}
+              loading={eager ? 'eager' : 'lazy'}
+              fetchPriority={eager ? 'high' : undefined}
+              decoding="async"
+              className="size-full object-cover"
+            />
+          )}
         </div>
-        <span
-          aria-hidden="true"
-          className="absolute left-1/2 top-1/2 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-scrim-strong text-on-accent transition-transform duration-150 group-hover:scale-105"
-        >
-          <Play size={22} fill="currentColor" />
-        </span>
+        {isMediaMissing(media) ? null : (
+          <span
+            aria-hidden="true"
+            className="absolute left-1/2 top-1/2 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-scrim-strong text-on-accent transition-transform duration-150 group-hover:scale-105"
+          >
+            <Play size={22} fill="currentColor" />
+          </span>
+        )}
         {item.durationSec ? (
           <span className="absolute bottom-2 right-2 rounded-xs bg-scrim-strong px-1.5 py-0.5 text-micro tabular-nums text-on-accent">
             {formatDuration(item.durationSec)}

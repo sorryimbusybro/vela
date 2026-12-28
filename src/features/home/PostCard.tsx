@@ -2,6 +2,8 @@ import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, EyeOff, Heart, HelpCir
 import { lazy, Suspense, useEffect, useRef, useState, type TouchEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
+import { MissingMedia } from '../../components/ui/MissingMedia'
+import { isMediaMissing } from '../../lib/mediaState'
 import { IconButton } from '../../components/ui/IconButton'
 import { MoodTags } from '../../components/ui/MoodTags'
 import { Sheet } from '../../components/ui/Sheet'
@@ -125,7 +127,8 @@ function PostMedia({
   }
 
   if (!media.length) return null
-  const ratio = `${media[0].width} / ${media[0].height}`
+  // A post whose file is gone keeps a readable 4:5 shape instead of a collapsed box.
+  const ratio = isMediaMissing(media[0]) ? '4 / 5' : `${media[0].width} / ${media[0].height}`
 
   return (
     <div
@@ -142,17 +145,23 @@ function PostMedia({
       >
         {media.map((entry, mediaIndex) => (
           <div key={entry.id} className="relative size-full shrink-0 snap-center">
-            <img
-              src={entry.type === 'video' ? (entry.posterUrl ?? entry.url) : entry.url}
-              alt={entry.alt}
-              width={entry.width}
-              height={entry.height}
-              loading={eager && mediaIndex === 0 ? 'eager' : 'lazy'}
-              fetchPriority={eager && mediaIndex === 0 ? 'high' : undefined}
-              decoding="async"
-              draggable={false}
-              className="absolute inset-0 size-full object-cover"
-            />
+            {isMediaMissing(entry) ? (
+              <div className="absolute inset-0">
+                <MissingMedia type={entry.type} />
+              </div>
+            ) : (
+              <img
+                src={entry.type === 'video' ? (entry.posterUrl ?? entry.url) : entry.url}
+                alt={entry.alt}
+                width={entry.width}
+                height={entry.height}
+                loading={eager && mediaIndex === 0 ? 'eager' : 'lazy'}
+                fetchPriority={eager && mediaIndex === 0 ? 'high' : undefined}
+                decoding="async"
+                draggable={false}
+                className="absolute inset-0 size-full object-cover"
+              />
+            )}
           </div>
         ))}
       </div>

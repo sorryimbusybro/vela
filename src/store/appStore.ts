@@ -322,34 +322,44 @@ export function useAppState(): AppState {
 
 /**
  * Replace stored upload file references with fresh object URLs from IndexedDB.
- * Runs once before the first render, so uploaded media survives a reload.
+ * Runs once after the first paint, so uploaded media survives a reload. When the store no longer
+ * holds a file, the media is marked missing so its post can say so instead of showing a blank
+ * player. The result is applied to the latest state, so a post published while files are still
+ * loading is never dropped.
  */
 export async function hydrateUploadMedia(): Promise<void> {
-  const current = state
-  if (current.uploads.length === 0) return
-  const cache = new Map<string, string>()
-  let changed = false
-  const uploads = await Promise.all(
-    current.uploads.map(async (item) => {
+  const snapshot = state.uploads
+  if (snapshot.length === 0) return
+  const cache = new Map<string, { url: string; missing: boolean }>()
+  const hydrated = await Promise.all(
+    snapshot.map(async (item) => {
       if (!item.media.some((media) => media.storageKey)) return item
       const media = await Promise.all(
         item.media.map(async (entry) => {
           if (!entry.storageKey) return entry
-          let url = cache.get(entry.storageKey)
-          if (!url) {
+          let hit = cache.get(entry.storageKey)
+          if (!hit) {
             const blob = await getLocalFile(entry.storageKey).catch(() => undefined)
-            url = blob ? URL.createObjectURL(blob) : MISSING_MEDIA_URL
-            cache.set(entry.storageKey, url)
+            hit = blob ? { url: URL.createObjectURL(blob), missing: false } : { url: MISSING_MEDIA_URL, missing: true }
+            cache.set(entry.storageKey, hit)
           }
-          return url === entry.url ? entry : { ...entry, url }
+          if (entry.url === hit.url && !!entry.missing === hit.missing) return entry
+          return { ...entry, url: hit.url, missing: hit.missing }
         }),
       )
       if (media.every((entry, index) => entry === item.media[index])) return item
-      changed = true
       return { ...item, media }
     }),
   )
-  if (changed) {
+  const byId = new Map(hydrated.map((item) => [item.id, item]))
+  const uploads = state.uploads.map((item) => {
+    const next = byId.get(item.id)
+    if (!next || next === item) return item
+    // Only apply when the record still points at the same files; anything newer stays as it is.
+    const same = next.media.length === item.media.length && next.media.every((entry, index) => entry.storageKey === item.media[index]?.storageKey)
+    return same ? next : item
+  })
+  if (uploads.some((item, index) => item !== state.uploads[index])) {
     state = { ...state, uploads }
     listeners.forEach((listener) => listener())
   }

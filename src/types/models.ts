@@ -61,6 +61,8 @@ export interface Media {
   credit?: string
   /** IndexedDB key for a file the user uploaded on this device. */
   storageKey?: string
+  /** True when the stored file for storageKey is gone. The post shows a clear notice, not a blank player. */
+  missing?: boolean
 }
 
 /** Studio filters. Each one is a real CSS and canvas filter, blended by strength (0-100). */
