@@ -45,12 +45,24 @@ export function resolveUser(state: AppState, idOrHandle: string): User | undefin
   return withProfileEdit(state, byHandle)
 }
 
+/** True while a scheduled post is still waiting for its publish time. */
+export function isScheduled(item: ContentItem, now: number = Date.now()): boolean {
+  if (!item.scheduledAt) return false
+  const time = new Date(item.scheduledAt).getTime()
+  return Number.isFinite(time) && time > now
+}
+
+/** Uploads whose scheduled time has come. Feed queries call this so a post appears on time. */
+export function getLiveUploads(state: AppState, now: number = Date.now()): ContentItem[] {
+  return state.uploads.filter((item) => !isScheduled(item, now))
+}
+
 export function getAllContent(state: AppState): ContentItem[] {
-  return [...state.uploads, ...repository.getSeedContent()]
+  return [...getLiveUploads(state), ...repository.getSeedContent()]
 }
 
 export function getContentById(state: AppState, id: string): ContentItem | undefined {
-  return state.uploads.find((item) => item.id === id) ?? repository.getSeedContentById(id)
+  return state.uploads.find((item) => item.id === id && !isScheduled(item)) ?? repository.getSeedContentById(id)
 }
 
 export function isLiked(state: AppState, contentId: string): boolean {
@@ -191,7 +203,7 @@ export function getPublicPlaylists(state: AppState): Playlist[] {
 /** True for the signed-in user's own story after its 24 hour expiry has passed. */
 export function isStoryExpired(state: AppState, story: ContentItem, now: number = Date.now()): boolean {
   if (story.kind !== 'story' || story.authorId !== state.sessionUserId) return false
-  const at = state.storyExpiry[story.id]
+  const at = state.storyExpiry[story.id] ?? story.expiresAt ?? undefined
   if (!at) return false
   const time = new Date(at).getTime()
   return Number.isFinite(time) && time <= now

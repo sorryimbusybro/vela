@@ -92,3 +92,22 @@ Baseline is one Lighthouse mobile run; after is three runs on the same live URL 
 - Keep the "prompt" update model, where a new build waits for the user to tap Update, or switch to auto-update so phones move to the new build without asking (auto-update can reload the page under someone).
 - Whether the feed may show fewer cards on first paint (for example 12, then the rest as you scroll) to cut the ~1.5 s blocking time. This is the only clear remaining TBT win, and it changes how the feed appears for a moment.
 - Whether `public/media` should be compressed further (photos are 1,080 px JPGs of 70–117 KB; shorts are 6.8 MB, videos 7.0 MB in total). This pass did not touch media files.
+
+
+## Piece 24: creation studio bundle change
+
+The editor is a lazy route, so Home does not download it. Numbers are from `npm run build` before (piece 23) and after (piece 24), raw / gzip:
+
+| Item | Piece 23 | Piece 24 | Change |
+|---|---|---|---|
+| Entry JS (`index-*.js`) | 503,228 B / 153,519 B | 517,260 B / 157,950 B | +14,032 B raw, +4,431 B gzip |
+| Entry CSS (`index-*.css`) | 81.4 KB | 81.61 KB | +0.2 KB |
+| Lazy `StudioPage` chunk (editor, filters, encode) | none | 31,630 B / 9,920 B | new, loaded only on `/studio` |
+| Lazy `UploadPage` chunk (post options, hand-off, encode on Post) | 39.06 kB / 11.50 kB (piece 22 build) | 44.71 kB / 13.47 kB | +5.7 kB raw, +2.0 kB gzip |
+| Lazy `WatchPage` chunk (duet/stitch stage) | 27.16 kB | 27.5 kB | +0.3 kB |
+| Service worker precache | 70 entries / 1,000.5 KiB | 77 entries / 1,104.4 KiB | +7 entries, +103.9 KiB (code only, no new media) |
+
+- **What grew the entry:** post-option state and the studio hand-off live in `UploadPage` (lazy) but the shared types, store actions (`updateUpload`, poll votes, story poll votes, reminders, prompt replies, `addComment` question flag), the scheduled filter in the selectors, and the small story/duet badges on feed cards are in the entry. That is the +4.4 KB gzip on the file Home loads first.
+- **What stayed lazy:** the whole editor (`StudioPage` 31.6 kB, which carries `filters.ts` and `encode.ts`; `StoryStudio` and `ScheduledPage` are their own small chunks), `DuetStage` inside the lazy `WatchPage`, `PostExtras` (poll, Q&A, reply quote, duet link) inside `HomePage` only when a post has extras, and `encode.ts` is only pulled in through `UploadPage` and `StudioPage`. Home's critical path adds no new chunk; the studio code was never on it.
+- **Service worker:** the new JS chunks are precached like the other code chunks (no media added), so first install grows by 7 files / 104 KiB. The `/media/` image cache and the prompt update model are unchanged.
+- **Not re-measured:** Lighthouse was not re-run for this piece (the mobile baseline was not re-measured after the restart of the build environment). The +4.4 KiB gzip entry delta is far below one Lighthouse run's noise on TBT and LCP (about ±10%), so no earlier Lighthouse number is claimed to have changed. The next Lighthouse run should confirm the score stays at 66 median.

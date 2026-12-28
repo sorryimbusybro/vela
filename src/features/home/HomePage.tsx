@@ -176,9 +176,16 @@ export function HomePage() {
 
   const pull = usePullToRefresh({ onRefresh: refresh, disabled: loading })
 
+  // Scheduled posts go live on their own: a slow tick lets due posts enter the feed while the app is open.
+  const [scheduleTick, setScheduleTick] = useState(0)
+  useEffect(() => {
+    const timer = window.setInterval(() => setScheduleTick((count) => count + 1), 30000)
+    return () => window.clearInterval(timer)
+  }, [])
+
   // getAllContent reads seed content plus this device's uploads only, so likes and views do not rebuild it.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const items = useMemo(() => getAllContent(state), [state.uploads])
+  const items = useMemo(() => getAllContent(state), [state.uploads, scheduleTick])
   const stories = useMemo(() => {
     const list = items.filter((item) => item.kind === 'story' && !isStoryExpired(state, item))
     return [...list].sort(

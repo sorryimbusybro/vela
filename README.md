@@ -157,6 +157,17 @@ Piece 23 is in place: the feedback pass on the header, Watch, fullscreen, commen
 - **Checks:** typecheck, lint and both builds pass; dev checks covered the header, the Watch row at 390 and 320, Follow toggles, fullscreen code, comments focus and capsule, Shorts pause and 1440 layout, and the screenshots listed below were viewed. The live site was checked after deploy.
 - **Still open:** a real phone check of the landscape fullscreen lock (Android Chrome and iPhone), the Shorts Follow pill by thumb, and the 320 sideways scroll of the Watch action row.
 
+Piece 24 is in place: the creation studio. Create post is now an editor plus post options, and stories have tools.
+
+- **Editor (`/studio`):** trim with a filmstrip, handles and a real cut; speed 0.5x / 1x / 1.5x / 2x in preview and export; eight filters (Original, Warm, Cool, Mono, Fade, Punch, Film, Night) with a strength slider, applied in preview and on export; draggable text overlays with token colours plus black and white, size, align, background chip, start and end time, undo and 3 remembered positions; cover from the current frame or an uploaded photo; sound from the bundled tracks with start offset and volume, or the original sound.
+- **Publish the edit:** a canvas + Web Audio + MediaRecorder encode runs on the device when you post, writes a WebM (vp9 + opus, long side capped at 720 px, about 2.2 Mbps) or a JPEG, stores it under a new key and publishes that file, not the raw one. Progress shows "Encoding n%". If the browser cannot encode, the original file is posted with the toast "This browser could not encode the edit. Posted the original clip." The 50 MB video and 10 MB photo limits stay.
+- **Drafts:** the whole edit saves to the draft; Your activity → Drafts shows thumbnail, last edited time and Edit / Open; delete asks first; leaving the editor with changes offers save, reset or leave; empty drafts shows a real empty state.
+- **Post options:** Schedule (date and time; the post stays out of feeds until then and Home picks it up on a 30 s tick or next open; `/scheduled` has Publish now, Reschedule and Cancel; says plainly it is local only); Poll (2–4 answers, one vote per device, results after voting); Q&A (question box on the post, questions listed and marked "Question" in comments); Reply with video (from a comment's options, quotes the comment at the top and links back both ways); Duet and Stitch (from Watch's "…" and the Share sheet; duet plays side by side, stitch plays the source segment then your clip; marked on the post, linked both ways and listed on the source video).
+- **Story tools:** `/studio/story` (from "New story" in the story tray or an "Add yours" prompt): text on burgundy or a photo, poll sticker, countdown sticker with Remind me, mention sticker, and an "Add yours" prompt chain. All shown in the existing story viewer; a story with stickers waits for a tap instead of auto-advancing.
+- **Design choices:** the studio sits on draft hand-off (`?draft=`), so Create post stays the single place that publishes; filter and overlay code is shared between CSS preview and canvas export so the two cannot drift; the bottom tool rail lists Trim, Speed, Filter, Text, Cover, Sound in that order (photos show Filter, Text, Cover only); the cover is a 360 px JPEG; overlays are capped at 4 with a 20-step undo; the sticker story holds instead of auto-advancing so a poll can be answered.
+- **Checks:** tsc 0 errors, lint 0 errors (4 old fast-refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass; dev checks at 320, 390, 768 and 1440 in light and dark covered every tool, a real encoded publish (WebM vp9 406×720 + opus, 2.029 s, plays on Watch), a photo edit with poll (vote locks in and shows results), Q&A question, video reply, duet, stitch, every story sticker, draft save / resume / discard / delete, and schedule (reschedule, publish now, cancel, auto-publish while open). 37 `piece24-*` screenshots saved and viewed.
+- **Still open:** a real phone check of encode time for long clips (real-time encoding), iOS Safari MediaRecorder, sound quality and sync from the Web Audio mix, the soft keyboard over the bottom tool rail, and native date/time pickers.
+
 ## Docs
 
 - [Research](docs/RESEARCH.md): what TikTok, Instagram and YouTube do, with numbers and sources.
@@ -365,8 +376,64 @@ Piece 23 is in place: the feedback pass on the header, Watch, fullscreen, commen
 
 ![Vela Shorts paused with one centered Play badge and a Followed pill on the creator row on a phone in light theme](docs/screenshots/piece23-shorts-paused-390-light.png)
 
+![Vela Edit studio with the trim tool, filmstrip and handles on a phone in light theme](docs/screenshots/piece24-studio-trim-390-light.png)
+
+![Vela Edit studio with the Punch filter selected on a phone in light theme](docs/screenshots/piece24-studio-filter-390-light.png)
+
+![Vela Edit studio at 320 with the trim tool and the full tool rail](docs/screenshots/piece24-studio-320-light.png)
+
+![Vela Edit studio at 320 in dark theme with the Filter tool and strength slider](docs/screenshots/piece24-studio-320-dark.png)
+
+![Vela Edit studio at 1440 in dark theme with the eight filter swatches and the tool rail](docs/screenshots/piece24-studio-1440-dark.png)
+
+![Vela Edit studio on a desktop at 1440 in light theme](docs/screenshots/piece24-studio-1440-light.png)
+
+![Vela Edit studio with the Text tool, draggable overlay and remembered positions on a phone in light theme](docs/screenshots/piece24-studio-text-390-light.png)
+
+![Vela Edit studio with the trim tool in dark theme on a phone](docs/screenshots/piece24-studio-390-dark.png)
+
+![Vela Create post showing "Edited in the studio" with the edit summary before posting](docs/screenshots/piece24-upload-edited-390-light.png)
+
+![Vela Watch playing the published edited clip on a phone in light theme](docs/screenshots/piece24-watch-edited-390-light.png)
+
+![Vela Drafts list with thumbnail, Edited time and Edit button in Your activity](docs/screenshots/piece24-drafts-390-light.png)
+
+![Vela discard sheet with Save edits and go back, Reset to last saved and Leave without saving](docs/screenshots/piece24-studio-discard-390-light.png)
+
+![Vela delete draft confirm sheet](docs/screenshots/piece24-draft-delete-confirm-390-light.png)
+
+![Vela empty drafts state with a Create post button](docs/screenshots/piece24-drafts-empty-390-light.png)
+
+![Vela poll post on Home before voting with two option buttons on a phone in light theme](docs/screenshots/piece24-poll-390-light.png)
+
+![Vela poll post after voting with results and Your vote, in dark theme on a phone](docs/screenshots/piece24-poll-390-dark.png)
+
+![Vela Q&A post with a question box and a stored question in light theme on a phone](docs/screenshots/piece24-qa-390-light.png)
+
+![Vela Create post opened from a comment's Reply with video with the comment quoted at the top](docs/screenshots/piece24-video-reply-390-light.png)
+
+![Vela comment row with the Watch video reply link on a phone in light theme](docs/screenshots/piece24-video-reply-comment-390-light.png)
+
+![Vela Watch duet playing source and own clip side by side with the Duet badge and source link](docs/screenshots/piece24-duet-watch-390-light.png)
+
+![Vela Watch stitch with the source segment label before the own clip](docs/screenshots/piece24-stitch-watch-390-light.png)
+
+![Vela Create post with the Stitch banner and segment start and end fields](docs/screenshots/piece24-stitch-upload-390-light.png)
+
+![Vela Scheduled list with Publish now, Reschedule and Cancel and the local schedule note](docs/screenshots/piece24-scheduled-390-light.png)
+
+![Vela Scheduled empty state in dark theme on a phone](docs/screenshots/piece24-scheduled-empty-390-dark.png)
+
+![Vela story studio with burgundy background, text and poll, countdown, mention and Add yours stickers](docs/screenshots/piece24-story-studio-390-light.png)
+
+![Vela story viewer showing a story with text, poll, countdown, mention and Add yours stickers](docs/screenshots/piece24-story-viewer-390-light.png)
+
+![Vela story viewer after voting in the poll, with Reminder on and percentage results](docs/screenshots/piece24-story-viewer-voted-390-light.png)
+
+![Vela story viewer in dark theme with an Add yours prompt sticker](docs/screenshots/piece24-story-viewer-390-dark.png)
+
 ## Live app
 
 https://sorryimbusybro.github.io/vela/
 
-The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the range that Watch plays, and a clip with no trim plays in full. The polish pass (piece 12), piece 13 (playlists, stories, time budget, moods, PWA install and offline checks), piece 14 (UI and UX quality pass: auto-hide header, quiet moods, sound disc, card order, Messages screen) piece 15 (Instagram style chat screen: composer, bubbles, reactions, rich cards, voice notes, requests), piece 17 (header scroll second pass), piece 18 (header scroll third pass: top bar always stuck, Home tabs scroll with the feed, scroll hide system removed), piece 19 (cross-post one upload, comments on uploads, trim playback in Watch, catch-up, JSON data export, phone-only install strip) piece 20 (script Vela wordmark, two real header icons, YouTube-style Watch page) piece 21 (audit, real For You ranking, "Why am I seeing this?", For You / Following switch that is remembered, Not interested with a reason, Feed settings with muted topics, hidden words and restart, watch history page with pause and clear, honest streak, recap, memories, badges and quiet hours), piece 22 (performance pass: route-level code splitting, lazy player, story viewer, comment sheet and media picker, two preloaded fonts, lighter service worker, paint before IndexedDB) and piece 23 (feedback pass: Mix / Posts / Videos / Shorts header with a Following capsule, YouTube capsule action row on Watch, Follow wording, landscape fullscreen, comments capsule without keyboard pop, Follow on Shorts, one-glyph pause, light JPG recompress) are done. Still open: a real phone check by Gen Z of the plain scrolling feel, the header bubble and badge, the upload shape chips and trim handles, the Watch action pill row and comment composer over the soft keyboard, hold 2x on Shorts, chat double tap and long press, voice note recording, the iOS install bar, the Add to Home Screen steps on an iPhone, and the new feed sheets and quiet hours time picker. The optional back end comes next, as its own piece (piece 24) and only after Gen Z's input.
+The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Home, Shorts, Watch, profiles, search, the library, inbox and settings run on the bundled demo data and media. Uploads, drafts, shelves, chats, message requests, follows, profile edits, settings and recent searches are saved in this browser only. Uploaded files are stored in IndexedDB and are not sent anywhere. Trim sets the range that Watch plays, and a clip with no trim plays in full. The polish pass (piece 12), piece 13 (playlists, stories, time budget, moods, PWA install and offline checks), piece 14 (UI and UX quality pass: auto-hide header, quiet moods, sound disc, card order, Messages screen) piece 15 (Instagram style chat screen: composer, bubbles, reactions, rich cards, voice notes, requests), piece 17 (header scroll second pass), piece 18 (header scroll third pass: top bar always stuck, Home tabs scroll with the feed, scroll hide system removed), piece 19 (cross-post one upload, comments on uploads, trim playback in Watch, catch-up, JSON data export, phone-only install strip) piece 20 (script Vela wordmark, two real header icons, YouTube-style Watch page) piece 21 (audit, real For You ranking, "Why am I seeing this?", For You / Following switch that is remembered, Not interested with a reason, Feed settings with muted topics, hidden words and restart, watch history page with pause and clear, honest streak, recap, memories, badges and quiet hours), piece 22 (performance pass: route-level code splitting, lazy player, story viewer, comment sheet and media picker, two preloaded fonts, lighter service worker, paint before IndexedDB) piece 23 (feedback pass: Mix / Posts / Videos / Shorts header with a Following capsule, YouTube capsule action row on Watch, Follow wording, landscape fullscreen, comments capsule without keyboard pop, Follow on Shorts, one-glyph pause, light JPG recompress) and piece 24 (creation studio: browser editor with trim, speed, filters, text overlays, cover and sound, publish of the encoded edit, drafts, schedule, poll, Q&A, video reply, duet, stitch and story tools) are done. Still open: a real phone check by Gen Z of the plain scrolling feel, the header bubble and badge, the upload shape chips and trim handles, the Watch action pill row and comment composer over the soft keyboard, hold 2x on Shorts, chat double tap and long press, voice note recording, the iOS install bar, the Add to Home Screen steps on an iPhone, and the new feed sheets and quiet hours time picker. The optional back end comes next, as its own piece (piece 25) and only after Gen Z's input.

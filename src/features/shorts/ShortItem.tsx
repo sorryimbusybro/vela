@@ -522,6 +522,23 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedCh
                   linkClassName="font-semibold text-on-accent underline decoration-on-accent/60 underline-offset-2"
                 />
               </p>
+              {short.duetOfId || short.stitchOfId || short.replyToCommentId ? (
+                <div className="pointer-events-auto mt-1.5 flex flex-wrap gap-1.5">
+                  {short.duetOfId || short.stitchOfId ? (
+                    <Link
+                      to={`/watch/${short.duetOfId ?? short.stitchOfId}`}
+                      className="inline-flex h-8 items-center rounded-full bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-on-accent"
+                    >
+                      {short.duetOfId ? 'Duet' : 'Stitch'} · view source
+                    </Link>
+                  ) : null}
+                  {short.replyToCommentId ? (
+                    <span className="inline-flex h-8 items-center rounded-full bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-on-accent">
+                      Video reply
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
               <SoundCredit soundId={short.soundId} authorId={short.authorId} tone="overlay" className="mt-2" />
             </div>
           </div>

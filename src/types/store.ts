@@ -81,6 +81,14 @@ export interface AppState {
   storyExpiry: Record<string, string>
   /** People who opened each story on this device. Key is story id, value is user ids. */
   storyViews: Record<string, string[]>
+  /** One poll vote per person. Key is content id, value is the option id. */
+  pollVotes: Record<string, string>
+  /** Story poll votes. Key is `${storyId}:${stickerId}`, value is the option id. */
+  storyPollVotes: Record<string, string>
+  /** Countdown stickers the person asked to be reminded about. Key is `${storyId}:${stickerId}`. */
+  storyReminders: string[]
+  /** "Add yours" prompt replies. Key is the prompt story id, value is the story ids that answered. */
+  storyPromptReplies: Record<string, string[]>
 }
 
 export interface StoredEnvelope {

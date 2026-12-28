@@ -5,12 +5,14 @@ import {
   Bookmark,
   ChevronRight,
   CirclePlay,
+  Columns2,
   Flag,
   Link2,
   ListPlus,
   ListVideo,
   MoreHorizontal,
   Music2,
+  Scissors,
   Share2,
   ThumbsDown,
   ThumbsUp,
@@ -32,6 +34,7 @@ import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDate, formatDuration, relativeTime } from '../../lib/format'
 import { absoluteUrl, contentPath, copyText } from '../../lib/links'
+import { DuetStage } from './DuetStage'
 import { rankVideos, seedLikeCount, seedRepostCount } from '../../lib/rank'
 import { hasShape } from '../../lib/shapes'
 import { timeBudgetLeftMinutes } from '../../lib/time'
@@ -40,6 +43,7 @@ import {
   followerCountWithLocal,
   getAllContent,
   getCommentsFor,
+  getContentById,
   getPlaylistById,
   getPlaylistItems,
   getSessionUser,
@@ -310,11 +314,13 @@ export function WatchPage() {
             <div className="flex aspect-video w-full items-center justify-center border-b border-line bg-surface md:rounded-md md:border">
               <TimeLimitBlock />
             </div>
+          ) : (video.duetOfId || video.stitchOfId ? (
+            <DuetStage key={video.id} video={video} />
           ) : (
             <Suspense fallback={<div className="aspect-video w-full bg-surface-2 md:rounded-md" aria-hidden="true" />}>
               <VideoPlayer key={video.id} video={video} nextVideo={upNext[0]} onPlayNext={playNext} />
             </Suspense>
-          )}
+          ))}
 
           {near && !spent ? (
             <p role="status" className="px-4 pt-2 text-meta text-accent lg:px-0">
@@ -353,6 +359,66 @@ export function WatchPage() {
                 more
               </button>
             </p>
+
+            {/* Video reply: the comment it answers, quoted, with a link back to the original video. */}
+            {video.replyToCommentId ? (
+              <div className="mt-2.5 rounded-sm border-l-2 border-accent bg-surface-2 px-3 py-2">
+                <p className="text-meta font-semibold text-accent">
+                  Video reply{video.replyToHandle ? ` to @${video.replyToHandle}` : ''}
+                  {video.replyToContentId ? (
+                    <>
+                      {' · '}
+                      <Link to={`/watch/${video.replyToContentId}`} className="font-medium hover:underline">
+                        watch the original
+                      </Link>
+                    </>
+                  ) : null}
+                </p>
+                {video.replyToText ? <p className="mt-0.5 break-words text-body-sm text-text-2">“{video.replyToText}”</p> : null}
+              </div>
+            ) : null}
+
+            {/* Duet and stitch links, both ways: a duet/stitch links to its source, a source lists its duets and stitches. */}
+            {(() => {
+              const sourceItem = video.duetOfId ? getContentById(state, video.duetOfId) : video.stitchOfId ? getContentById(state, video.stitchOfId) : undefined
+              const sourceAuthorItem = sourceItem ? getUser(state, sourceItem.authorId) : undefined
+              const relatives = state.uploads.filter(
+                (entry) =>
+                  (entry.duetOfId === video.id || entry.stitchOfId === video.id) &&
+                  !(entry.scheduledAt && new Date(entry.scheduledAt).getTime() > Date.now()),
+              )
+              if (!video.duetOfId && !video.stitchOfId && relatives.length === 0) return null
+              return (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {video.duetOfId || video.stitchOfId ? (
+                    <Link
+                      to={sourceItem ? contentPath(sourceItem) : '#'}
+                      className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-accent-soft px-3 text-meta font-semibold text-accent hover:underline"
+                    >
+                      {video.duetOfId ? <Columns2 size={14} strokeWidth={1.75} aria-hidden="true" /> : <Scissors size={14} strokeWidth={1.75} aria-hidden="true" />}
+                      <span className="truncate">
+                        {video.duetOfId ? 'Duet' : 'Stitch'} with @{sourceAuthorItem?.handle ?? 'creator'} · view source
+                      </span>
+                    </Link>
+                  ) : null}
+                  {relatives.map((entry) => {
+                    const relativeAuthor = getUser(state, entry.authorId)
+                    return (
+                      <Link
+                        key={entry.id}
+                        to={contentPath(entry)}
+                        className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-surface-2 px-3 text-meta font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+                      >
+                        {entry.duetOfId ? <Columns2 size={14} strokeWidth={1.75} aria-hidden="true" /> : <Scissors size={14} strokeWidth={1.75} aria-hidden="true" />}
+                        <span className="truncate">
+                          {entry.duetOfId ? 'Duet' : 'Stitch'} · @{relativeAuthor?.handle ?? 'someone'}
+                        </span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              )
+            })()}
 
             {/* Channel row: avatar, name, follower count, Follow pill and the reminder bell. */}
             <div className="mt-3 flex items-center gap-2.5">
@@ -700,6 +766,30 @@ export function WatchPage() {
           <button type="button" role="menuitem" onClick={() => void copyVideoLink()} className={SHEET_ROW}>
             <Link2 size={18} strokeWidth={1.75} aria-hidden="true" />
             Copy link
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMoreOpen(false)
+              navigate(`/upload?duet=${video.id}`)
+            }}
+            className={SHEET_ROW}
+          >
+            <Columns2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            Duet with this video
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMoreOpen(false)
+              navigate(`/upload?stitch=${video.id}&s=0&e=${Math.max(2, Math.min(5, Math.round(video.durationSec ?? 5)))}`)
+            }}
+            className={SHEET_ROW}
+          >
+            <Scissors size={18} strokeWidth={1.75} aria-hidden="true" />
+            Stitch this video
           </button>
           <button
             type="button"

@@ -1,8 +1,9 @@
 import { Bookmark, ChevronRight, FileText, Heart, History, LayoutGrid, MessageCircle, Trash2 } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { Button } from '../../components/ui/Button'
+import { Button, ButtonLink } from '../../components/ui/Button'
 import { ChipLink } from '../../components/ui/Chip'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { IconButton } from '../../components/ui/IconButton'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
@@ -47,7 +48,11 @@ function DraftRow({ draft }: { draft: Draft }) {
   const navigate = useNavigate()
   const toast = useToast()
   const [previewFailed, setPreviewFailed] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const showPreview = !!draft.posterDataUrl && !previewFailed
+  const edited = !!draft.updatedAt && draft.updatedAt !== draft.createdAt
+  const stamp = draft.updatedAt ?? draft.createdAt
+  const resumeInStudio = !!draft.edit?.edited
   return (
     <li className="flex items-center gap-3 py-3">
       <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface-2 text-text-3">
@@ -67,22 +72,46 @@ function DraftRow({ draft }: { draft: Draft }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-body-sm font-medium text-text">{draft.caption.trim().split('\n')[0] || 'Untitled draft'}</p>
         <p className="text-meta text-text-2">
-          {KIND_LABEL[draft.kind]} · Draft · <time dateTime={draft.createdAt}>{relativeTime(draft.createdAt)}</time>
+          {KIND_LABEL[draft.kind]} · {edited ? 'Edited' : 'Saved'}{' '}
+          <time dateTime={stamp}>{relativeTime(stamp)}</time>
+          {resumeInStudio ? ' · studio edit' : ''}
         </p>
       </div>
-      <Button variant="secondary" size="md" className="h-9 px-3 text-body-sm" onClick={() => navigate(`/upload?draft=${draft.id}`)}>
-        Open
-      </Button>
-      <IconButton
-        label="Delete draft"
-        onClick={() => {
-          void Promise.all(draft.mediaKeys.map((key) => deleteLocalFile(key)))
-          actions.removeDraft(draft.id)
-          toast.show('Draft deleted', { tone: 'success' })
-        }}
+      <Button
+        variant="secondary"
+        size="md"
+        className="h-9 shrink-0 px-3 text-body-sm"
+        onClick={() => navigate(resumeInStudio ? `/studio?draft=${draft.id}` : `/upload?draft=${draft.id}`)}
       >
+        {resumeInStudio ? 'Edit' : 'Open'}
+      </Button>
+      <IconButton label="Delete draft" className="shrink-0" onClick={() => setConfirmOpen(true)}>
         <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
       </IconButton>
+      <Sheet
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="Delete this draft?"
+        description="The draft and its files are removed from this device. This cannot be undone."
+      >
+        <div className="flex flex-col gap-2 pt-1">
+          <Button
+            type="button"
+            className="w-full !bg-danger"
+            onClick={() => {
+              void Promise.all(draft.mediaKeys.map((key) => deleteLocalFile(key)))
+              actions.removeDraft(draft.id)
+              setConfirmOpen(false)
+              toast.show('Draft deleted', { tone: 'success' })
+            }}
+          >
+            Delete draft
+          </Button>
+          <Button type="button" variant="secondary" className="w-full" onClick={() => setConfirmOpen(false)}>
+            Keep draft
+          </Button>
+        </div>
+      </Sheet>
     </li>
   )
 }
@@ -200,7 +229,16 @@ export function ActivityPage() {
 
           {view === 'drafts' ? (
             state.drafts.length === 0 ? (
-              <p className="px-4 py-14 text-center text-body-sm text-text-2">No drafts. Save a post to drafts from the create screen and it lands here.</p>
+              <EmptyState
+                icon={FileText}
+                title="No drafts yet"
+                help="Save a post to drafts from the create screen and it lands here, with its thumbnail and edit ready to resume."
+                action={
+                  <ButtonLink to="/upload" variant="secondary" size="sm">
+                    Create post
+                  </ButtonLink>
+                }
+              />
             ) : (
               <ul className="mx-auto w-full max-w-[680px] divide-y divide-line px-4 md:px-0">
                 {state.drafts.map((draft) => (

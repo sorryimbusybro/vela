@@ -1,4 +1,4 @@
-import { CirclePlay, Image as ImageIcon, ImageUp, MapPin, Music, Pause, Play, X } from 'lucide-react'
+import { CalendarClock, ChevronRight, CirclePlay, Image as ImageIcon, ImageUp, MapPin, MessageCircleQuestion, Music, Pause, PenLine, Play, Scissors, Users, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
@@ -18,9 +18,11 @@ import { getTagCounts } from '../../lib/search'
 import { isContentShape, SHAPE_LABEL } from '../../lib/shapes'
 import { extractHashtags } from '../../lib/tags'
 import { actions, getState, useAppState } from '../../store/appStore'
-import { getAllContent, getSessionUser } from '../../store/selectors'
-import type { ContentItem, ContentShape, Draft, Media, Mood } from '../../types/models'
+import { getAllContent, getContentById, getSessionUser } from '../../store/selectors'
+import type { ContentItem, ContentShape, Draft, EditState, Media, Mood, Poll, QaPost } from '../../types/models'
 import { SoundPickerSheet } from '../sounds/SoundPickerSheet'
+import { encodeEditedImage, encodeEditedVideo, outputDuration } from '../studio/encode'
+import { FILTERS } from '../studio/filters'
 
 type Kind = 'short' | 'video' | 'post'
 
@@ -38,6 +40,13 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const MAX_PHOTOS = 10
 const CAPTION_MAX = 2200
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
+
+function localInputValue(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
 
 function newId(prefix: string): string {
   const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)
@@ -193,6 +202,17 @@ export function UploadPage() {
   const initialType = params.get('type')
   // Remix links from Watch open Create with that sound already chosen.
   const initialSound = params.get('sound')
+  // Entry points that carry context into the editor: video reply, duet and stitch.
+  const replyContentId = params.get('reply')
+  const replyCommentId = params.get('comment')
+  const duetId = params.get('duet')
+  const stitchId = params.get('stitch')
+  const replyComment = replyCommentId ? state.comments.find((comment) => comment.id === replyCommentId) : undefined
+  // Sources can be seed videos or local uploads, so resolve both the same way.
+  const duetSource = duetId ? getContentById(state, duetId) : undefined
+  const stitchSource = stitchId ? getContentById(state, stitchId) : undefined
+  const replyHandle = replyComment ? (repository.getUser(replyComment.authorId)?.handle ?? replyComment.authorId) : (params.get('handle') ?? '')
+  const replyText = replyComment?.text ?? params.get('text') ?? ''
 
   const [files, setFilesState] = useState<LocalFile[]>([])
   const filesRef = useRef<LocalFile[]>([])
@@ -236,6 +256,20 @@ export function UploadPage() {
 
   const [suggest, setSuggest] = useState<Suggest | null>(null)
   const captionRef = useRef<HTMLTextAreaElement>(null)
+
+  // Editor handoff: the studio saves the whole edit on the draft, Create post encodes it on Post.
+  const [editState, setEditState] = useState<EditState | null>(null)
+  const [encodeProgress, setEncodeProgress] = useState<number | null>(null)
+  const [encodeNote, setEncodeNote] = useState<string | null>(null)
+  // Post options: poll, Q&A and schedule.
+  const [postType, setPostType] = useState<'post' | 'poll' | 'qa'>('post')
+  const [pollQuestion, setPollQuestion] = useState('')
+  const [pollOptions, setPollOptions] = useState<string[]>(['', ''])
+  const [qaPrompt, setQaPrompt] = useState('')
+  const [scheduledAt, setScheduledAt] = useState('')
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [stitchStart, setStitchStart] = useState(() => Math.max(0, Number(params.get('s') ?? 0) || 0))
+  const [stitchEnd, setStitchEnd] = useState(() => Math.max(0, Number(params.get('e') ?? 5) || 5))
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const captureTokenRef = useRef(0)
@@ -301,6 +335,16 @@ export function UploadPage() {
       setMoods(draft.mood ?? [])
       setPoster(draft.posterDataUrl)
       restoredPosterRef.current = draft.posterDataUrl
+      setEditState(draft.edit ?? null)
+      if (draft.poll) {
+        setPostType('poll')
+        setPollQuestion(draft.poll.question)
+        setPollOptions(draft.poll.options.length >= 2 ? draft.poll.options.map((option) => option.label) : ['', ''])
+      } else if (draft.qa) {
+        setPostType('qa')
+        setQaPrompt(draft.qa.prompt)
+      }
+      if (draft.scheduledAt) setScheduledAt(localInputValue(draft.scheduledAt))
       if (draft.mediaTypes.includes('video')) restoredTrimRef.current = { start: draft.trimStartSec, end: draft.trimEndSec }
       setFilesState(nextFiles(loaded))
       if (loaded.length === 0) setError('The files for this draft are no longer on this device.')
@@ -672,10 +716,116 @@ export function UploadPage() {
     })
   }
 
+  const saveWorkingDraft = async (): Promise<string | null> => {
+    for (const entry of files) await putLocalFile(entry.key, entry.file)
+    let draftPoster: string | null = editState?.coverDataUrl ?? poster ?? frames[Math.floor(frames.length / 2)] ?? null
+    if (isVideo && !draftPoster && videoRef.current) draftPoster = captureCurrentFrame(videoRef.current)
+    if (!isVideo && !draftPoster && files[0]) draftPoster = await imageToSmallDataUrl(files[0].url)
+    const existing = draftId ? state.drafts.find((entry) => entry.id === draftId) : undefined
+    const poll: Poll | null =
+      postType === 'poll'
+        ? { question: pollQuestion.trim(), options: pollOptions.map((label, index) => ({ id: `o${index}`, label: label.trim() })).filter((option) => option.label) }
+        : null
+    const qa: QaPost | null = postType === 'qa' ? { prompt: qaPrompt.trim() } : null
+    const draft: Draft = {
+      id: existing?.id ?? newId('dr'),
+      kind,
+      shapes: [...shapes],
+      caption,
+      visibility: visibility === 'followers' ? 'followers' : 'public',
+      commentsEnabled,
+      location: location.trim(),
+      collectionIds: selectedShelves,
+      mediaKeys: files.map((entry) => entry.key),
+      mediaTypes: files.map((entry) => entry.type),
+      posterDataUrl: draftPoster,
+      soundId,
+      mood: moods,
+      trimStartSec: editState?.trimStartSec ?? trimStart,
+      trimEndSec: editState?.trimEndSec || trimEnd,
+      durationSec: isVideo && duration > 0 ? Math.max(0.1, Math.round(((editState?.trimEndSec || trimEnd) - (editState?.trimStartSec ?? trimStart)) * 10) / 10) : null,
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      edit: editState ?? undefined,
+      scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : null,
+      poll,
+      qa,
+      replyToCommentId: replyCommentId ?? null,
+      replyToHandle: replyCommentId ? replyHandle : null,
+      replyToText: replyCommentId ? replyText.slice(0, 200) : null,
+      replyToContentId: replyContentId ?? null,
+      duetOfId: duetSource?.id ?? null,
+      stitchOfId: stitchSource?.id ?? null,
+      stitchStartSec: stitchSource ? stitchStart : undefined,
+      stitchEndSec: stitchSource ? stitchEnd : undefined,
+    }
+    if (existing) {
+      const stale = existing.mediaKeys.filter((key) => !files.some((entry) => entry.key === key))
+      void Promise.all(stale.map((key) => deleteLocalFile(key)))
+    }
+    actions.addDraft(draft)
+    return draft.id
+  }
+
+  const openEditor = async () => {
+    if (files.length === 0 || busy) return
+    setBusy('draft')
+    setError(null)
+    try {
+      // Start the edit from the current trim and sound selection.
+      const base: EditState = editState ?? {
+        trimStartSec: trimStart,
+        trimEndSec: trimEnd || duration,
+        speed: 1,
+        filter: 'original',
+        filterStrength: 100,
+        overlays: [],
+        coverDataUrl: poster,
+        soundStartSec: 0,
+        soundVolume: 80,
+        savedPositions: [],
+        edited: true,
+      }
+      const next: EditState = { ...base, edited: true, trimStartSec: isVideo ? trimStart : 0, trimEndSec: isVideo ? trimEnd || duration : 0 }
+      const id = await saveWorkingDraft()
+      if (!id) throw new Error('no draft')
+      // saveWorkingDraft reads the state from before this click, so write the fresh edit onto the draft.
+      const saved = getState().drafts.find((entry) => entry.id === id)
+      if (saved) actions.addDraft({ ...saved, edit: next, trimStartSec: next.trimStartSec, trimEndSec: next.trimEndSec })
+      setEditState(next)
+      navigate(`/studio?draft=${id}`)
+    } catch {
+      setError('Could not open the editor. Check that this device allows local storage and try again.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const handlePost = async () => {
     if (!canPost || busy) return
-    setBusy('post')
     setError(null)
+    // Post option checks run before any encoding.
+    const schedDate = scheduledAt ? new Date(scheduledAt) : null
+    if (schedDate && (!Number.isFinite(schedDate.getTime()) || schedDate.getTime() <= Date.now())) {
+      setError('Pick a date and time in the future to schedule this post.')
+      return
+    }
+    let poll: Poll | null = null
+    if (postType === 'poll') {
+      const question = pollQuestion.trim()
+      const options = pollOptions.map((label) => label.trim()).filter(Boolean)
+      if (!question) {
+        setError('Add a poll question.')
+        return
+      }
+      if (options.length < 2) {
+        setError('A poll needs at least two answers.')
+        return
+      }
+      poll = { question: question.slice(0, 120), options: options.slice(0, 4).map((label, index) => ({ id: `o${index}`, label: label.slice(0, 60) })) }
+    }
+    const qa: QaPost | null = postType === 'qa' ? { prompt: qaPrompt.trim().slice(0, 140) } : null
+    setBusy('post')
     try {
       for (const entry of files) await putLocalFile(entry.key, entry.file)
       const id = newId('up')
@@ -684,19 +834,87 @@ export function UploadPage() {
       if (isVideo && !finalPoster && videoRef.current) finalPoster = captureCurrentFrame(videoRef.current)
       if (!isVideo && !finalPoster && files[0]) finalPoster = await imageToSmallDataUrl(files[0].url)
       const alt = (caption.trim().split('\n')[0] || 'Upload by you').slice(0, 100)
-      const media: Media[] = files.map((entry, index) => ({
-        id: `${id}_m${index}`,
-        type: entry.type,
-        url: entry.url,
-        posterUrl: finalPoster ?? MISSING_MEDIA_URL,
-        width: 0,
-        height: 0,
-        alt,
-        storageKey: entry.key,
-      }))
+
+      // Publish the edited media, not the raw file: encode on this device, fall back to raw with a toast.
+      const wantEdit = !!editState?.edited
+      let encodeFailed = false
+      let encodeFallbackMessage = ''
+      const exportedFiles: Array<{ key: string; url: string; type: 'video' | 'image'; poster: string | null }> = []
+      let outputSec: number | null = null
+      if (wantEdit && editState) {
+        setEncodeProgress(0)
+        try {
+          if (isVideo && videoFile) {
+            const result = await encodeEditedVideo(videoFile.file, editState, {
+              soundUrl: sound?.audioUrl ?? null,
+              soundDurationSec: sound?.durationSec,
+              onProgress: (percent) => setEncodeProgress(Math.min(99, Math.round(percent))),
+            })
+            const key = makeMediaKey('edit')
+            await putLocalFile(key, new File([result.blob], key, { type: result.mime }))
+            exportedFiles.push({ key, url: URL.createObjectURL(result.blob), type: 'video', poster: result.poster })
+            outputSec = Math.max(0.1, Math.round(outputDuration(editState) * 10) / 10)
+          } else {
+            for (let index = 0; index < files.length; index += 1) {
+              const entry = files[index]
+              if (entry.type !== 'image') continue
+              setEncodeProgress(Math.round((index / files.length) * 90))
+              const result = await encodeEditedImage(entry.file, editState)
+              const key = makeMediaKey('edit')
+              await putLocalFile(key, new File([result.blob], key, { type: 'image/jpeg' }))
+              exportedFiles.push({ key, url: URL.createObjectURL(result.blob), type: 'image', poster: result.poster })
+            }
+            setEncodeProgress(99)
+          }
+          if (exportedFiles.length === 0) throw new Error('nothing encoded')
+          setEncodeProgress(100)
+        } catch {
+          encodeFailed = true
+          exportedFiles.forEach((entry) => URL.revokeObjectURL(entry.url))
+          exportedFiles.length = 0
+          encodeFallbackMessage = isVideo
+            ? 'This browser could not encode the edit. Posted the original clip.'
+            : 'This browser could not encode the edit. Posted the original photos.'
+          setEncodeNote(encodeFallbackMessage)
+        } finally {
+          setEncodeProgress(null)
+        }
+      }
+
+      const useExport = wantEdit && !encodeFailed && exportedFiles.length > 0
+      const posterFor = (entryPoster: string | null, index: number) => entryPoster ?? editState?.coverDataUrl ?? finalPoster ?? MISSING_MEDIA_URL ?? (index < 0 ? '' : null)
+      const media: Media[] = useExport
+        ? exportedFiles.map((entry, index) => ({
+            id: `${id}_m${index}`,
+            type: entry.type,
+            url: entry.url,
+            posterUrl: posterFor(entry.poster, index) ?? MISSING_MEDIA_URL,
+            width: 0,
+            height: 0,
+            alt,
+            storageKey: entry.key,
+          }))
+        : files.map((entry, index) => ({
+            id: `${id}_m${index}`,
+            type: entry.type,
+            url: entry.url,
+            posterUrl: posterFor(null, index) ?? MISSING_MEDIA_URL,
+            width: 0,
+            height: 0,
+            alt,
+            storageKey: entry.key,
+          }))
+      if (useExport) {
+        for (const entry of exportedFiles) keepAliveRef.current.add(entry.url)
+        // The raw cut files are no longer needed once the edited file is stored.
+        const rawKeys = files.map((entry) => entry.key)
+        const stillUsed = draftId ? (state.drafts.find((entry) => entry.id === draftId)?.mediaKeys ?? []) : []
+        void Promise.all(rawKeys.filter((key) => !stillUsed.includes(key)).map((key) => deleteLocalFile(key)))
+      }
       const firstLine = caption.trim().split('\n')[0].slice(0, 80)
       const trimmedDuration = Math.max(0.1, Math.round((trimEnd - trimStart) * 10) / 10)
       const clipShape = shapes.some((entry) => entry !== 'post')
+      const isEditedVideo = useExport && isVideo
       const item: ContentItem = {
         id,
         kind,
@@ -707,10 +925,10 @@ export function UploadPage() {
         caption: caption.trim(),
         hashtags: extractHashtags(caption),
         mood: moods,
-        durationSec: isVideo && duration > 0 ? trimmedDuration : null,
+        durationSec: isVideo && duration > 0 ? (useExport && outputSec ? outputSec : trimmedDuration) : null,
         aspect: kind === 'short' ? '9:16' : kind === 'video' ? '16:9' : '1:1',
         topic: null,
-        soundId,
+        soundId: useExport && encodeFailed ? null : soundId,
         threadId: id,
         groupId: null,
         sourceItemId: null,
@@ -719,7 +937,19 @@ export function UploadPage() {
         status: 'ready',
         location: location.trim() || null,
         commentsEnabled,
-        ...(isVideo ? { trimStartSec: trimStart, trimEndSec: trimEnd } : {}),
+        scheduledAt: schedDate ? schedDate.toISOString() : null,
+        poll,
+        qa,
+        replyToCommentId: replyCommentId ?? null,
+        replyToHandle: replyCommentId ? replyHandle : null,
+        replyToText: replyCommentId ? replyText.slice(0, 200) : null,
+        replyToContentId: replyContentId ?? null,
+        duetOfId: duetSource?.id ?? null,
+        stitchOfId: stitchSource?.id ?? null,
+        stitchStartSec: stitchSource ? Math.max(0, Math.min(stitchStart, stitchEnd - 0.5)) : undefined,
+        stitchEndSec: stitchSource ? Math.max(stitchStart + 0.5, stitchEnd) : undefined,
+        usedEditor: useExport,
+        ...(isVideo && !isEditedVideo ? { trimStartSec: trimStart, trimEndSec: trimEnd } : {}),
       }
       for (const entry of files) keepAliveRef.current.add(entry.url)
       actions.addUpload(item)
@@ -727,18 +957,30 @@ export function UploadPage() {
       if (draftId) {
         const previousDraft = state.drafts.find((entry) => entry.id === draftId)
         if (previousDraft) {
-          const stale = previousDraft.mediaKeys.filter((key) => !files.some((entry) => entry.key === key))
+          const keep = new Set(media.map((entry) => entry.storageKey))
+          const stale = previousDraft.mediaKeys.filter((key) => !files.some((entry) => entry.key === key) && !keep.has(key))
           void Promise.all(stale.map((key) => deleteLocalFile(key)))
         }
         actions.removeDraft(draftId)
       }
       const openPath = kind === 'video' ? `/watch/${id}` : kind === 'short' ? `/shorts/${id}` : '/?tab=posts'
-      toast.show(shapes.length > 1 ? `Posted as ${shapes.map((entry) => SHAPE_LABEL[entry]).join(' + ')}` : 'Posted', {
-        tone: 'success',
-        action: { label: 'Open', to: openPath },
-      })
-      navigate('/')
+      if (schedDate) {
+        toast.show(`Scheduled for ${schedDate.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, {
+          tone: 'success',
+          action: { label: 'Scheduled', to: '/scheduled' },
+        })
+        navigate('/scheduled')
+      } else {
+        if (encodeFailed && encodeFallbackMessage) toast.show(encodeFallbackMessage, { tone: 'error', durationMs: 6000 })
+        toast.show(shapes.length > 1 ? `Posted as ${shapes.map((entry) => SHAPE_LABEL[entry]).join(' + ')}` : 'Posted', {
+          tone: 'success',
+          action: { label: 'Open', to: openPath },
+        })
+        navigate('/')
+      }
+      setBusy(null)
     } catch {
+      setEncodeProgress(null)
       setError('Could not save this post. Check that this device allows local storage and try again.')
       setBusy(null)
     }
@@ -749,35 +991,7 @@ export function UploadPage() {
     setBusy('draft')
     setError(null)
     try {
-      for (const entry of files) await putLocalFile(entry.key, entry.file)
-      let draftPoster: string | null = poster ?? frames[Math.floor(frames.length / 2)] ?? null
-      if (isVideo && !draftPoster && videoRef.current) draftPoster = captureCurrentFrame(videoRef.current)
-      if (!isVideo && !draftPoster && files[0]) draftPoster = await imageToSmallDataUrl(files[0].url)
-      const existing = draftId ? state.drafts.find((entry) => entry.id === draftId) : undefined
-      const draft: Draft = {
-        id: existing?.id ?? newId('dr'),
-        kind,
-        shapes: [...shapes],
-        caption,
-        visibility: visibility === 'followers' ? 'followers' : 'public',
-        commentsEnabled,
-        location: location.trim(),
-        collectionIds: selectedShelves,
-        mediaKeys: files.map((entry) => entry.key),
-        mediaTypes: files.map((entry) => entry.type),
-        posterDataUrl: draftPoster,
-        soundId,
-        mood: moods,
-        trimStartSec: trimStart,
-        trimEndSec: trimEnd,
-        durationSec: isVideo && duration > 0 ? Math.max(0.1, Math.round((trimEnd - trimStart) * 10) / 10) : null,
-        createdAt: existing?.createdAt ?? new Date().toISOString(),
-      }
-      if (existing) {
-        const stale = existing.mediaKeys.filter((key) => !files.some((entry) => entry.key === key))
-        void Promise.all(stale.map((key) => deleteLocalFile(key)))
-      }
-      actions.addDraft(draft)
+      await saveWorkingDraft()
       toast.show('Saved to drafts', { tone: 'success', action: { label: 'Open', to: '/activity?view=drafts' } })
       navigate('/activity?view=drafts')
     } catch {
@@ -785,6 +999,20 @@ export function UploadPage() {
       setBusy(null)
     }
   }
+
+  const editSummary = editState
+    ? [
+        ...(isVideo && (editState.trimStartSec > 0.05 || (editState.trimEndSec || duration) < duration - 0.05) ? ['trim'] : []),
+        ...(isVideo && editState.speed !== 1 ? [`${editState.speed}x speed`] : []),
+        ...(editState.filter !== 'original' ? [FILTERS.find((entry) => entry.id === editState.filter)?.label ?? 'filter'] : []),
+        ...(editState.overlays.length > 0 ? [`${editState.overlays.length} text`] : []),
+        ...(editState.coverDataUrl ? ['cover'] : []),
+        ...(isVideo && soundId ? ['sound'] : []),
+      ].join(' · ') || 'Studio opened'
+    : ''
+  const scheduleLabel = scheduledAt
+    ? new Date(scheduledAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    : ''
 
   return (
     <div className="min-h-dvh bg-bg">
@@ -800,10 +1028,65 @@ export function UploadPage() {
             disabled={!canPost}
             className="inline-flex h-11 min-w-[52px] items-center justify-center rounded-sm px-2 text-body-strong font-semibold text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-40"
           >
-            {busy === 'post' ? 'Posting…' : 'Post'}
+            {busy === 'post' ? (encodeProgress !== null ? `Encoding ${Math.round(Math.min(99, encodeProgress))}%` : 'Posting…') : 'Post'}
           </button>
         </div>
       </header>
+
+      {replyContentId || duetSource || stitchSource ? (
+        <div className="mx-auto w-full max-w-[760px] px-4 pt-3 md:px-6">
+          <div className="flex items-start gap-2.5 rounded-md border border-line bg-accent-soft px-3.5 py-3">
+            <span className="mt-0.5 shrink-0 text-accent" aria-hidden="true">
+              {replyContentId ? <MessageCircleQuestion size={18} strokeWidth={1.75} /> : duetSource ? <Users size={18} strokeWidth={1.75} /> : <Scissors size={18} strokeWidth={1.75} />}
+            </span>
+            <div className="min-w-0 flex-1">
+              {replyContentId ? (
+                <>
+                  <p className="text-body-sm font-semibold text-text">Video reply to @{replyHandle || 'someone'}</p>
+                  <p className="mt-0.5 line-clamp-2 break-words text-body-sm text-text-2">{replyText ? `“${replyText}”` : 'Their comment will be quoted with your reply.'}</p>
+                </>
+              ) : duetSource ? (
+                <>
+                  <p className="text-body-sm font-semibold text-text">Duet with @{repository.getUser(duetSource.authorId)?.handle ?? 'creator'}</p>
+                  <p className="mt-0.5 line-clamp-2 text-body-sm text-text-2">{duetSource.title ?? (duetSource.caption.split('\n')[0] || 'Source video')} · plays side by side</p>
+                </>
+              ) : stitchSource ? (
+                <>
+                  <p className="text-body-sm font-semibold text-text">Stitch with @{repository.getUser(stitchSource.authorId)?.handle ?? 'creator'}</p>
+                  <p className="mt-0.5 line-clamp-2 text-body-sm text-text-2">{stitchSource.title ?? (stitchSource.caption.split('\n')[0] || 'Source video')} · your clip plays after the segment</p>
+                  <div className="mt-2 flex flex-wrap gap-3">
+                    <label className="text-meta text-text-2">
+                      Segment start (s)
+                      <input
+                        type="number"
+                        min={0}
+                        max={Math.max(0, stitchEnd - 0.5)}
+                        step={0.5}
+                        value={stitchStart}
+                        onChange={(event) => setStitchStart(Math.max(0, Math.min(Number(event.target.value) || 0, stitchEnd - 0.5)))}
+                        aria-label="Stitch segment start in seconds"
+                        className="mt-1 block h-10 w-24 rounded-md border border-line bg-bg px-2 text-body-sm text-text tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                      />
+                    </label>
+                    <label className="text-meta text-text-2">
+                      Segment end (s)
+                      <input
+                        type="number"
+                        min={stitchStart + 0.5}
+                        step={0.5}
+                        value={stitchEnd}
+                        onChange={(event) => setStitchEnd(Math.max(stitchStart + 0.5, Number(event.target.value) || 0))}
+                        aria-label="Stitch segment end in seconds"
+                        className="mt-1 block h-10 w-24 rounded-md border border-line bg-bg px-2 text-body-sm text-text tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                      />
+                    </label>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <input
         ref={inputRef}
@@ -1024,6 +1307,28 @@ export function UploadPage() {
           </p>
         ) : null}
 
+        {encodeNote ? (
+          <p role="status" className="mt-3 rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-meta text-text-2">
+            {encodeNote}
+          </p>
+        ) : null}
+
+        {files.length > 0 ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface px-3 py-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
+              <Scissors size={17} strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-body-sm font-semibold text-text">{editState?.edited ? 'Edited in the studio' : 'Edit before posting'}</p>
+              <p className="truncate text-meta text-text-2">{editState?.edited ? editSummary : isVideo ? 'Trim, speed, filters, text, cover and sound.' : 'Filters, text overlays and cover.'}</p>
+            </div>
+            <Button variant="secondary" size="sm" className="h-10" onClick={() => void openEditor()} disabled={busy !== null}>
+              <PenLine size={15} aria-hidden="true" />
+              {editState?.edited ? 'Edit again' : 'Open editor'}
+            </Button>
+          </div>
+        ) : null}
+
         {files.length > 0 ? (
           <>
             <div className="mt-4 flex gap-3">
@@ -1112,6 +1417,81 @@ export function UploadPage() {
               </div>
             ) : null}
 
+            <section className="mt-5" aria-label="Post type">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1.5 text-meta text-text-3">Post type</span>
+                <Chip selected={postType === 'post'} onClick={() => setPostType('post')}>
+                  Post
+                </Chip>
+                <Chip selected={postType === 'poll'} onClick={() => setPostType('poll')}>
+                  Poll
+                </Chip>
+                <Chip selected={postType === 'qa'} onClick={() => setPostType('qa')}>
+                  Q&amp;A
+                </Chip>
+              </div>
+              {postType === 'poll' ? (
+                <div className="mt-2.5 flex flex-col gap-2 rounded-md border border-line bg-surface p-3">
+                  <label htmlFor="poll-question" className="text-meta font-medium text-text">
+                    Poll question
+                  </label>
+                  <input
+                    id="poll-question"
+                    value={pollQuestion}
+                    onChange={(event) => setPollQuestion(event.target.value)}
+                    maxLength={120}
+                    placeholder="e.g. Which one should I post next?"
+                    className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                  />
+                  {pollOptions.map((option, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <input
+                        value={option}
+                        onChange={(event) => setPollOptions((previous) => previous.map((entry, entryIndex) => (entryIndex === index ? event.target.value : entry)))}
+                        maxLength={60}
+                        placeholder={`Option ${index + 1}`}
+                        aria-label={`Poll option ${index + 1}`}
+                        className="h-11 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                      />
+                      {pollOptions.length > 2 ? (
+                        <button
+                          type="button"
+                          aria-label={`Remove option ${index + 1}`}
+                          onClick={() => setPollOptions((previous) => previous.filter((_, entryIndex) => entryIndex !== index))}
+                          className="grid size-11 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text"
+                        >
+                          <X size={17} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                  {pollOptions.length < 4 ? (
+                    <Button type="button" variant="ghost" size="sm" className="h-10 w-fit" onClick={() => setPollOptions((previous) => [...previous, ''])}>
+                      Add option
+                    </Button>
+                  ) : null}
+                  <p className="text-meta text-text-2">One vote per person on this device. Results show after voting.</p>
+                </div>
+              ) : null}
+              {postType === 'qa' ? (
+                <div className="mt-2.5 flex flex-col gap-2 rounded-md border border-line bg-surface p-3">
+                  <label htmlFor="qa-prompt" className="text-meta font-medium text-text">
+                    Question prompt
+                  </label>
+                  <input
+                    id="qa-prompt"
+                    value={qaPrompt}
+                    onChange={(event) => setQaPrompt(event.target.value)}
+                    maxLength={140}
+                    placeholder="e.g. Ask me anything about film photography"
+                    className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                  />
+                  <p className="text-meta text-text-2">People type a question in the box on your post. You answer in the comments or with a video reply.</p>
+                </div>
+              ) : null}
+              {postType === 'post' ? <p className="mt-1.5 text-meta text-text-2">Poll adds a vote to this post. Q&amp;A adds a question box.</p> : null}
+            </section>
+
             <div className="mt-5 flex flex-col divide-y divide-line border-y border-line">
               <FieldRow label="Post as">
                 {SHAPE_OPTIONS.map((option) => (
@@ -1171,6 +1551,27 @@ export function UploadPage() {
                 </button>
                 <span className="text-meta text-text-2">{commentsEnabled ? 'On, anyone can comment' : 'Off, comments are closed'}</span>
               </FieldRow>
+              <FieldRow label="Schedule">
+                <button
+                  type="button"
+                  onClick={() => setScheduleOpen(true)}
+                  aria-label={scheduledAt ? `Scheduled for ${scheduleLabel}. Change schedule` : 'Schedule post'}
+                  className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-sm border border-line bg-surface-2 px-2 text-left transition-colors duration-[120ms] ease-out hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <CalendarClock size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-text-2" />
+                  <span className="min-w-0 flex-1 truncate text-body-sm text-text">{scheduledAt ? `Goes live ${scheduleLabel}` : 'Post now'}</span>
+                  <span className="shrink-0 text-meta font-semibold text-accent">{scheduledAt ? 'Change' : 'Schedule'}</span>
+                </button>
+              </FieldRow>
+              {scheduledAt ? (
+                <p className="-mt-2 pb-3 text-meta text-text-3">
+                  Local only: goes live on this device when Vela is open, or next opened after that time.{' '}
+                  <button type="button" onClick={() => navigate('/scheduled')} className="font-semibold text-accent hover:underline">
+                    Scheduled posts
+                    <ChevronRight size={13} aria-hidden="true" className="inline" />
+                  </button>
+                </p>
+              ) : null}
               <FieldRow label="Sound">
                 <button
                   type="button"
@@ -1252,16 +1653,82 @@ export function UploadPage() {
 
       {files.length > 0 ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg md:pl-[76px] xl:pl-[232px]">
-          <div className="mx-auto flex w-full max-w-[760px] gap-2 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 md:px-6">
-            <Button variant="outline" className="min-w-0 flex-1" disabled={busy !== null} onClick={() => void saveDraft()}>
-              {busy === 'draft' ? 'Saving…' : 'Save to drafts'}
-            </Button>
-            <Button variant="primary" className="min-w-0 flex-1" disabled={!canPost} onClick={() => void handlePost()}>
-              {busy === 'post' ? 'Posting…' : 'Post'}
-            </Button>
+          <div className="mx-auto w-full max-w-[760px] px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 md:px-6">
+            {encodeProgress !== null ? (
+              <div className="pb-2.5" role="status" aria-live="polite">
+                <p className="mb-1 text-meta text-text-2">
+                  Encoding the edit on this device… {Math.round(Math.min(99, encodeProgress))}%
+                </p>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
+                  <div className="h-full rounded-full bg-accent-fill transition-[width] duration-200" style={{ width: `${Math.max(3, Math.min(100, encodeProgress))}%` }} />
+                </div>
+              </div>
+            ) : null}
+            <div className="flex gap-2">
+              <Button variant="outline" className="min-w-0 flex-1" disabled={busy !== null} onClick={() => void saveDraft()}>
+                {busy === 'draft' ? 'Saving…' : 'Save to drafts'}
+              </Button>
+              <Button variant="primary" className="min-w-0 flex-1" disabled={!canPost} onClick={() => void handlePost()}>
+                {busy === 'post' ? (encodeProgress !== null ? `Encoding ${Math.round(Math.min(99, encodeProgress))}%` : 'Posting…') : 'Post'}
+              </Button>
+            </div>
           </div>
         </div>
       ) : null}
+
+      <Sheet
+        open={scheduleOpen}
+        onClose={() => setScheduleOpen(false)}
+        title="Schedule post"
+        description="Local only: the post goes live on this device when Vela is open, or the next time you open it after this time."
+      >
+        <div className="flex flex-col gap-3 pt-1">
+          <label className="block">
+            <span className="mb-1 block text-meta text-text-2">Date and time</span>
+            <input
+              type="datetime-local"
+              value={scheduledAt}
+              min={localInputValue(new Date().toISOString())}
+              onChange={(event) => setScheduledAt(event.target.value)}
+              aria-label="Schedule date and time"
+              className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+            />
+          </label>
+          <p className="text-meta text-text-2">Scheduled posts stay out of every feed until then. Edit or cancel them any time in Scheduled posts.</p>
+          <Button
+            type="button"
+            className="w-full"
+            disabled={!scheduledAt}
+            onClick={() => {
+              const date = new Date(scheduledAt)
+              if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
+                toast.show('Pick a time in the future', { tone: 'error' })
+                return
+              }
+              setScheduleOpen(false)
+              toast.show(`Scheduled for ${date.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, {
+                tone: 'success',
+                action: { label: 'Scheduled', to: '/scheduled' },
+              })
+            }}
+          >
+            Schedule
+          </Button>
+          {scheduledAt ? (
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
+                setScheduledAt('')
+                setScheduleOpen(false)
+              }}
+            >
+              Post now instead
+            </Button>
+          ) : null}
+        </div>
+      </Sheet>
 
       <SoundPickerSheet
         open={soundOpen}

@@ -13,6 +13,7 @@ import {
   Reply,
   Smile,
   Trash2,
+  Video,
   X,
 } from 'lucide-react'
 import {
@@ -26,7 +27,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { Sheet } from '../../components/ui/Sheet'
@@ -35,7 +36,7 @@ import { repository } from '../../data/repository'
 import { isTouchKeyboard, simulateRequest } from '../../lib/async'
 import { cn } from '../../lib/cn'
 import { formatCount, relativeTime } from '../../lib/format'
-import { commentShareUrl, copyText } from '../../lib/links'
+import { commentShareUrl, contentPath, copyText } from '../../lib/links'
 import { actions, useAppState } from '../../store/appStore'
 import {
   getCommentLikers,
@@ -128,6 +129,9 @@ function CommentRow({
   const state = useAppState()
   const toast = useToast()
   const author = getUser(state, comment.authorId)
+  const videoReply = state.uploads.find(
+    (entry) => entry.replyToCommentId === comment.id && !(entry.scheduledAt && new Date(entry.scheduledAt).getTime() > Date.now()),
+  )
   const liked = comment.likedByMe
   const likeCount = comment.likeCount + (liked ? 1 : 0)
   const pressTimer = useRef<number | null>(null)
@@ -211,6 +215,11 @@ function CommentRow({
                 Creator
               </span>
             ) : null}
+            {comment.isQuestion ? (
+              <span className="rounded-xs bg-accent-soft px-1 py-px text-[10px] font-semibold uppercase leading-3 tracking-wide text-accent">
+                Question
+              </span>
+            ) : null}
             <span className="text-meta text-text-2">@{author.handle}</span>
             <span className="text-meta text-text-2">· {relativeTime(comment.createdAt)}</span>
             {comment.editedAt ? <span className="text-meta text-text-3">· edited</span> : null}
@@ -223,6 +232,15 @@ function CommentRow({
           <p className="mt-0.5 whitespace-pre-wrap break-words text-body-sm text-text">
             <RichText text={comment.text} state={state} />
           </p>
+          {videoReply ? (
+            <Link
+              to={contentPath(videoReply)}
+              className="mt-1 inline-flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 text-meta font-semibold text-accent hover:underline"
+            >
+              <Video size={14} strokeWidth={1.75} aria-hidden="true" />
+              Watch video reply
+            </Link>
+          ) : null}
         </div>
         <div className="mt-1 flex items-center gap-0.5 text-meta font-medium text-text-2">
           <button
@@ -315,6 +333,7 @@ export function CommentsSheet({
 }) {
   const state = useAppState()
   const toast = useToast()
+  const navigate = useNavigate()
   const me = getSessionUser(state)
   const [text, setText] = useState('')
   const [sort, setSort] = useState<'top' | 'newest'>('top')
@@ -707,6 +726,14 @@ export function CommentsSheet({
     toast.show(ok ? 'Comment copied' : 'Could not copy the comment', ok ? { tone: 'success' } : { tone: 'error' })
   }
 
+  // Video reply opens the editor through Create post with this comment quoted at the top.
+  const startVideoReply = (comment: Comment) => {
+    setMenuId(null)
+    onClose()
+    const handle = getUser(state, comment.authorId)?.handle ?? ''
+    navigate(`/upload?reply=${item.id}&comment=${comment.id}&handle=${handle}&text=${encodeURIComponent(comment.text.slice(0, 120))}`)
+  }
+
   const togglePin = (comment: Comment) => {
     setMenuId(null)
     const pinned = actions.togglePinComment(comment.id, item.threadId)
@@ -1038,6 +1065,15 @@ export function CommentsSheet({
             >
               <Link2 size={18} strokeWidth={1.75} aria-hidden="true" />
               Copy link to comment
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => startVideoReply(menuComment)}
+              className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
+            >
+              <Video size={18} strokeWidth={1.75} aria-hidden="true" />
+              Reply with video
             </button>
             <button
               type="button"

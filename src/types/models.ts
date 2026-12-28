@@ -63,6 +63,73 @@ export interface Media {
   storageKey?: string
 }
 
+/** Studio filters. Each one is a real CSS and canvas filter, blended by strength (0-100). */
+export type FilterName = 'original' | 'warm' | 'cool' | 'mono' | 'fade' | 'punch' | 'film' | 'night'
+
+/** One text overlay on a video or photo in the editor. x and y are 0-1 of the stage, centre anchored. */
+export interface TextOverlay {
+  id: string
+  text: string
+  x: number
+  y: number
+  /** Hex colour from the token list plus black and white. */
+  color: string
+  /** Font size in stage pixels at a 360px wide stage. Scaled up on export. */
+  size: number
+  align: 'left' | 'center' | 'right'
+  /** Draw a solid chip behind the text so it stays readable on any frame. */
+  chip: boolean
+  /** Source time in seconds (same timeline as the trim handles). */
+  startSec: number
+  endSec: number
+}
+
+export interface SavedPosition {
+  x: number
+  y: number
+}
+
+/** The whole edit kept in a draft and used for export. */
+export interface EditState {
+  trimStartSec: number
+  trimEndSec: number
+  speed: number
+  filter: FilterName
+  filterStrength: number
+  overlays: TextOverlay[]
+  coverDataUrl: string | null
+  soundStartSec: number
+  soundVolume: number
+  /** Last three text overlay positions the person dragged to, remembered for quick reuse. */
+  savedPositions: SavedPosition[]
+  /** True once the editor has been opened on this draft. */
+  edited: boolean
+}
+
+export interface Poll {
+  question: string
+  options: Array<{ id: string; label: string }>
+}
+
+export interface QaPost {
+  prompt: string
+}
+
+export type StorySticker =
+  | { id: string; type: 'poll'; question: string; options: Array<{ id: string; label: string }> }
+  | { id: string; type: 'countdown'; label: string; endsAt: string }
+  | { id: string; type: 'mention'; handle: string }
+  | { id: string; type: 'prompt'; text: string }
+
+/** Extras on a story made with the story tools: background, big text and stickers. */
+export interface StoryExtras {
+  bg: 'burgundy' | 'photo'
+  text: string
+  stickers: StorySticker[]
+  /** Set when this story answers an "Add yours" prompt on another story. */
+  promptOfStoryId?: string | null
+}
+
 /** One content table holds shorts, videos, posts and stories. */
 export interface ContentItem {
   id: string
@@ -93,6 +160,25 @@ export interface ContentItem {
   commentsEnabled?: boolean
   trimStartSec?: number
   trimEndSec?: number
+  /** Future publish time for a scheduled post. Hidden from feeds until it passes. */
+  scheduledAt?: string | null
+  /** Post options from Create. */
+  poll?: Poll | null
+  qa?: QaPost | null
+  /** Video reply to a comment. */
+  replyToCommentId?: string | null
+  replyToHandle?: string | null
+  replyToText?: string | null
+  replyToContentId?: string | null
+  /** Duet or stitch of another video. */
+  duetOfId?: string | null
+  stitchOfId?: string | null
+  stitchStartSec?: number
+  stitchEndSec?: number
+  /** Story tools payload. */
+  storyExtras?: StoryExtras | null
+  /** True when the published media came out of the studio encoder. */
+  usedEditor?: boolean
 }
 
 export type Post = ContentItem & { kind: 'post' }
@@ -119,6 +205,8 @@ export interface Comment {
   pinned?: boolean
   likeCount: number
   likedByMe: boolean
+  /** Q&A posts: a question typed into the question box. */
+  isQuestion?: boolean
 }
 
 /** Local engagement for the demo user. */
@@ -282,6 +370,22 @@ export interface Draft {
   /** Moods picked on the Create screen. Older drafts have none. */
   mood?: Mood[]
   createdAt: string
+  /** Last time the draft was saved or edited. Older drafts use createdAt. */
+  updatedAt?: string
+  /** Studio edit kept with the draft. */
+  edit?: EditState
+  /** Post options kept with the draft. */
+  scheduledAt?: string | null
+  poll?: Poll | null
+  qa?: QaPost | null
+  replyToCommentId?: string | null
+  replyToHandle?: string | null
+  replyToText?: string | null
+  replyToContentId?: string | null
+  duetOfId?: string | null
+  stitchOfId?: string | null
+  stitchStartSec?: number
+  stitchEndSec?: number
 }
 
 /** What a chat bubble holds. Older saved messages with no kind are text. */

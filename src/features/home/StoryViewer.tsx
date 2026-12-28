@@ -1,7 +1,7 @@
-import { Send, Users, X } from 'lucide-react'
+import { Clock, Send, Users, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { IconButton } from '../../components/ui/IconButton'
@@ -42,6 +42,7 @@ export function StoryViewer({
 }) {
   const state = useAppState()
   const me = getSessionUser(state)
+  const navigate = useNavigate()
   const toast = useToast()
   const [index, setIndex] = useState(() => Math.min(stories.length - 1, Math.max(0, startIndex)))
   const [progress, setProgress] = useState(0)
@@ -58,10 +59,13 @@ export function StoryViewer({
   const story = stories[index]
   const author = story ? getUser(state, story.authorId) : undefined
   const media = story?.media[0]
+  const extras = story?.storyExtras ?? null
   const own = !!story && story.authorId === me.id
   const viewers = useMemo(() => (story && own ? getStoryViewers(state, story) : []), [state, story, own])
 
-  const paused = holding || replyFocused || viewersOpen
+  // A story with stickers waits for the viewer: poll votes, reminders and "Add yours" need time.
+  const stickerCount = story?.storyExtras?.stickers.length ?? 0
+  const paused = holding || replyFocused || viewersOpen || stickerCount > 0
 
   const next = useCallback(() => {
     if (index >= stories.length - 1) {
@@ -96,9 +100,10 @@ export function StoryViewer({
   useEffect(() => {
     if (!storyId) return
     elapsedRef.current = 0
-    setProgress(0)
+    setProgress((story?.storyExtras?.stickers.length ?? 0) > 0 ? 100 : 0)
     actions.markSeen([storyId])
     if (authorId && authorId !== me.id) actions.addStoryView(storyId, me.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storyId, authorId, me.id])
 
   // Real-time progress: only runs while not paused. Keyed by story and restart counter.
@@ -221,7 +226,7 @@ export function StoryViewer({
       className="fixed inset-0 z-[70] flex items-center justify-center bg-scrim-strong md:p-6"
     >
       <div
-        className="relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-bg md:h-[92dvh] md:rounded-md md:border md:border-line"
+        className={`relative flex h-dvh w-full max-w-[430px] flex-col overflow-hidden md:h-[92dvh] md:rounded-md md:border md:border-line ${extras?.bg === 'burgundy' && !media ? 'bg-accent-fill' : 'bg-bg'}`}
         style={{
           transform: dragY > 0 ? `translateY(${dragY}px) scale(${1 - Math.min(0.06, dragY / 4000)})` : undefined,
           opacity: dragY > 0 ? Math.max(0.5, 1 - dragY / 500) : undefined,
@@ -243,6 +248,127 @@ export function StoryViewer({
           ) : (
             <img src={media.url} alt={media.alt} decoding="async" className="absolute inset-0 size-full bg-bg object-contain" draggable={false} />
           )
+        ) : null}
+
+        {/* Story tools: big text and stickers (poll, countdown, mention, "Add yours" prompt). */}
+        {extras ? (
+          <>
+            {extras.text ? (
+              <p className="pointer-events-none absolute inset-x-6 top-[17%] z-20 mx-auto max-w-[340px] whitespace-pre-wrap break-words text-center text-[26px] font-semibold leading-8 text-on-accent">
+                {extras.text}
+              </p>
+            ) : null}
+            {extras.stickers.length > 0 ? (
+              <div className="pointer-events-none absolute inset-x-3 bottom-[186px] z-30 flex flex-wrap items-end justify-center gap-1.5">
+                {extras.stickers.map((sticker) => {
+                  if (sticker.type === 'poll') {
+                    const key = `${story.id}:${sticker.id}`
+                    const voted = state.storyPollVotes[key]
+                    const counts = sticker.options.map((option, optionIndex) => {
+                      const seed = (story.id.charCodeAt(story.id.length - 1) + optionIndex * 7 + option.label.length) % 9
+                      return seed + 3 + (voted === option.id ? 1 : 0)
+                    })
+                    const total = counts.reduce((sum, count) => sum + count, 0) || 1
+                    return (
+                      <div key={sticker.id} className="pointer-events-auto w-[196px] rounded-md border border-line bg-surface/95 p-2.5 text-text">
+                        <p className="text-[13px] font-semibold leading-4 text-text">{sticker.question}</p>
+                        <div className="mt-1.5 flex flex-col gap-1">
+                          {sticker.options.map((option, optionIndex) => {
+                            const pct = Math.round((counts[optionIndex] / total) * 100)
+                            return voted ? (
+                              <div key={option.id} className="relative overflow-hidden rounded-sm bg-surface-2 px-2 py-1.5 text-[13px] leading-4">
+                                <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-accent-soft" style={{ width: `${pct}%` }} />
+                                <span className="relative flex items-center justify-between gap-2">
+                                  <span className="truncate">{option.label}</span>
+                                  <span className="shrink-0 text-meta tabular-nums text-text-2">
+                                    {pct}%{voted === option.id ? ' · yours' : ''}
+                                  </span>
+                                </span>
+                              </div>
+                            ) : (
+                              <button
+                                key={option.id}
+                                type="button"
+                                onClick={() => actions.voteStoryPoll(key, option.id)}
+                                className="h-9 w-full rounded-sm border border-line bg-surface-2 px-2 text-left text-[13px] font-medium text-text hover:bg-surface-3"
+                              >
+                                {option.label}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )
+                  }
+                  if (sticker.type === 'countdown') {
+                    const key = `${story.id}:${sticker.id}`
+                    const ms = new Date(sticker.endsAt).getTime() - Date.now()
+                    const done = ms <= 0
+                    const days = Math.floor(ms / 86400000)
+                    const hours = Math.floor((ms % 86400000) / 3600000)
+                    const mins = Math.max(0, Math.floor((ms % 3600000) / 60000))
+                    const reminded = state.storyReminders.includes(key)
+                    return (
+                      <div key={sticker.id} className="pointer-events-auto flex items-center gap-2 rounded-md border border-line bg-surface/95 px-2.5 py-2 text-text">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
+                          <Clock size={16} strokeWidth={1.75} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="max-w-[110px] truncate text-[13px] font-semibold leading-4">{sticker.label}</p>
+                          <p className="text-meta tabular-nums text-text-2">
+                            {done ? 'It is time' : days > 0 ? `${days}d ${hours}h left` : hours > 0 ? `${hours}h ${mins}m left` : `${mins}m left`}
+                          </p>
+                        </div>
+                        {!done ? (
+                          <button
+                            type="button"
+                            aria-pressed={reminded}
+                            onClick={() => {
+                              actions.toggleStoryReminder(key)
+                              toast.show(reminded ? 'Reminder off' : 'Reminder on for this device', { tone: 'success' })
+                            }}
+                            className={`h-9 shrink-0 rounded-full px-2.5 text-meta font-semibold ${reminded ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text hover:bg-surface-3'}`}
+                          >
+                            {reminded ? 'Reminder on' : 'Remind me'}
+                          </button>
+                        ) : null}
+                      </div>
+                    )
+                  }
+                  if (sticker.type === 'mention') {
+                    return (
+                      <Link
+                        key={sticker.id}
+                        to={`/u/${sticker.handle}`}
+                        onClick={onClose}
+                        className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-on-accent/30 bg-scrim-strong/70 px-3 text-body-sm font-semibold text-on-accent"
+                      >
+                        @{sticker.handle}
+                      </Link>
+                    )
+                  }
+                  const replies = state.storyPromptReplies[story.id]?.length ?? 0
+                  return (
+                    <button
+                      key={sticker.id}
+                      type="button"
+                      onClick={() => {
+                        onClose()
+                        navigate(`/studio/story?prompt=${story.id}`)
+                      }}
+                      className="pointer-events-auto w-[196px] rounded-md border border-line bg-surface/95 px-2.5 py-2 text-left text-text"
+                    >
+                      <span className="block text-[10px] font-semibold uppercase leading-3 tracking-wide text-accent">Add yours</span>
+                      <span className="mt-0.5 block text-[13px] font-semibold leading-4">{sticker.text}</span>
+                      <span className="mt-0.5 block text-meta text-text-2">
+                        {replies} {replies === 1 ? 'reply' : 'replies'} · Tap to add yours
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : null}
+          </>
         ) : null}
 
         {/* Tap, hold and swipe layer under the controls. */}

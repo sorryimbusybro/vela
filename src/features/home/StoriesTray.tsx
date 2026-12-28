@@ -1,3 +1,5 @@
+import { Plus } from 'lucide-react'
+import { useNavigate } from 'react-router'
 import { StoryRing } from '../../components/ui/StoryRing'
 import { repository } from '../../data/repository'
 import { actions, useAppState } from '../../store/appStore'
@@ -10,9 +12,8 @@ import type { ContentItem } from '../../types/models'
  */
 export function StoriesTray({ stories, onOpen }: { stories: ContentItem[]; onOpen: (index: number) => void }) {
   const state = useAppState()
+  const navigate = useNavigate()
   const me = getSessionUser(state)
-
-  if (stories.length === 0) return null
 
   return (
     <section aria-label="Stories" className="border-b border-line">
@@ -38,6 +39,17 @@ export function StoriesTray({ stories, onOpen }: { stories: ContentItem[]; onOpe
             </button>
           )
         })}
+        <button
+          type="button"
+          onClick={() => navigate('/studio/story')}
+          aria-label="New story"
+          className="flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-lg px-0.5 py-1 transition-opacity duration-[120ms] hover:opacity-85 active:scale-[0.97]"
+        >
+          <span className="grid size-16 place-items-center rounded-full border border-dashed border-line-strong bg-surface-2 text-text-2" aria-hidden="true">
+            <Plus size={22} strokeWidth={1.75} />
+          </span>
+          <span className="w-full truncate text-center text-[12px] leading-4 text-text-2">New story</span>
+        </button>
       </div>
     </section>
   )

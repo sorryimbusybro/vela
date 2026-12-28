@@ -12,7 +12,7 @@ import { cn } from '../../lib/cn'
 import { formatCount, formatDuration, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
-import { getCommentsFor, getSessionUser, getUser, getViewCount, isFollowing, isLiked, isSaved } from '../../store/selectors'
+import { getCommentsFor, getContentById, getSessionUser, getUser, getViewCount, isFollowing, isLiked, isSaved } from '../../store/selectors'
 import type { ContentItem, ContentShape } from '../../types/models'
 import { AddToPlaylistSheet } from '../playlists/AddToPlaylistSheet'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
@@ -126,6 +126,25 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
         {title}
       </p>
       <MoodTags mood={item.mood} />
+      {item.duetOfId || item.stitchOfId || item.replyToCommentId || item.poll || item.qa ? (
+        <div className="flex flex-wrap gap-1.5 px-4 pt-1.5 md:px-0">
+          {item.duetOfId || item.stitchOfId ? (
+            <Link
+              to={`/watch/${item.duetOfId ?? item.stitchOfId}`}
+              className="inline-flex h-7 items-center rounded-full bg-surface-2 px-2.5 text-meta font-semibold text-text-2 hover:text-text"
+            >
+              {item.duetOfId ? 'Duet' : 'Stitch'} with @{getUser(state, getContentById(state, (item.duetOfId ?? item.stitchOfId) as string)?.authorId ?? '')?.handle ?? 'creator'}
+            </Link>
+          ) : null}
+          {item.replyToCommentId ? (
+            <span className="inline-flex h-7 items-center rounded-full bg-surface-2 px-2.5 text-meta font-semibold text-text-2">Video reply</span>
+          ) : null}
+          {item.poll ? <span className="inline-flex h-7 items-center rounded-full bg-surface-2 px-2.5 text-meta font-semibold text-text-2">Poll</span> : null}
+          {item.qa ? (
+            <span className="inline-flex h-7 items-center rounded-full bg-surface-2 px-2.5 text-meta font-semibold text-text-2">Q&amp;A</span>
+          ) : null}
+        </div>
+      ) : null}
 
       <Link to={href} aria-label={`${isShort ? 'Open short' : 'Open video'}: ${title}`} className="group relative mt-2.5 block overflow-hidden bg-surface-2">
         <div className="aspect-video w-full">

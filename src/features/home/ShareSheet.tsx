@@ -1,5 +1,6 @@
-import { Bookmark, Check, Link2, MessageCircle, Quote, Repeat2, Send } from 'lucide-react'
+import { Bookmark, Check, Columns2, Link2, MessageCircle, Quote, Repeat2, Scissors, Send } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { Sheet } from '../../components/ui/Sheet'
@@ -84,6 +85,8 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
     }
   }, [open, item?.id])
 
+  const navigate = useNavigate()
+
   const people = useMemo(() => {
     const clean = peopleQuery.trim().toLowerCase()
     return repository
@@ -99,6 +102,15 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
   const reposted = isReposted(state, item.id)
   const repostCount = seedRepostCount(item.id) + (reposted ? 1 : 0)
   const author = getUser(state, item.authorId)
+  const isVideoItem = item.media.some((entry) => entry.type === 'video')
+  const goDuet = () => {
+    close()
+    navigate(`/upload?duet=${item.id}`)
+  }
+  const goStitch = () => {
+    close()
+    navigate(`/upload?stitch=${item.id}&s=0&e=${Math.max(2, Math.min(5, Math.round(item.durationSec ?? 5))) }`)
+  }
 
   const close = () => {
     onClose()
@@ -209,6 +221,12 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
             active={reposted}
             onClick={doRepost}
           />
+          {isVideoItem ? (
+            <>
+              <Row icon={<Columns2 size={17} strokeWidth={1.75} />} label="Duet" hint="Your clip beside this video" onClick={goDuet} />
+              <Row icon={<Scissors size={17} strokeWidth={1.75} />} label="Stitch" hint="A segment of this video, then your clip" onClick={goStitch} />
+            </>
+          ) : null}
           <Row
             icon={<Quote size={17} strokeWidth={1.75} />}
             label="Quote post"

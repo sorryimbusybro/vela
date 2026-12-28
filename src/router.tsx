@@ -45,6 +45,9 @@ const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then(
 const ShortsPage = lazy(() => import('./features/shorts/ShortsPage').then((module) => ({ default: module.ShortsPage })))
 const SoundPage = lazy(() => import('./features/sounds/SoundPage').then((module) => ({ default: module.SoundPage })))
 const StoryPage = lazy(() => import('./features/stories/StoryPage').then((module) => ({ default: module.StoryPage })))
+const StudioPage = lazy(() => import('./features/studio/StudioPage').then((module) => ({ default: module.StudioPage })))
+const StoryStudio = lazy(() => import('./features/studio/StoryStudio').then((module) => ({ default: module.StoryStudio })))
+const ScheduledPage = lazy(() => import('./features/studio/ScheduledPage').then((module) => ({ default: module.ScheduledPage })))
 const UploadPage = lazy(() => import('./features/upload/UploadPage').then((module) => ({ default: module.UploadPage })))
 const WatchPage = lazy(() => import('./features/watch/WatchPage').then((module) => ({ default: module.WatchPage })))
 
@@ -77,6 +80,14 @@ const routes: RouteObject[] = [
       { path: 'u/:id', element: <ProfilePage />, handle: PROFILE_HANDLE },
       { path: 'u/:id/followers', element: <FollowListPage />, handle: { topBar: { mode: 'back' } } satisfies RouteHandle },
       { path: 'stories/:handle', element: <StoryPage />, handle: { fullscreen: true } satisfies RouteHandle },
+      {
+        path: 'studio',
+        element: <StudioPage />,
+        // The editor draws its own top bar and bottom tool rail.
+        handle: { fullscreen: true } satisfies RouteHandle,
+      },
+      { path: 'studio/story', element: <StoryStudio />, handle: { fullscreen: true } satisfies RouteHandle },
+      { path: 'scheduled', element: <ScheduledPage />, handle: { topBar: { mode: 'back', title: 'Scheduled' } } satisfies RouteHandle },
       {
         path: 'upload',
         element: <UploadPage />,

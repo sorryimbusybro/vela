@@ -91,6 +91,10 @@ export function createDefaultState(): AppState {
     savedPlaylists: [],
     storyExpiry: {},
     storyViews: {},
+    pollVotes: {},
+    storyPollVotes: {},
+    storyReminders: [],
+    storyPromptReplies: {},
   }
 }
 
@@ -247,6 +251,25 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
             Object.entries(stored.storyViews).filter((entry): entry is [string, string[]] => Array.isArray(entry[1])),
           )
         : base.storyViews,
+    pollVotes:
+      stored.pollVotes && typeof stored.pollVotes === 'object' && !Array.isArray(stored.pollVotes)
+        ? Object.fromEntries(Object.entries(stored.pollVotes).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+        : base.pollVotes,
+    storyPollVotes:
+      stored.storyPollVotes && typeof stored.storyPollVotes === 'object' && !Array.isArray(stored.storyPollVotes)
+        ? Object.fromEntries(
+            Object.entries(stored.storyPollVotes).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+          )
+        : base.storyPollVotes,
+    storyReminders: Array.isArray(stored.storyReminders)
+      ? stored.storyReminders.filter((entry): entry is string => typeof entry === 'string')
+      : base.storyReminders,
+    storyPromptReplies:
+      stored.storyPromptReplies && typeof stored.storyPromptReplies === 'object' && !Array.isArray(stored.storyPromptReplies)
+        ? Object.fromEntries(
+            Object.entries(stored.storyPromptReplies).filter((entry): entry is [string, string[]] => Array.isArray(entry[1])),
+          )
+        : base.storyPromptReplies,
   }
   // Seed stories stay active in demo mode. The signed-in user's own seed story gets a real
   // 24 hour expiry the first time it appears, so the countdown is honest and it does expire.
@@ -718,6 +741,7 @@ export const actions = {
     parentId?: string | null
     replyToId?: string | null
     replyToHandle?: string | null
+    isQuestion?: boolean
   }): string {
     const id = makeId('cm_local')
     const text = input.text.trim()
@@ -739,6 +763,7 @@ export const actions = {
           editedAt: null,
           likeCount: 0,
           likedByMe: false,
+          ...(input.isQuestion ? { isQuestion: true } : {}),
         },
       ],
       notifications: withLocalNotification(current, {
@@ -1095,6 +1120,50 @@ export const actions = {
 
   removeUpload(id: string): void {
     setState((current) => ({ ...current, uploads: current.uploads.filter((item) => item.id !== id) }))
+  },
+
+  /** Change fields on one of your uploads (reschedule, publish now, edit post options). */
+  updateUpload(id: string, patch: Partial<ContentItem>): void {
+    setState((current) => ({
+      ...current,
+      uploads: current.uploads.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    }))
+  },
+
+  /** One vote per person on a poll post. A second tap on the same option does nothing. */
+  votePoll(contentId: string, optionId: string): boolean {
+    if (!contentId || !optionId) return false
+    if (state.pollVotes[contentId]) return false
+    setState((current) => ({ ...current, pollVotes: { ...current.pollVotes, [contentId]: optionId } }))
+    return true
+  },
+
+  /** One vote per person on a story poll sticker. */
+  voteStoryPoll(key: string, optionId: string): boolean {
+    if (!key || !optionId) return false
+    if (state.storyPollVotes[key]) return false
+    setState((current) => ({ ...current, storyPollVotes: { ...current.storyPollVotes, [key]: optionId } }))
+    return true
+  },
+
+  /** Remind me on a countdown sticker. Toggles the local flag. */
+  toggleStoryReminder(key: string): boolean {
+    const on = !state.storyReminders.includes(key)
+    setState((current) => ({
+      ...current,
+      storyReminders: on ? [...current.storyReminders, key] : current.storyReminders.filter((entry) => entry !== key),
+    }))
+    return on
+  },
+
+  /** Record that a story answered an "Add yours" prompt. */
+  addStoryPromptReply(promptStoryId: string, replyStoryId: string): void {
+    if (!promptStoryId || !replyStoryId) return
+    setState((current) => {
+      const list = current.storyPromptReplies[promptStoryId] ?? []
+      if (list.includes(replyStoryId)) return current
+      return { ...current, storyPromptReplies: { ...current.storyPromptReplies, [promptStoryId]: [...list, replyStoryId] } }
+    })
   },
 
   markNotificationsRead(ids: string[]): void {

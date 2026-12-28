@@ -26,6 +26,7 @@ import {
 import type { ContentItem } from '../../types/models'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { NotInterestedSheet, WhyThisSheet } from './FeedFeedbackSheets'
+import { PostExtras } from './PostExtras'
 import { ShareSheet } from './ShareSheet'
 
 function Caption({ text }: { text: string }) {
@@ -375,6 +376,7 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
         <Caption text={item.caption} />
       </p>
       <MoodTags mood={item.mood} />
+      <PostExtras item={item} />
       {item.sourceItemId ? (
         <div className="px-4 md:px-0">
           <QuotedCard quotedId={item.sourceItemId} />
