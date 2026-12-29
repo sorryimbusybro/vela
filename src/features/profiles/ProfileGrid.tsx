@@ -1,6 +1,8 @@
 import { Eye, Play } from 'lucide-react'
 import { Link } from 'react-router'
+import { MissingMedia } from '../../components/ui/MissingMedia'
 import { formatCount } from '../../lib/format'
+import { isMediaMissing } from '../../lib/mediaState'
 import { useAppState } from '../../store/appStore'
 import { getViewCount } from '../../store/selectors'
 import type { ContentItem, ContentShape } from '../../types/models'
@@ -39,7 +41,11 @@ export function ProfileGrid({ items, shape, emptyText, onOpenPost }: ProfileGrid
               : `Open post: ${item.caption}`
         const inner = (
           <>
-            <img src={poster} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
+            {isMediaMissing(media) ? (
+              <MissingMedia type={media.type} compact />
+            ) : (
+              <img src={poster} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
+            )}
             <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded-xs bg-scrim-strong/75 px-1 py-0.5 text-micro tabular-nums text-on-accent">
               {isVideo ? (
                 <Play size={12} fill="currentColor" aria-hidden="true" />

@@ -89,6 +89,10 @@ export interface AppState {
   storyReminders: string[]
   /** "Add yours" prompt replies. Key is the prompt story id, value is the story ids that answered. */
   storyPromptReplies: Record<string, string[]>
+  /** Home "Trending now" strip: set once dismissed, so it never comes back. */
+  trendingStripDismissed: boolean
+  /** Home "You might like" block: hidden until this ISO time after "Not for me" (7 days). */
+  youMightLikeHiddenUntil: string | null
 }
 
 export interface StoredEnvelope {

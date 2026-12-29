@@ -168,6 +168,15 @@ Piece 24 is in place: the creation studio. Create post is now an editor plus pos
 - **Checks:** tsc 0 errors, lint 0 errors (4 old fast-refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass; dev checks at 320, 390, 768 and 1440 in light and dark covered every tool, a real encoded publish (WebM vp9 406×720 + opus, 2.029 s, plays on Watch), a photo edit with poll (vote locks in and shows results), Q&A question, video reply, duet, stitch, every story sticker, draft save / resume / discard / delete, and schedule (reschedule, publish now, cancel, auto-publish while open). 37 `piece24-*` screenshots saved and viewed.
 - **Still open:** a real phone check of encode time for long clips (real-time encoding), iOS Safari MediaRecorder, sound quality and sync from the Web Audio mix, the soft keyboard over the bottom tool rail, and native date/time pickers.
 
+Piece 25 is in place: search and discovery. All of it is local (localStorage and IndexedDB), with no new database and no external calls, and it works offline in the built PWA.
+
+- **Search (`/search`) rebuilt:** sticky search box with no ring on tap and a 2px accent ring for keyboard use, an Explore button to its right, typeahead for people, hashtags, sounds and post text (max 8, arrow keys, Enter, Escape), recent searches as chips with remove and clear all, capsule tabs with counts (Top, Videos, Posts, Shorts, People, Sounds, Hashtags), typo tolerance with "Showing results for …" and "Search instead for …", sort capsule (Relevance, Newest, Most liked, Most viewed), filter chips (type, people you follow, watched or not watched, length, this week), and an empty state with 3 topic chips. People rows show follower count, Follow / Followed and the top 3 recent works; sounds play inline and have Use sound; hashtag results show a top posts grid and Follow tag, which now also lifts the tag in For You.
+- **Explore (`/explore`, lazy):** masonry grid of posts, videos and shorts (3 columns on phones, 4 at 768, 5 at 1440), chips for Trending, For you, moods and top tags, 12 tiles then 12 more per scroll, lazy images, and Back keeps the scroll position.
+- **Trending (`/trending`, lazy):** This week, Today and Rising boards for hashtags, sounds, creators and posts, each entry with a real why line (posts, views, change against the previous window, "new"), rank badges on the top 3, and a note that states the window and the method.
+- **Home:** a dismissible "Trending now" strip of 6 tags under the mood row on Mix, and a "You might like" block after the 12th card from tags you follow or have watched, with "Not for me" hiding it for 7 days.
+- **Missing media:** the compact missing panel now covers Shelf, search and profile thumbnails, plus Explore tiles and You might like cards.
+- **Checks:** tsc 0 errors, lint 0 errors (4 old fast-refresh warnings), both builds pass; browser checks at 320, 390, 768 and 1440 in light and dark (search 48 checks, Explore and Trending 38, Home and missing media 20, zero console errors), a built-PWA offline run (Home, search → result → Watch, Explore → Trending, cold deep link) and 33 `piece25-*` screenshots saved and viewed. Bundle numbers are in `docs/PERFORMANCE.md`: entry +1.77 kB gzip, discovery code in a lazy 15.6 kB chunk, Explore 5.2 kB and Trending 5.8 kB lazy.
+
 ## Docs
 
 - [Research](docs/RESEARCH.md): what TikTok, Instagram and YouTube do, with numbers and sources.
@@ -431,6 +440,44 @@ Piece 24 is in place: the creation studio. Create post is now an editor plus pos
 ![Vela story viewer after voting in the poll, with Reminder on and percentage results](docs/screenshots/piece24-story-viewer-voted-390-light.png)
 
 ![Vela story viewer in dark theme with an Add yours prompt sticker](docs/screenshots/piece24-story-viewer-390-dark.png)
+
+![Vela search typeahead for "cof" showing the #coffee suggestion above the results on a phone in light theme](docs/screenshots/piece25-search-typeahead-390-light.png)
+
+![Vela search for "cofee" with the "Showing results for coffee" line and Search instead for link on a phone in light theme](docs/screenshots/piece25-search-typo-390-light.png)
+
+![Vela search results for coffee with capsule tabs, sort capsule, filter chips and Top results on a phone in light theme](docs/screenshots/piece25-search-top-390-light.png)
+
+![Vela search filters and Most liked sort active in dark theme on a phone](docs/screenshots/piece25-search-filters-390-dark.png)
+
+![Vela People search result with avatar, follower count, Followed button and three recent works on a phone in light theme](docs/screenshots/piece25-search-people-390-light.png)
+
+![Vela Sounds search result with inline preview, Use sound and post counts on a phone in light theme](docs/screenshots/piece25-search-sounds-390-light.png)
+
+![Vela Hashtag search result with a top posts grid and Follow tag on a phone in light theme](docs/screenshots/piece25-search-hashtags-390-light.png)
+
+![Vela search empty state with three topic chips to try on a phone in light theme](docs/screenshots/piece25-search-empty-390-light.png)
+
+![Vela Explore masonry grid with topic chips and mixed posts, videos and shorts on a phone in light theme](docs/screenshots/piece25-explore-390-light.png)
+
+![Vela Explore at 320 in dark theme with the chip row and three columns](docs/screenshots/piece25-explore-320-dark.png)
+
+![Vela Explore at 1440 in dark theme with five masonry columns](docs/screenshots/piece25-explore-1440-dark.png)
+
+![Vela Trending This week board with hashtags, rank badges and why lines on a phone in light theme](docs/screenshots/piece25-trending-390-light.png)
+
+![Vela Trending Rising board with view change lines in dark theme on a phone](docs/screenshots/piece25-trending-rising-390-dark.png)
+
+![Vela Trending Today board at 768 in light theme](docs/screenshots/piece25-trending-768-light-today.png)
+
+![Vela Home with the Trending now strip of six tags under the mood row on a phone in light theme](docs/screenshots/piece25-home-strip-390-light.png)
+
+![Vela Home You might like block after the 12th card with three cards and Not for me in dark theme on a phone](docs/screenshots/piece25-home-youmightlike-390-dark.png)
+
+![Vela Shelf with a saved post thumbnail showing the compact Media missing panel](docs/screenshots/piece25-missing-shelf-390.png)
+
+![Vela search result with the compact Media missing panel in the thumbnail](docs/screenshots/piece25-missing-search-390.png)
+
+![Vela profile grid with the compact Media missing panel in a thumbnail](docs/screenshots/piece25-missing-profile-390.png)
 
 ## Live app
 

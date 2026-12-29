@@ -95,6 +95,8 @@ export function createDefaultState(): AppState {
     storyPollVotes: {},
     storyReminders: [],
     storyPromptReplies: {},
+    trendingStripDismissed: false,
+    youMightLikeHiddenUntil: null,
   }
 }
 
@@ -270,6 +272,8 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
             Object.entries(stored.storyPromptReplies).filter((entry): entry is [string, string[]] => Array.isArray(entry[1])),
           )
         : base.storyPromptReplies,
+    trendingStripDismissed: stored.trendingStripDismissed === true,
+    youMightLikeHiddenUntil: typeof stored.youMightLikeHiddenUntil === 'string' ? stored.youMightLikeHiddenUntil : null,
   }
   // Seed stories stay active in demo mode. The signed-in user's own seed story gets a real
   // 24 hour expiry the first time it appears, so the countdown is honest and it does expire.
@@ -1270,6 +1274,16 @@ export const actions = {
       lessTopics: [],
       seen: [],
     }))
+  },
+
+  /** Home "Trending now" strip: dismiss for good on this device. */
+  dismissTrendingStrip(): void {
+    setState((current) => ({ ...current, trendingStripDismissed: true }))
+  },
+
+  /** Home "You might like" block: "Not for me" hides it for one week. */
+  hideYouMightLikeForWeek(): void {
+    setState((current) => ({ ...current, youMightLikeHiddenUntil: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() }))
   },
 
   setSession(userId: string): void {

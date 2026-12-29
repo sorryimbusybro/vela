@@ -1,20 +1,24 @@
-import { CheckCircle2, CircleAlert, Clapperboard, Image as ImageIcon, Layers, RefreshCw, Rss, SquarePlay, UserPlus } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { CheckCircle2, CircleAlert, Clapperboard, Image as ImageIcon, Layers, RefreshCw, Rss, SquarePlay, TrendingUp, UserPlus, X } from 'lucide-react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { MissingMedia } from '../../components/ui/MissingMedia'
 import { MoodTabs } from '../../components/ui/MoodTabs'
 import { Tabs } from '../../components/ui/Tabs'
 import { useToast } from '../../components/ui/Toast'
 import { HOME_TABS, MOODS, type HomeTab, type MoodId } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
+import { topTrendingTags, youMightLike, youMightLikeReason } from '../../lib/homeDiscovery'
+import { contentPath } from '../../lib/links'
+import { isMediaMissing } from '../../lib/mediaState'
 import { dayGroupLabel, dayKey } from '../../lib/time'
 import { MOOD_ICONS } from '../../lib/moodIcons'
 import { getSessionSeed, isFilteredOut, rankForYou, rankPosts, rankSubscribed, rankVideos } from '../../lib/rank'
 import { hasShape } from '../../lib/shapes'
 import { actions, useAppState } from '../../store/appStore'
-import { getAllContent, getFeedSignals, getSessionUser, isStoryExpired } from '../../store/selectors'
+import { getAllContent, getFeedSignals, getSessionUser, getUser, isStoryExpired } from '../../store/selectors'
 import type { ContentItem, ContentShape, Mood } from '../../types/models'
 import { ClipCard } from './ClipCard'
 import { FeedSkeleton } from './FeedSkeleton'
@@ -52,6 +56,55 @@ function FeedItem({ item, eager, shape }: { item: ContentItem; eager: boolean; s
   if (shown === 'post') return <PostCard item={item} eager={eager} />
   if (shown === 'short' || shown === 'video') return <ClipCard item={item} shape={shown} eager={eager} />
   return null
+}
+
+/**
+ * "You might like": a small row after the 12th Mix card, built from tags the person follows or
+ * has watched, liked or saved. "Not for me" hides it for a week.
+ */
+function YouMightLike({ items, onHide }: { items: ContentItem[]; onHide: () => void }) {
+  const state = useAppState()
+  return (
+    <section aria-label="You might like" className="mx-4 my-4 rounded-lg border border-line bg-surface p-3 md:mx-0">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-body-sm font-semibold text-text">You might like</h2>
+          <p className="text-meta text-text-2">From tags you follow or have watched.</p>
+        </div>
+        <button
+          type="button"
+          onClick={onHide}
+          className="-mr-1 inline-flex h-11 shrink-0 items-center rounded-full px-3 text-meta font-semibold text-text-2 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          Not for me
+        </button>
+      </div>
+      <ul className="no-scrollbar mt-2 flex gap-2 overflow-x-auto">
+        {items.map((item) => {
+          const media = item.media[0]
+          if (!media) return null
+          const author = getUser(state, item.authorId)
+          return (
+            <li key={item.id} className="w-[132px] shrink-0">
+              <Link to={contentPath(item)} className="group block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <span className="relative block aspect-[4/5] overflow-hidden rounded-md bg-surface-2">
+                  {isMediaMissing(media) ? (
+                    <MissingMedia type={media.type} compact />
+                  ) : (
+                    <img src={media.posterUrl ?? media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
+                  )}
+                </span>
+                <span className="mt-1.5 line-clamp-2 block text-meta font-medium text-text">{item.caption}</span>
+                <span className="mt-0.5 line-clamp-2 block text-micro text-text-3">
+                  @{author?.handle ?? 'vela'} · {youMightLikeReason(item, state)}
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
 }
 
 /** Tasteful end of feed: honest "all caught up" with real next steps, no fake urgency. */
@@ -131,6 +184,7 @@ function FeedEnd({
 export function HomePage() {
   usePageTitle('Home')
   const state = useAppState()
+  const toast = useToast()
   const navigate = useNavigate()
   const me = getSessionUser(state)
   const [params] = useSearchParams()
@@ -197,7 +251,7 @@ export function HomePage() {
   const signals = useMemo(
     () => getFeedSignals(state),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.follows, state.uploads, state.likes, state.saves, state.comments, state.watchProgress, state.notInterested, state.feedback, state.lessTopics, state.settings.mutedTopics, state.settings.hiddenWords, state.seen],
+    [state.follows, state.followedTags, state.uploads, state.likes, state.saves, state.comments, state.watchProgress, state.notInterested, state.feedback, state.lessTopics, state.settings.mutedTopics, state.settings.hiddenWords, state.seen],
   )
   const followedIds = signals.followedAuthors
   const ownIds = signals.ownIds
@@ -236,6 +290,14 @@ export function HomePage() {
   }, [tab, scope, mood, refreshCount])
 
   const visibleItems = useMemo(() => feed.slice(0, visibleCount), [feed, visibleCount])
+
+  // Discovery touches on Mix: 6 trending tags under the mood row, and "You might like" after card 12.
+  const trendingTags = useMemo(() => topTrendingTags(items, state, 6), [items, state])
+  const youMightHidden = state.youMightLikeHiddenUntil !== null && new Date(state.youMightLikeHiddenUntil).getTime() > Date.now()
+  const youMight = useMemo(() => {
+    if (tab !== 'mix' || scope !== 'foryou' || youMightHidden) return []
+    return youMightLike(items, state, new Set(feed.slice(0, PAGE_SIZE).map((item) => item.id)), 3)
+  }, [tab, scope, youMightHidden, items, state, feed])
 
   useEffect(() => {
     if (loading || visibleCount >= feed.length) return
@@ -395,6 +457,38 @@ export function HomePage() {
           {scope === 'following' ? <span className="truncate text-meta text-text-3">Newest from people you follow</span> : null}
         </div>
         <MoodTabs active={mood} hrefFor={(next) => homeHref(tab, next)} className="pb-1 md:px-0" />
+        {tab === 'mix' && !state.trendingStripDismissed && trendingTags.length > 0 ? (
+          <div className="border-t border-line px-4 pb-1.5 pt-1 md:px-0">
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-meta font-semibold text-text">
+                <TrendingUp size={14} strokeWidth={1.75} className="text-accent" aria-hidden="true" />
+                Trending now
+              </p>
+              <button
+                type="button"
+                aria-label="Dismiss Trending now"
+                onClick={() => {
+                  actions.dismissTrendingStrip()
+                  toast.show('Trending now hidden. It will not show again.', { tone: 'success' })
+                }}
+                className="-mr-2.5 grid size-11 place-items-center rounded-full text-text-3 transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <X size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="chip-row -mx-4 px-0 pb-1 md:mx-0" role="group" aria-label="Trending tags">
+              {trendingTags.map((tag) => (
+                <Link
+                  key={tag}
+                  to={`/tag/${encodeURIComponent(tag)}`}
+                  className="inline-flex h-11 shrink-0 snap-chip items-center rounded-full border border-line bg-surface px-4 text-body-sm font-medium text-text transition-colors duration-[120ms] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  #{tag}
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </header>
 
       <div
@@ -452,7 +546,18 @@ export function HomePage() {
                 ))
               ) : (
                 visibleItems.map((item, index) => (
-                  <FeedItem key={item.id} item={item} eager={index === 0} shape={shapeForTab} />
+                  <Fragment key={item.id}>
+                    <FeedItem item={item} eager={index === 0} shape={shapeForTab} />
+                    {youMight.length > 0 && index === PAGE_SIZE - 1 ? (
+                      <YouMightLike
+                        items={youMight}
+                        onHide={() => {
+                          actions.hideYouMightLikeForWeek()
+                          toast.show('Hidden for a week. It comes back after 7 days.', { tone: 'success' })
+                        }}
+                      />
+                    ) : null}
+                  </Fragment>
                 ))
               )}
 

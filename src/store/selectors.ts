@@ -578,6 +578,7 @@ export function getFeedSignals(state: AppState): FeedSignals {
   const me = state.sessionUserId
   return {
     followedAuthors: state.follows.filter((follow) => follow.userId === me).map((follow) => follow.targetId),
+    followedTags: state.followedTags,
     ownIds: state.uploads.map((item) => item.id),
     likedIds: state.likes.map((like) => like.contentId),
     savedIds: Array.from(new Set(state.saves.map((save) => save.contentId))),

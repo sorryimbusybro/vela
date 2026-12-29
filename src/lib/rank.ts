@@ -101,6 +101,8 @@ export function rankShorts(
 /** Everything the For You ranking and the "Why am I seeing this?" line read. Built in selectors.getFeedSignals. */
 export interface FeedSignals {
   followedAuthors: string[]
+  /** Hashtags followed from tag pages or search: they lift matching items in For You. */
+  followedTags: string[]
   ownIds: string[]
   likedIds: string[]
   savedIds: string[]
@@ -189,6 +191,7 @@ export function rankForYou(items: ContentItem[], signals: FeedSignals, mood: Moo
   const taste = buildTaste(items, signals)
   const resolvedSeed = (seed ?? getSessionSeed()) ^ hashString(mood ?? 'all')
   const followedSet = new Set(signals.followedAuthors)
+  const followedTagSet = new Set(signals.followedTags ?? [])
   const ownSet = new Set(signals.ownIds)
   const hiddenSet = new Set(signals.notInterested)
   const savedSet = new Set(signals.savedIds)
@@ -202,6 +205,7 @@ export function rankForYou(items: ContentItem[], signals: FeedSignals, mood: Moo
     if (ownSet.has(item.id)) return 100
     let total = 0
     if (followedSet.has(item.authorId)) total += 6
+    if (followedTagSet.size > 0 && item.hashtags.some((tag) => followedTagSet.has(tag))) total += 3.5
     total += Math.max(-8, Math.min(4, taste.topics.get(item.topic ?? '') ?? 0)) * 1.4
     total += Math.max(-6, Math.min(4, taste.authors.get(item.authorId) ?? 0)) * 1.6
     if (likedSet.has(item.id)) total += 5

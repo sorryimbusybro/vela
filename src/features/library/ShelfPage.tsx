@@ -4,11 +4,13 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Chip, ChipLink, ChipRow } from '../../components/ui/Chip'
 import { Input } from '../../components/ui/Input'
+import { MissingMedia } from '../../components/ui/MissingMedia'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatCount } from '../../lib/format'
+import { isMediaMissing } from '../../lib/mediaState'
 import { actions, useAppState } from '../../store/appStore'
 import { getSavedContent, getShelfContent, getShelfCounts, getViewCount } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
@@ -321,7 +323,11 @@ export function ShelfPage() {
                         isSelected && 'outline-2 -outline-offset-2 outline-accent',
                       )}
                     >
-                      <img src={poster} alt={media.alt} loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
+                      {isMediaMissing(media) ? (
+                        <MissingMedia type={media.type} compact />
+                      ) : (
+                        <img src={poster} alt={media.alt} loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
+                      )}
                       {isVideo ? (
                         <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded-xs bg-scrim-strong/75 px-1 py-0.5 text-micro tabular-nums text-on-accent">
                           <Play size={12} fill="currentColor" aria-hidden="true" />

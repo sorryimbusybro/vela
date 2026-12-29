@@ -111,3 +111,24 @@ The editor is a lazy route, so Home does not download it. Numbers are from `npm 
 - **What stayed lazy:** the whole editor (`StudioPage` 31.6 kB, which carries `filters.ts` and `encode.ts`; `StoryStudio` and `ScheduledPage` are their own small chunks), `DuetStage` inside the lazy `WatchPage`, `PostExtras` (poll, Q&A, reply quote, duet link) inside `HomePage` only when a post has extras, and `encode.ts` is only pulled in through `UploadPage` and `StudioPage`. Home's critical path adds no new chunk; the studio code was never on it.
 - **Service worker:** the new JS chunks are precached like the other code chunks (no media added), so first install grows by 7 files / 104 KiB. The `/media/` image cache and the prompt update model are unchanged.
 - **Not re-measured:** Lighthouse was not re-run for this piece (the mobile baseline was not re-measured after the restart of the build environment). The +4.4 KiB gzip entry delta is far below one Lighthouse run's noise on TBT and LCP (about ±10%), so no earlier Lighthouse number is claimed to have changed. The next Lighthouse run should confirm the score stays at 66 median.
+
+## Piece 25: search and discovery bundle change
+
+Search, Explore and Trending are lazy routes; Home's discovery helpers are a separate small module (`src/lib/homeDiscovery.ts`) that does not import `src/lib/discovery.ts`, so none of the search, trending or typo code is in the entry chunk. Numbers are from `npm run build` and `VITE_BASE=/vela/ npm run build` (identical output), before (piece 24) and after (piece 25):
+
+| Item | Piece 24 | Piece 25 | Change |
+|---|---|---|---|
+| Entry JS (`index-*.js`) | 520.44 kB / 159.07 kB gzip | 527.50 kB / 160.84 kB gzip | +7.06 kB raw, +1.77 kB gzip |
+| Entry CSS (`index-*.css`) | 81.66 kB | 82.86 kB / 14.89 kB gzip | +1.20 kB raw, +0.2 kB gzip |
+| Lazy shared `discovery-*.js` (ranking, typo, trending, Explore order) | none | 15,555 B | new; loaded only by Search, Explore and Trending |
+| Lazy `SearchPage` chunk | old page, ~11 kB (piece 22 build) | 30.16 kB / 7.68 kB gzip | includes the typeahead, sort and filter UI |
+| Lazy `ExplorePage` chunk | none | 5.18 kB / 2.40 kB gzip | new, loaded only on `/explore` |
+| Lazy `TrendingPage` chunk | none | 5.80 kB / 2.40 kB gzip | new, loaded only on `/trending` |
+| Lazy `StudioPage` / `UploadPage` chunks | 31.63 kB / 45.42 kB | 31.28 kB / 45.41 kB | unchanged |
+| Service worker precache | 77 entries / 1,108.15 KiB | 82 entries / 1,155.07 KiB | +5 entries, +46.92 KiB (code only, no new media) |
+
+- **What grew the entry (+1.77 kB gzip):** two new local state fields and their actions (`trendingStripDismissed`, `youMightLikeHiddenUntil` in the store, merge and types), `followedTags` in `FeedSignals` plus the For You boost in `rankForYou`, the Home strip and "You might like" block, the `compact` option in `MissingMedia`, and the compact missing panel in `ShelfPage` and `ProfileGrid` (already in the entry). Home's first paint adds no new chunk and no new request.
+- **What stayed lazy:** the whole discovery library (ranking, typo distance, trending boards), the rebuilt Search page, Explore and Trending. Opening `/search`, `/explore` or `/trending` fetches `discovery-*.js` plus that route's chunk; opening only Home never does. Verified in the built output: `index-*.js` has no reference to `discovery-*.js`.
+- **Sound and image loading:** Explore keeps the existing `loading="lazy"` image rule (first 3 eager, the rest lazy) and the existing `vela-media` runtime cache; no new network calls, no new cache.
+- **Offline check of the built PWA** (`vite preview`, base `/vela/`, Playwright service worker ready + cache cleared + offline): precache held 81 entries; Home reloaded offline, the top-bar search icon opened Search, "coffee" returned results, the first result opened Watch, the Explore button opened Explore (12 tiles) and its Trending chip opened Trending, and a cold offline deep link to `/vela/explore` rendered 12 tiles. The only console errors offline were `net::ERR_FAILED` for media images that had not yet been cached at runtime.
+- **Not re-measured:** Lighthouse was not re-run for this piece. The +1.77 kB gzip entry delta is far below one run's noise on TBT and LCP, so no earlier score is claimed to have changed.

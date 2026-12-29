@@ -39,7 +39,9 @@ const FollowListPage = lazy(() => import('./features/profiles/FollowListPage').t
 const AtProfilePage = lazy(() => import('./features/profiles/ProfilePage').then((module) => ({ default: module.AtProfilePage })))
 const ProfilePage = lazy(() => import('./features/profiles/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 const ProfileRedirect = lazy(() => import('./features/profiles/ProfilePage').then((module) => ({ default: module.ProfileRedirect })))
+const ExplorePage = lazy(() => import('./features/explore/ExplorePage').then((module) => ({ default: module.ExplorePage })))
 const SearchPage = lazy(() => import('./features/search/SearchPage').then((module) => ({ default: module.SearchPage })))
+const TrendingPage = lazy(() => import('./features/explore/TrendingPage').then((module) => ({ default: module.TrendingPage })))
 const TagPage = lazy(() => import('./features/search/TagPage').then((module) => ({ default: module.TagPage })))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })))
 const ShortsPage = lazy(() => import('./features/shorts/ShortsPage').then((module) => ({ default: module.ShortsPage })))
@@ -74,6 +76,8 @@ const routes: RouteObject[] = [
       { path: 'p/:id', element: <PostPage />, handle: { topBar: { mode: 'back', title: 'Post' } } satisfies RouteHandle },
       { path: 'sound/:id', element: <SoundPage />, handle: { topBar: { mode: 'back', title: 'Sound' } } satisfies RouteHandle },
       { path: 'search', element: <SearchPage /> },
+      { path: 'explore', element: <ExplorePage />, handle: { topBar: { mode: 'back', title: 'Explore' } } satisfies RouteHandle },
+      { path: 'trending', element: <TrendingPage />, handle: { topBar: { mode: 'back', title: 'Trending' } } satisfies RouteHandle },
       { path: 'tag/:tag', element: <TagPage />, handle: { topBar: { mode: 'back', title: (params) => `#${params.tag ?? ''}` } } satisfies RouteHandle },
       { path: 'profile', element: <ProfileRedirect />, handle: PROFILE_HANDLE },
       { path: ':handle', element: <AtProfilePage />, handle: PROFILE_HANDLE },

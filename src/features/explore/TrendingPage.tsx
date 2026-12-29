@@ -1,0 +1,208 @@
+import { ChevronRight, CircleAlert, Compass, FileText, Hash, Music2, TrendingUp } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { Avatar } from '../../components/ui/Avatar'
+import { Button } from '../../components/ui/Button'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { repository } from '../../data/repository'
+import { usePageTitle } from '../../hooks/usePageTitle'
+import { cn } from '../../lib/cn'
+import { getTrending, type TrendBoard, type TrendEntry } from '../../lib/discovery'
+import { formatDate } from '../../lib/format'
+import { useAppState } from '../../store/appStore'
+import { getAllContent, getUser } from '../../store/selectors'
+
+const WINDOWS = [
+  { id: 'week', label: 'This week' },
+  { id: 'today', label: 'Today' },
+  { id: 'rising', label: 'Rising' },
+] as const
+type WindowId = (typeof WINDOWS)[number]['id']
+
+const PILL =
+  'inline-flex h-11 shrink-0 snap-chip select-none items-center gap-1.5 rounded-full border px-4 text-body-sm font-medium leading-none transition-colors duration-[120ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+const PILL_ON = 'border-text bg-text text-bg hover:bg-text/90'
+const PILL_OFF = 'border-line bg-surface text-text-2 hover:border-line-strong hover:bg-surface-2 hover:text-text'
+
+const GROUPS: Array<{ key: keyof Pick<TrendBoard, 'hashtags' | 'sounds' | 'creators' | 'posts'>; title: string; empty: string; icon: typeof Hash }> = [
+  { key: 'hashtags', title: 'Hashtags', empty: 'No hashtags have posts in this window.', icon: Hash },
+  { key: 'sounds', title: 'Sounds', empty: 'No sounds have posts in this window.', icon: Music2 },
+  { key: 'creators', title: 'Creators', empty: 'No creators posted in this window.', icon: FileText },
+  { key: 'posts', title: 'Posts', empty: 'No posts in this window.', icon: FileText },
+]
+
+function TrendThumb({ entry }: { entry: TrendEntry }) {
+  const [failed, setFailed] = useState(false)
+  const Icon = entry.kind === 'tag' ? Hash : entry.kind === 'sound' ? Music2 : FileText
+  if (entry.kind === 'user') {
+    return <Avatar name={entry.label} src={entry.avatarUrl} size={40} alt="" />
+  }
+  if (entry.image && !failed) {
+    return (
+      <img
+        src={entry.image}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+        className="size-10 shrink-0 rounded-sm border border-line bg-surface-2 object-cover"
+      />
+    )
+  }
+  return (
+    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-text-2">
+      <Icon size={18} strokeWidth={1.75} />
+    </span>
+  )
+}
+
+function TrendRow({ entry, rank }: { entry: TrendEntry; rank: number }) {
+  const top = rank <= 3
+  return (
+    <li>
+      <Link to={entry.to} className="flex items-center gap-3 px-4 py-2.5 transition-colors duration-[120ms] ease-out hover:bg-surface-2 md:px-6">
+        <span
+          aria-label={`Rank ${rank}${top ? ', top 3' : ''}`}
+          className={cn(
+            'grid size-6 shrink-0 place-items-center rounded-sm text-[12px] font-semibold tabular-nums',
+            top ? 'bg-accent-soft text-accent' : 'text-text-3',
+          )}
+        >
+          {rank}
+        </span>
+        <TrendThumb entry={entry} />
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 block text-body-sm font-semibold text-text">{entry.label}</span>
+          <span className="block truncate text-meta text-text-3">{entry.sub}</span>
+          <span className="mt-0.5 block text-meta text-text-2">{entry.why}</span>
+        </span>
+        <ChevronRight size={18} strokeWidth={1.75} className="shrink-0 text-text-3" aria-hidden="true" />
+      </Link>
+    </li>
+  )
+}
+
+/**
+ * Trending: This week, Today and Rising boards for hashtags, sounds, creators and posts.
+ * Every number is local: the window ends at the newest post on this device, and change compares
+ * against the window of equal length before it. Nothing is estimated or fetched.
+ */
+export function TrendingPage() {
+  usePageTitle('Trending')
+  const state = useAppState()
+  const [params, setParams] = useSearchParams()
+  const windowParam = params.get('window')
+  const win: WindowId = WINDOWS.some((entry) => entry.id === windowParam) ? (windowParam as WindowId) : 'week'
+  const [busy, setBusy] = useState(false)
+
+  const items = useMemo(() => getAllContent(state), [state])
+  const users = useMemo(() => repository.getUsers().map((user) => getUser(state, user.id) ?? user), [state])
+  const data = useMemo(() => getTrending(items, state, users), [items, state, users])
+  const board: TrendBoard = win === 'today' ? data.today : win === 'rising' ? data.rising : data.week
+
+  useEffect(() => {
+    setBusy(true)
+    const raf = window.requestAnimationFrame(() => setBusy(false))
+    return () => window.cancelAnimationFrame(raf)
+  }, [win])
+
+  const pickWindow = (id: WindowId) => {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (id === 'week') next.delete('window')
+        else next.set('window', id)
+        return next
+      },
+      { replace: false },
+    )
+  }
+
+  const anchorDate = formatDate(new Date(data.anchor).toISOString())
+  const windowRange =
+    win === 'today'
+      ? `Today counts posts from ${formatDate(new Date(board.start).toISOString())}.`
+      : `This window covers ${formatDate(new Date(board.start).toISOString())} to ${formatDate(new Date(board.end - 1).toISOString())}.`
+  const isEmptyBoard = board.hashtags.length === 0 && board.sounds.length === 0 && board.creators.length === 0 && board.posts.length === 0
+
+  return (
+    <div className="mx-auto w-full max-w-[760px] pb-16">
+      <h1 className="sr-only">Trending</h1>
+      <div className="chip-row px-4 pb-2 pt-3 md:px-4" role="group" aria-label="Trending window">
+        {WINDOWS.map((entry) => {
+          const selected = entry.id === win
+          return (
+            <button key={entry.id} type="button" aria-pressed={selected} onClick={() => pickWindow(entry.id)} className={cn(PILL, selected ? PILL_ON : PILL_OFF)}>
+              {entry.id === 'rising' ? (
+                <>
+                  <TrendingUp size={15} strokeWidth={1.75} aria-hidden="true" />
+                  {entry.label}
+                </>
+              ) : (
+                entry.label
+              )}
+            </button>
+          )
+        })}
+      </div>
+
+      <p role="status" aria-live="polite" className="px-4 text-meta text-text-3 md:px-4">
+        {busy ? 'Updating…' : windowRange} Windows end at the newest post on this device ({anchorDate}).
+      </p>
+
+      {items.length === 0 ? (
+        <EmptyState
+          icon={CircleAlert}
+          title="Trending could not load"
+          help="The local content could not be read. Reload the app to try again."
+          action={
+            <Button type="button" variant="secondary" size="sm" onClick={() => window.location.reload()}>
+              Reload
+            </Button>
+          }
+        />
+      ) : isEmptyBoard ? (
+        <EmptyState
+          icon={Compass}
+          title="Nothing trending in this window"
+          help="No posts fall inside this window yet. Try This week, or post something to start a trend."
+          action={
+            win !== 'week' ? (
+              <Button type="button" variant="secondary" size="sm" onClick={() => pickWindow('week')}>
+                See This week
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        GROUPS.map((group) => {
+          const entries = board[group.key]
+          return (
+            <section key={group.key} aria-label={`${group.title} trending`} className="mt-3">
+              <h2 className="flex items-center gap-1.5 border-b border-line px-4 pb-1.5 pt-2 text-body-sm font-semibold text-text md:px-4">
+                <group.icon size={15} strokeWidth={1.75} className="text-text-3" aria-hidden="true" />
+                {group.title}
+                <span className="text-meta font-normal tabular-nums text-text-3">{entries.length}</span>
+              </h2>
+              {entries.length > 0 ? (
+                <ol>
+                  {entries.map((entry, index) => (
+                    <TrendRow key={entry.id} entry={entry} rank={index + 1} />
+                  ))}
+                </ol>
+              ) : (
+                <p className="px-4 py-3 text-body-sm text-text-2 md:px-4">{group.empty}</p>
+              )}
+            </section>
+          )
+        })
+      )}
+
+      <p className="mt-6 border-t border-line px-4 pt-4 text-meta text-text-3 md:px-4">
+        Why these numbers: views are the bundled demo views plus views on this device, and likes work the same way. “Posts” counts posts, shorts and
+        videos created in the window. Change compares the window with the same length right before it; “new” means nothing matched in that earlier
+        window. Rising lists entries that are up at least 10% or are new with real posts. Nothing here is estimated.
+      </p>
+    </div>
+  )
+}

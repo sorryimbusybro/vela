@@ -175,6 +175,13 @@
     box-shadow: none !important;
   }
 
+  /* The search box is the one input allowed a keyboard ring. SearchPage adds this class only
+     while the keyboard is the last thing used, so a tap still shows no ring. */
+  input.search-keyboard-ring:focus-visible {
+    outline: 2px solid var(--accent) !important;
+    outline-offset: 2px !important;
+  }
+
   input,
   textarea,
   select {
