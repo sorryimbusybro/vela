@@ -33,7 +33,7 @@ jobs:
       - name: Extract
         run: |
           set -e
-          for i in 0 1 2 3 4 5; do tar xzf /tmp/p$i.tgz -C .; done
+          cat /tmp/p0.tgz /tmp/p1.tgz /tmp/p2.tgz /tmp/p3.tgz /tmp/p4.tgz /tmp/p5.tgz | tar xzf - -C .
           rm -f .github/workflows/import-payload.yml
       - name: Commit
         run: |
