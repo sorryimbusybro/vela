@@ -5,13 +5,7 @@ import { useToast } from '../../components/ui/Toast'
 import { TOPIC_OPTIONS } from '../../config'
 import { cn } from '../../lib/cn'
 import { actions, useAppState } from '../../store/appStore'
-import type { FeedMode } from '../../types/models'
-import { SegmentedRow, SettingsCard } from './controls'
-
-const FEED_OPTIONS: Array<{ value: FeedMode; label: string }> = [
-  { value: 'foryou', label: 'For You' },
-  { value: 'following', label: 'Following' },
-]
+import { SettingsCard } from './controls'
 
 const MAX_WORDS = 30
 const MAX_WORD_LENGTH = 24
@@ -21,7 +15,7 @@ function cleanWord(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, MAX_WORD_LENGTH)
 }
 
-/** Feed controls: For You / Following default, muted topics, hidden words and restart. */
+/** Feed controls: muted topics, hidden words and restart. Home always opens on For you. */
 export function FeedSection() {
   const { settings, notInterested, lessTopics } = useAppState()
   const toast = useToast()
@@ -61,14 +55,6 @@ export function FeedSection() {
   return (
     <div className="flex flex-col gap-3">
       <SettingsCard>
-        <SegmentedRow<FeedMode>
-          name="feedMode"
-          label="Home opens on"
-          description="For You is ranked from your likes, saves, watch time and feedback. Following is people you follow, newest first. Home remembers this choice."
-          value={settings.feedMode}
-          options={FEED_OPTIONS}
-          onChange={(next) => actions.updateSettings({ feedMode: next })}
-        />
         <div className="flex flex-col gap-3 px-4 py-3.5">
           <div>
             <p className="text-body text-text">Topics you see less of</p>

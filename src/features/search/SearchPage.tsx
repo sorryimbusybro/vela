@@ -1,8 +1,9 @@
 import { ArrowLeft, CircleAlert, Clock, Compass, Hash, Music2, Search, SearchX, TrendingUp, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
+import { chipClass } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { IconLink, iconButtonClass } from '../../components/ui/IconButton'
 import { repository } from '../../data/repository'
@@ -50,6 +51,8 @@ const TABS = [
 ] as const
 type TabId = (typeof TABS)[number]['id']
 const CONTENT_TABS: TabId[] = ['top', 'videos', 'posts', 'shorts']
+/** Scroll spots per history entry, so Back from a result lands on the same rows. */
+const savedScroll = new Map<string, number>()
 
 const SORTS: Array<{ id: SearchSort; label: string }> = [
   { id: 'relevance', label: 'Relevance' },
@@ -71,11 +74,9 @@ const LENGTHS: Array<{ id: Exclude<LengthFilter, 'any'>; label: string }> = [
   { id: 'over3', label: 'Over 3 min' },
 ]
 
-/** 44px capsule used for tabs, sort, filters and chips on this page. */
-const PILL =
-  'inline-flex h-11 shrink-0 snap-chip select-none items-center gap-1.5 rounded-full border px-4 text-body-sm font-medium leading-none transition-colors duration-[120ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-const PILL_ON = 'border-text bg-text text-bg hover:bg-text/90'
-const PILL_OFF = 'border-line bg-surface text-text-2 hover:border-line-strong hover:bg-surface-2 hover:text-text'
+/** Small text action, like the "See all" links on the older Home rows. */
+const TEXT_ACTION =
+  '-mr-2 inline-flex h-8 items-center rounded-sm px-2 text-meta font-semibold text-accent transition-colors duration-[120ms] hover:bg-surface-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 function SectionRow({ title, count, action }: { title: string; count?: number; action?: ReactNode }) {
   return (
@@ -98,6 +99,7 @@ export function SearchPage() {
   usePageTitle('Search')
   const state = useAppState()
   const navigate = useNavigate()
+  const location = useLocation()
   const [params, setParams] = useSearchParams()
   const q = (params.get('q') ?? '').trim()
   const tabParam = params.get('tab')
@@ -132,6 +134,37 @@ export function SearchPage() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  // The page is a lazy chunk, so the shell's ScrollRestoration can run before the rows exist.
+  // Save the spot per history entry here and put it back after the first real render.
+  useEffect(() => {
+    const key = location.key
+    // Ignore a zero: leaving the page resets the window scroll before this listener is removed.
+    const onScroll = () => {
+      if (window.scrollY > 0) savedScroll.set(key, window.scrollY)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [location.key])
+
+  // Keyed by history entry, so a second effect run in development is a no-op and the frame
+  // callbacks below are never cancelled before they land.
+  const restoredKeyRef = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (restoredKeyRef.current === location.key) return
+    restoredKeyRef.current = location.key
+    const y = savedScroll.get(location.key)
+    if (!y) return
+    const here = window.location.pathname + window.location.search
+    const apply = () => {
+      if (window.location.pathname + window.location.search === here) window.scrollTo(0, y)
+    }
+    apply()
+    window.requestAnimationFrame(() => {
+      apply()
+      window.setTimeout(apply, 60)
+    })
+  }, [location.key])
 
   // A new query starts from a clean filter set; the URL query is the single source for results.
   useEffect(() => {
@@ -320,7 +353,7 @@ export function SearchPage() {
 
   const header = (
     <header className="sticky top-0 z-20 border-b border-line bg-bg">
-      <div className="mx-auto flex w-full max-w-[760px] items-center gap-1 px-2 py-2 md:px-4">
+      <div className="mx-auto flex w-full max-w-[760px] items-center gap-1 px-2 py-1.5 md:px-4">
         <button
           type="button"
           aria-label="Go back"
@@ -330,7 +363,7 @@ export function SearchPage() {
           <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>
         <form role="search" onSubmit={onSubmit} className="relative min-w-0 flex-1">
-          <Search size={18} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-3" />
+          <Search size={17} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-3" />
           <input
             ref={inputRef}
             type="search"
@@ -359,7 +392,7 @@ export function SearchPage() {
             autoCapitalize="off"
             spellCheck={false}
             className={cn(
-              'h-11 w-full rounded-full border border-line bg-surface-2 pl-10 pr-12 text-body text-text placeholder:text-text-3 outline-none transition-colors duration-[120ms] focus:border-line-strong [&::-webkit-search-cancel-button]:hidden',
+              'h-10 w-full rounded-sm border border-line bg-surface pl-9 pr-10 text-body-sm text-text placeholder:text-text-3 outline-none transition-colors duration-[120ms] focus:border-line-strong [&::-webkit-search-cancel-button]:hidden',
               // Tap: no ring at all. Keyboard: the 2px accent ring (see .search-keyboard-ring in
               // index.css, which has to out-rank the global "inputs never show a ring" rule).
               !tapFocus && 'search-keyboard-ring',
@@ -370,7 +403,7 @@ export function SearchPage() {
               type="button"
               aria-label="Clear search"
               onClick={clearInput}
-              className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-text-3 transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+              className="absolute right-0.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-text-3 transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
             >
               <X size={17} strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -402,11 +435,11 @@ export function SearchPage() {
                   suggestion.kind === 'person' ? (
                     <Avatar name={suggestion.label.replace(/^@/, '')} src={suggestion.avatarUrl} size={28} alt="" />
                   ) : suggestion.kind === 'tag' ? (
-                    <span className="grid size-7 place-items-center rounded-full border border-line bg-surface-2 text-text">
+                    <span className="grid size-7 place-items-center rounded-sm border border-line bg-surface-2 text-text">
                       <Hash size={15} strokeWidth={1.75} aria-hidden="true" />
                     </span>
                   ) : suggestion.kind === 'sound' ? (
-                    <span className="grid size-7 place-items-center rounded-full border border-line bg-surface-2 text-text">
+                    <span className="grid size-7 place-items-center rounded-sm border border-line bg-surface-2 text-text">
                       <Music2 size={15} strokeWidth={1.75} aria-hidden="true" />
                     </span>
                   ) : (
@@ -471,32 +504,28 @@ export function SearchPage() {
               <>
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-body-sm font-semibold text-text">Recent searches</h2>
-                  <button
-                    type="button"
-                    onClick={() => actions.clearRecentSearches()}
-                    className="-mr-2 inline-flex h-11 items-center rounded-full px-2 text-meta font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-                  >
+                  <button type="button" onClick={() => actions.clearRecentSearches()} className={TEXT_ACTION}>
                     Clear all
                   </button>
                 </div>
-                <ul className="mt-1 flex flex-wrap gap-2">
+                <ul className="mt-1.5 flex flex-wrap gap-1.5">
                   {state.recentSearches.map((entry) => (
-                    <li key={entry.query} className="inline-flex h-11 items-center rounded-full border border-line bg-surface pl-0.5">
+                    <li key={entry.query} className="inline-flex h-8 items-center rounded-sm border border-line bg-surface pl-0.5">
                       <button
                         type="button"
                         onClick={() => submit(entry.query)}
-                        className="inline-flex h-11 min-w-0 items-center gap-1.5 rounded-full pl-3 pr-1 text-body-sm text-text hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                        className="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-sm pl-2.5 pr-1 text-meta font-medium text-text hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       >
-                        <Clock size={15} strokeWidth={1.75} className="shrink-0 text-text-3" aria-hidden="true" />
+                        <Clock size={14} strokeWidth={1.75} className="shrink-0 text-text-3" aria-hidden="true" />
                         <span className="max-w-[190px] truncate">{entry.query}</span>
                       </button>
                       <button
                         type="button"
                         aria-label={`Remove ${entry.query} from recent searches`}
                         onClick={() => actions.removeRecentSearch(entry.query)}
-                        className="grid size-11 shrink-0 place-items-center rounded-full text-text-3 transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+                        className="grid size-7 shrink-0 place-items-center rounded-sm text-text-3 transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       >
-                        <X size={15} strokeWidth={1.75} aria-hidden="true" />
+                        <X size={13} strokeWidth={1.75} aria-hidden="true" />
                       </button>
                     </li>
                   ))}
@@ -511,7 +540,7 @@ export function SearchPage() {
             <ul className="mt-2 flex flex-wrap gap-2">
               {TRENDING_SEARCHES.map((term, index) => (
                 <li key={term}>
-                  <button type="button" onClick={() => submit(term)} className={cn(PILL, PILL_OFF, 'px-3.5 font-normal')}>
+                  <button type="button" onClick={() => submit(term)} className={chipClass(false)}>
                     <span className="text-meta tabular-nums text-text-3">{index + 1}</span>
                     {term}
                   </button>
@@ -533,7 +562,7 @@ export function SearchPage() {
       action={
         <>
           {suggestedTopics.map((tag) => (
-            <button key={tag} type="button" onClick={() => submit(`#${tag}`)} className={cn(PILL, PILL_OFF)}>
+            <button key={tag} type="button" onClick={() => submit(`#${tag}`)} className={chipClass(false)}>
               #{tag}
             </button>
           ))}
@@ -549,7 +578,8 @@ export function SearchPage() {
       {header}
 
       <div className="pt-3">
-        <div className="chip-row px-4 md:px-4" role="group" aria-label="Result types">
+        {/* Tabs like the Home Mix row: plain text with a short underline under the active one. */}
+        <nav aria-label="Result types" className="no-scrollbar flex h-11 items-stretch overflow-x-auto border-b border-line px-4 md:px-4">
           {TABS.map((entry) => {
             const selected = entry.id === tab
             const count = counts[entry.id]
@@ -559,16 +589,19 @@ export function SearchPage() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => updateParams({ tab: entry.id === 'top' ? null : entry.id })}
-                className={cn(PILL, selected ? PILL_ON : PILL_OFF)}
+                className={cn(
+                  'relative flex h-full shrink-0 items-center gap-1 whitespace-nowrap px-2.5 text-body-sm transition-colors duration-[120ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                  selected
+                    ? 'font-semibold text-text after:absolute after:bottom-0 after:left-2.5 after:right-2.5 after:h-[2px] after:rounded-full after:bg-accent'
+                    : 'font-medium text-text-2 hover:text-text',
+                )}
               >
                 {entry.label}
-                {count !== null ? (
-                  <span className={cn('text-[11px] tabular-nums', selected ? 'text-bg/70' : 'text-text-3')}>{count}</span>
-                ) : null}
+                {count !== null ? <span className="text-[11px] font-normal tabular-nums text-text-3">{count}</span> : null}
               </button>
             )
           })}
-        </div>
+        </nav>
 
         <p role="status" aria-live="polite" className="px-4 pt-1 text-meta text-text-3 md:px-4">
           {busy
@@ -588,7 +621,7 @@ export function SearchPage() {
             <button
               type="button"
               onClick={() => updateParams({ q: resolved.typed, exact: '1' })}
-              className="mt-0.5 inline-flex h-11 items-center rounded-full text-body-sm font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+              className="mt-0.5 inline-flex h-8 items-center rounded-sm text-body-sm font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Search instead for “{resolved.typed}”
             </button>
@@ -597,8 +630,9 @@ export function SearchPage() {
 
         {isContentTab ? (
           <>
-            <div className="chip-row mt-2 px-4 pb-2 md:px-4">
-              <div role="group" aria-label="Sort results" className="inline-flex shrink-0 items-center rounded-full bg-surface-2 p-[3px]">
+            <div className="flex items-center gap-2 px-4 pt-2 md:px-4">
+              <span className="text-meta text-text-3">Sort</span>
+              <div role="group" aria-label="Sort results" className="inline-flex shrink-0 items-center rounded-sm border border-line bg-surface-2 p-0.5">
                 {SORTS.map((entry) => {
                   const selected = entry.id === sort
                   return (
@@ -608,8 +642,8 @@ export function SearchPage() {
                       aria-pressed={selected}
                       onClick={() => updateParams({ sort: entry.id === 'relevance' ? null : entry.id })}
                       className={cn(
-                        'h-11 shrink-0 whitespace-nowrap rounded-full px-3.5 text-body-sm transition-colors duration-[120ms] ease-out focus-visible:outline-2 focus-visible:outline-accent',
-                        selected ? 'bg-bg font-semibold text-text' : 'font-medium text-text-2 hover:text-text',
+                        'h-8 shrink-0 whitespace-nowrap rounded-[6px] px-2.5 text-meta transition-colors duration-[120ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                        selected ? 'bg-surface font-semibold text-text' : 'font-medium text-text-2 hover:text-text',
                       )}
                     >
                       {entry.label}
@@ -619,33 +653,34 @@ export function SearchPage() {
               </div>
             </div>
 
-            <div className="chip-row px-4 pb-2 md:px-4" role="group" aria-label="Filter results">
+            {/* One compact row on phones: small 32px chips that scroll sideways. */}
+            <div className="chip-row px-4 pb-2 pt-2 md:px-4" role="group" aria-label="Filter results">
               {SHAPES.map((entry) => {
                 const selected = filters.shape === entry.id
                 return (
-                  <button key={entry.id} type="button" aria-pressed={selected} onClick={() => setFilter('shape', entry.id)} className={cn(PILL, selected ? PILL_ON : PILL_OFF)}>
+                  <button key={entry.id} type="button" aria-pressed={selected} onClick={() => setFilter('shape', entry.id)} className={chipClass(selected)}>
                     {entry.label}
                   </button>
                 )
               })}
-              <button type="button" aria-pressed={filters.following} onClick={() => toggleFilter('following')} className={cn(PILL, filters.following ? PILL_ON : PILL_OFF)}>
+              <button type="button" aria-pressed={filters.following} onClick={() => toggleFilter('following')} className={chipClass(filters.following)}>
                 People you follow
               </button>
-              <button type="button" aria-pressed={filters.watched === 'watched'} onClick={() => cycleWatched('watched')} className={cn(PILL, filters.watched === 'watched' ? PILL_ON : PILL_OFF)}>
+              <button type="button" aria-pressed={filters.watched === 'watched'} onClick={() => cycleWatched('watched')} className={chipClass(filters.watched === 'watched')}>
                 Watched
               </button>
-              <button type="button" aria-pressed={filters.watched === 'unwatched'} onClick={() => cycleWatched('unwatched')} className={cn(PILL, filters.watched === 'unwatched' ? PILL_ON : PILL_OFF)}>
+              <button type="button" aria-pressed={filters.watched === 'unwatched'} onClick={() => cycleWatched('unwatched')} className={chipClass(filters.watched === 'unwatched')}>
                 Not watched
               </button>
               {LENGTHS.map((entry) => {
                 const selected = filters.length === entry.id
                 return (
-                  <button key={entry.id} type="button" aria-pressed={selected} onClick={() => cycleLength(entry.id)} className={cn(PILL, selected ? PILL_ON : PILL_OFF)}>
+                  <button key={entry.id} type="button" aria-pressed={selected} onClick={() => cycleLength(entry.id)} className={chipClass(selected)}>
                     {entry.label}
                   </button>
                 )
               })}
-              <button type="button" aria-pressed={filters.week} onClick={() => toggleFilter('week')} className={cn(PILL, filters.week ? PILL_ON : PILL_OFF)}>
+              <button type="button" aria-pressed={filters.week} onClick={() => toggleFilter('week')} className={chipClass(filters.week)}>
                 This week
               </button>
             </div>
@@ -653,11 +688,7 @@ export function SearchPage() {
             {filtersActive ? (
               <div className="flex items-center justify-between gap-2 px-4 pb-1 md:px-4">
                 <p className="text-meta text-text-3">Filters are on. Counts on the tabs follow every filter except the type chip.</p>
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="-mr-2 inline-flex h-11 shrink-0 items-center rounded-full px-2 text-meta font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-                >
+                <button type="button" onClick={clearFilters} className={cn(TEXT_ACTION, 'shrink-0')}>
                   Clear filters
                 </button>
               </div>
@@ -679,7 +710,7 @@ export function SearchPage() {
                       title="People"
                       count={peopleHits.length}
                       action={
-                        <button type="button" onClick={() => updateParams({ tab: 'people' })} className="-mr-2 inline-flex h-11 items-center rounded-full px-2 text-meta font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+                        <button type="button" onClick={() => updateParams({ tab: 'people' })} className={TEXT_ACTION}>
                           See all
                         </button>
                       }
@@ -710,7 +741,7 @@ export function SearchPage() {
                       title="Sounds"
                       count={soundHits.length}
                       action={
-                        <button type="button" onClick={() => updateParams({ tab: 'sounds' })} className="-mr-2 inline-flex h-11 items-center rounded-full px-2 text-meta font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+                        <button type="button" onClick={() => updateParams({ tab: 'sounds' })} className={TEXT_ACTION}>
                           See all sounds
                         </button>
                       }
@@ -729,7 +760,7 @@ export function SearchPage() {
                       title="Hashtags"
                       count={tagHits.length}
                       action={
-                        <button type="button" onClick={() => updateParams({ tab: 'hashtags' })} className="-mr-2 inline-flex h-11 items-center rounded-full px-2 text-meta font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+                        <button type="button" onClick={() => updateParams({ tab: 'hashtags' })} className={TEXT_ACTION}>
                           See all hashtags
                         </button>
                       }

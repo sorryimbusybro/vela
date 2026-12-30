@@ -324,12 +324,15 @@ export function CommentsSheet({
   item,
   authorName,
   initialCommentId = null,
+  inline = false,
 }: {
   open: boolean
   onClose: () => void
   item: ContentItem
   authorName: string
   initialCommentId?: string | null
+  /** Inline thread for the full screen post page: no dialog, no backdrop, scrolls with the page. */
+  inline?: boolean
 }) {
   const state = useAppState()
   const toast = useToast()
@@ -367,8 +370,13 @@ export function CommentsSheet({
   const postAuthor = getUser(state, item.authorId)
 
   // Load: short skeleton, then ready, or an error with Retry (for example while offline).
+  // Inline on the post page the data is local, so it shows at once.
   useEffect(() => {
-    if (!open) return
+    if (!open && !inline) return
+    if (inline) {
+      setStatus('ready')
+      return
+    }
     let cancelled = false
     setStatus('loading')
     simulateRequest(240)
@@ -381,11 +389,11 @@ export function CommentsSheet({
     return () => {
       cancelled = true
     }
-  }, [open, item.threadId, reloadToken])
+  }, [open, inline, item.threadId, reloadToken])
 
   // Reset the sheet each time it opens and expand the thread of an anchored comment.
   useEffect(() => {
-    if (!open) return
+    if (!open && !inline) return
     setText('')
     setReplyTo(null)
     setEditing(null)
@@ -407,7 +415,7 @@ export function CommentsSheet({
   }, [open, item.id, initialCommentId])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || inline) return
     returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -449,7 +457,7 @@ export function CommentsSheet({
       document.removeEventListener('keydown', onKeyDown)
       returnFocusRef.current?.focus()
     }
-  }, [open])
+  }, [open, inline])
 
   // Auto-grow the composer and scroll an anchored comment into view once the list is ready.
   useEffect(() => {
@@ -457,15 +465,15 @@ export function CommentsSheet({
     if (!area) return
     area.style.height = 'auto'
     area.style.height = `${Math.min(120, Math.max(40, area.scrollHeight))}px`
-  }, [text, open])
+  }, [text, open, inline])
 
   useEffect(() => {
-    if (!open || status !== 'ready' || !highlightId) return
+    if ((!open && !inline) || status !== 'ready' || !highlightId) return
     const timer = window.setTimeout(() => {
       document.getElementById(`comment-${highlightId}`)?.scrollIntoView({ block: 'center' })
     }, 90)
     return () => window.clearTimeout(timer)
-  }, [open, status, highlightId])
+  }, [open, inline, status, highlightId])
 
   useEffect(
     () => () => {
@@ -491,7 +499,7 @@ export function CommentsSheet({
   const menuComment = menuId ? comments.find((comment) => comment.id === menuId) ?? null : null
   const likersComment = likersId ? comments.find((comment) => comment.id === likersId) ?? null : null
 
-  if (!open) return null
+  if (!open && !inline) return null
 
   const roots = comments.filter(
     (comment) => !comment.parentId || !comments.some((parent) => parent.id === comment.parentId),
@@ -763,22 +771,18 @@ export function CommentsSheet({
   const counterVisible = text.length >= COMMENT_MAX - 100
   const overLimit = text.length >= COMMENT_MAX
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
-      <button
-        type="button"
-        aria-label="Close comments"
-        tabIndex={-1}
-        onClick={() => onCloseRef.current()}
-        className="animate-fade-in absolute inset-0 cursor-default bg-overlay"
-      />
+  const panel = (
       <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
+        ref={inline ? undefined : panelRef}
+        role={inline ? undefined : 'dialog'}
+        aria-modal={inline ? undefined : true}
         aria-labelledby={titleId}
-        tabIndex={-1}
-        className="animate-sheet-in relative flex h-[85dvh] w-full flex-col overflow-hidden rounded-t-md border-t border-line bg-surface outline-none md:h-auto md:max-h-[80dvh] md:w-[560px] md:max-w-[calc(100vw-48px)] md:rounded-md md:border"
+        tabIndex={inline ? undefined : -1}
+        className={
+          inline
+            ? 'flex flex-col'
+            : 'animate-sheet-in relative flex h-[85dvh] w-full flex-col overflow-hidden rounded-t-md border-t border-line bg-surface outline-none md:h-auto md:max-h-[80dvh] md:w-[560px] md:max-w-[calc(100vw-48px)] md:rounded-md md:border'
+        }
       >
         <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
           <h2 id={titleId} className="flex items-baseline gap-2 text-body-strong text-text">
@@ -787,21 +791,23 @@ export function CommentsSheet({
               {totalCount}
             </span>
           </h2>
-          <button
-            type="button"
-            aria-label="Close comments"
-            onClick={() => onCloseRef.current()}
-            className="-mr-2 inline-flex size-10 items-center justify-center rounded-full text-text-2 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
+          {!inline ? (
+            <button
+              type="button"
+              aria-label="Close comments"
+              onClick={() => onCloseRef.current()}
+              className="-mr-2 inline-flex size-10 items-center justify-center rounded-full text-text-2 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          ) : null}
         </header>
 
         <div className="flex h-11 shrink-0 items-center border-b border-line px-4">
           <CommentSortCapsule value={sort} onChange={setSort} />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className={inline ? '' : 'min-h-0 flex-1 overflow-y-auto'}>
           {status === 'loading' ? (
             <CommentSkeleton />
           ) : status === 'error' ? (
@@ -898,7 +904,12 @@ export function CommentsSheet({
           )}
         </div>
 
-        <footer className="shrink-0 border-t border-line bg-surface px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-2.5 md:pb-3">
+        <footer
+          className={cn(
+            'shrink-0 border-t border-line bg-surface px-4 pt-2.5',
+            inline ? 'sticky bottom-0 z-10 pb-[calc(12px+env(safe-area-inset-bottom))]' : 'pb-[calc(12px+env(safe-area-inset-bottom))] md:pb-3',
+          )}
+        >
           {!permission.allowed ? (
             <p className="py-1 text-body-sm text-text-2">{permission.reason}</p>
           ) : status === 'error' ? (
@@ -1039,7 +1050,10 @@ export function CommentsSheet({
           )}
         </footer>
       </div>
+  )
 
+  const overlays = (
+    <>
       <Sheet
         open={!!menuComment}
         onClose={() => setMenuId(null)}
@@ -1139,6 +1153,33 @@ export function CommentsSheet({
           </ul>
         ) : null}
       </Sheet>
+    </>
+  )
+
+  if (inline) {
+    return (
+      <section
+        id="post-comments"
+        aria-label={`Comments on ${authorName}'s ${item.kind}`}
+        className="scroll-mt-14 border-t border-line bg-surface"
+      >
+        {panel}
+        {overlays}
+      </section>
+    )
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
+      <button
+        type="button"
+        aria-label="Close comments"
+        tabIndex={-1}
+        onClick={() => onCloseRef.current()}
+        className="animate-fade-in absolute inset-0 cursor-default bg-overlay"
+      />
+      {panel}
+      {overlays}
     </div>,
     document.body,
   )

@@ -1,13 +1,22 @@
-import { BadgeCheck, Bookmark, FastForward, Heart, MessageCircle, Play, Share2 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { BadgeCheck, Bookmark, FastForward, Heart, MessageCircle, Music, Play, Share2 } from 'lucide-react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
-import { HashtagText } from '../../components/ui/HashtagText'
-import { SoundCredit } from '../../components/ui/SoundCredit'
+import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { useToast } from '../../components/ui/Toast'
 import { useWatchTimer } from '../../hooks/useWatchTimer'
 import { cn } from '../../lib/cn'
-import { formatCount, formatDuration, relativeTime } from '../../lib/format'
+import { formatCount, formatDuration } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
 import { actions, useAppState } from '../../store/appStore'
 import { getCommentsFor, getSessionUser, getUser, isFollowing, isLiked, isSaved } from '../../store/selectors'
@@ -24,15 +33,111 @@ interface ShortItemProps {
   muted: boolean
   getSaved: (id: string) => WatchProgress | undefined
   onBlocked: () => void
-  /** Lets the Shorts page fade its top chrome away while the active clip plays. */
-  onPausedChange?: (paused: boolean) => void
 }
 
 const HOLD_MS = 280
 const TAP_MS = 450
 const MOVE_PX = 10
 
-function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedChange }: ShortItemProps) {
+const CAPTION_CLASS = 'text-[15px] leading-[22px] font-normal text-on-accent'
+
+/** Splits a caption into plain words and trailing #hashtags, the way TikTok shows them. */
+function splitShortCaption(caption: string) {
+  const tokens = caption.trim().split(/\s+/).filter(Boolean)
+  const tags = tokens.filter((token) => /^#[A-Za-z0-9_]+$/.test(token))
+  const body = tokens.filter((token) => !/^#[A-Za-z0-9_]+$/.test(token)).join(' ')
+  return { body, tags }
+}
+
+/**
+ * TikTok style caption block: author line with badge comes first (in ShortItem), then the caption
+ * text, then the hashtags. Text longer than 2 lines clamps and ends with " ...more".
+ * A tap expands the full text; a tap on the text again collapses it.
+ */
+function ShortCaption({ caption }: { caption: string }) {
+  const { body, tags } = useMemo(() => splitShortCaption(caption), [caption])
+  const [expanded, setExpanded] = useState(false)
+  const [clamped, setClamped] = useState<string | null>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const measureRef = useRef<HTMLSpanElement>(null)
+  const fullText = useMemo(() => [body, tags.join(' ')].filter(Boolean).join(' '), [body, tags])
+
+  // Measure the real rendered text against 2 lines. If it overflows, binary search for the
+  // longest cut that still fits with " ...more" at the end, so the button sits on the last line.
+  useLayoutEffect(() => {
+    const measure = measureRef.current
+    const wrap = wrapRef.current
+    if (!measure || !wrap) return
+    const compute = () => {
+      const lineHeight = parseFloat(window.getComputedStyle(measure).lineHeight) || 22
+      const maxHeight = lineHeight * 2 + 1
+      const suffix = ' ...more'
+      measure.textContent = fullText
+      if (measure.getBoundingClientRect().height <= maxHeight) {
+        setClamped(null)
+        return
+      }
+      let lo = 0
+      let hi = fullText.length
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2)
+        measure.textContent = fullText.slice(0, mid) + suffix
+        if (measure.getBoundingClientRect().height <= maxHeight) lo = mid
+        else hi = mid - 1
+      }
+      let cut = fullText.slice(0, lo).replace(/\s+$/u, '')
+      const lastSpace = cut.lastIndexOf(' ')
+      if (lastSpace > lo * 0.6) cut = cut.slice(0, lastSpace)
+      cut = cut.replace(/[\s,.;:!?-]+$/u, '')
+      setClamped(cut || fullText.slice(0, Math.max(1, lo)))
+    }
+    compute()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(compute)
+    observer.observe(wrap)
+    return () => observer.disconnect()
+  }, [fullText])
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <span ref={measureRef} aria-hidden="true" className={`pointer-events-none invisible absolute left-0 top-0 block w-full break-words ${CAPTION_CLASS}`} />
+      {expanded || !clamped ? (
+        <p
+          data-short-caption="full"
+          aria-expanded={clamped ? true : undefined}
+          onClick={(event) => {
+            if ((event.target as HTMLElement).closest('a')) return
+            if (clamped) setExpanded(false)
+          }}
+          className={`break-words ${CAPTION_CLASS} ${clamped ? 'cursor-pointer' : ''}`}
+        >
+          {body ? <span>{body}</span> : null}
+          {tags.map((tag, index) => (
+            <span key={`${tag}-${index}`}>
+              {body || index > 0 ? ' ' : null}
+              <Link
+                to={`/tag/${tag.slice(1).toLowerCase()}`}
+                onClick={(event) => event.stopPropagation()}
+                className="font-semibold text-on-accent underline decoration-on-accent/50 underline-offset-2"
+              >
+                {tag}
+              </Link>
+            </span>
+          ))}
+        </p>
+      ) : (
+        <p data-short-caption="clamped" className={`cursor-pointer break-words ${CAPTION_CLASS}`} onClick={() => setExpanded(true)}>
+          {clamped}
+          <button type="button" aria-label="Read full caption" onClick={(event) => { event.stopPropagation(); setExpanded(true) }} className="inline font-semibold text-on-accent">
+            {' ...more'}
+          </button>
+        </p>
+      )}
+    </div>
+  )
+}
+
+function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortItemProps) {
   const state = useAppState()
   const toast = useToast()
   const me = getSessionUser(state)
@@ -46,10 +151,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedCh
   settingsRef.current = state.settings
   const dataSaver = state.settings.dataSaver
   const [paused, setPaused] = useState(true)
-
-  useEffect(() => {
-    if (active) onPausedChange?.(paused)
-  }, [active, paused, onPausedChange])
+  const sound = short.soundId ? SOUNDS_BY_ID[short.soundId] : undefined
 
   // Real watch time for Settings > Time budget. Counts only the short on screen while it plays.
   useWatchTimer(short.id, active && !paused)
@@ -415,7 +517,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedCh
             className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-64 bg-gradient-to-t from-scrim-strong via-scrim-strong/60 to-transparent"
           />
 
-          <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+64px+var(--install-lift,0px))] right-2 z-20 flex flex-col items-center gap-3.5 md:bottom-20">
+          <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+80px+var(--install-lift,0px))] right-2 z-20 flex flex-col items-center gap-3.5 md:bottom-[80px]">
             <button
               type="button"
               aria-pressed={liked}
@@ -488,16 +590,23 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedCh
             </button>
           </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-[calc(env(safe-area-inset-bottom)+28px+var(--install-lift,0px))] pr-[76px] text-on-accent">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-scrim-strong via-scrim-strong/45 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+24px+var(--install-lift,0px))] pr-[76px] pt-8 text-on-accent">
             <div className="pointer-events-auto">
+              {/* Author line with its verified badge, then the caption, then the hashtags. */}
               <div className="flex items-center gap-2">
-                <Link to={`/u/${author.handle}`} aria-label={`${author.name} profile`} className="rounded-full">
-                  <Avatar name={author.name} src={author.avatarUrl} size={36} alt="" />
+                <Link to={`/u/${author.handle}`} aria-label={`${author.name} profile`} className="shrink-0 rounded-full">
+                  <Avatar name={author.name} src={author.avatarUrl} size={32} alt="" />
                 </Link>
-                <Link to={`/u/${author.handle}`} className="truncate text-body-strong text-on-accent hover:underline">
+                <Link
+                  to={`/u/${author.handle}`}
+                  aria-label={`${author.name} profile, @${author.handle}`}
+                  className="min-w-0 truncate text-[15px] font-semibold leading-5 text-white hover:underline"
+                >
                   @{author.handle}
                 </Link>
-                {author.verified ? <BadgeCheck size={16} strokeWidth={2} className="shrink-0 text-on-accent" aria-label="Verified" role="img" /> : null}
+                {author.verified ? (
+                  <BadgeCheck size={16} strokeWidth={2} className="shrink-0 text-[#7cc8ff]" aria-label="Verified" role="img" />
+                ) : null}
                 {author.id !== me.id ? (
                   <button
                     type="button"
@@ -505,43 +614,85 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked, onPausedCh
                     aria-label={following ? `Unfollow ${author.name}` : `Follow ${author.name}`}
                     onClick={toggleFollow}
                     className={cn(
-                      'inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
+                      'inline-flex h-8 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
+                      // Over a video the fill is always white or dark scrim, in both themes.
+                      // So the text is fixed: black on white, white on dark.
                       following
-                        ? 'border border-on-accent/40 bg-scrim-strong/50 text-on-accent'
-                        : 'bg-on-accent text-text',
+                        ? 'border border-white/45 bg-black/55 text-white'
+                        : 'bg-white text-[#0f0f11]',
                     )}
                   >
                     {following ? 'Followed' : 'Follow'}
                   </button>
                 ) : null}
-                <span className="shrink-0 text-meta text-on-accent/75">{relativeTime(short.createdAt)}</span>
               </div>
-              <p className="mt-2 break-words text-body-sm text-on-accent">
-                <HashtagText
-                  text={short.caption}
-                  linkClassName="font-semibold text-on-accent underline decoration-on-accent/60 underline-offset-2"
-                />
-              </p>
+              <div className="mt-2">
+                <ShortCaption caption={short.caption} />
+              </div>
               {short.duetOfId || short.stitchOfId || short.replyToCommentId ? (
                 <div className="pointer-events-auto mt-1.5 flex flex-wrap gap-1.5">
                   {short.duetOfId || short.stitchOfId ? (
                     <Link
                       to={`/watch/${short.duetOfId ?? short.stitchOfId}`}
-                      className="inline-flex h-8 items-center rounded-full bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-on-accent"
+                      className="inline-flex h-8 items-center rounded-full bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-white"
                     >
                       {short.duetOfId ? 'Duet' : 'Stitch'} · view source
                     </Link>
                   ) : null}
                   {short.replyToCommentId ? (
-                    <span className="inline-flex h-8 items-center rounded-full bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-on-accent">
+                    <span className="inline-flex h-8 items-center rounded-full bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-white">
                       Video reply
                     </span>
                   ) : null}
                 </div>
               ) : null}
-              <SoundCredit soundId={short.soundId} authorId={short.authorId} tone="overlay" className="mt-2" />
             </div>
           </div>
+
+          {/* Round sound disc above the bottom bar, like TikTok: the cover spins while the clip
+              plays and freezes on pause. A tap opens the sound page. 44px target, thin ring, no glow. */}
+          {sound ? (
+            <Link
+              to={`/sound/${sound.id}`}
+              aria-label={`Sound ${sound.title} by ${sound.artist}. Open sound page`}
+              className="absolute bottom-[calc(env(safe-area-inset-bottom)+24px+var(--install-lift,0px))] right-2 z-20 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:bottom-6"
+            >
+              <span className="grid size-11 place-items-center rounded-full border border-white/60 bg-black/45 p-[3px]">
+                <span className="block size-full overflow-hidden rounded-full">
+                  {(sound.coverUrl ?? author.avatarUrl) ? (
+                    <img
+                      src={sound.coverUrl ?? author.avatarUrl}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                      data-short-disc="cover"
+                      className={cn('sound-disc block size-full rounded-full object-cover', paused && 'sound-disc-paused')}
+                    />
+                  ) : (
+                    <Music size={16} strokeWidth={1.75} aria-hidden="true" className="m-auto text-white" />
+                  )}
+                </span>
+              </span>
+            </Link>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="absolute bottom-[calc(env(safe-area-inset-bottom)+24px+var(--install-lift,0px))] right-2 z-20 grid size-11 place-items-center rounded-full border border-white/60 bg-black/45 md:bottom-6"
+            >
+              <span className="block size-full overflow-hidden rounded-full">
+                <img
+                  src={author.avatarUrl}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                  data-short-disc="cover"
+                  className={cn('sound-disc block size-full rounded-full object-cover', paused && 'sound-disc-paused')}
+                />
+              </span>
+            </span>
+          )}
 
           {/* Scrub bar: thin line at the bottom, grows on hover or drag with elapsed / total time.
               The input owns its touches so dragging never swipes to another short. */}

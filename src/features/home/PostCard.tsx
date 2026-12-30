@@ -1,6 +1,6 @@
 import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, EyeOff, Heart, HelpCircle, Link2, MessageCircle, MoreHorizontal, Repeat2, Share2 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef, useState, type TouchEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useEffect, useRef, useState, type MouseEvent, type TouchEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { MissingMedia } from '../../components/ui/MissingMedia'
 import { isMediaMissing } from '../../lib/mediaState'
@@ -48,8 +48,7 @@ function Caption({ text }: { text: string }) {
   )
 }
 
-// The comment sheet is its own chunk: it loads the first time someone opens it.
-const CommentsSheet = lazy(() => import('./CommentsSheet').then((module) => ({ default: module.CommentsSheet })))
+// The comment sheet is its own chunk and lives on the full screen post page.
 
 const MENU_ROW =
   'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
@@ -59,11 +58,14 @@ function PostMedia({
   authorName,
   eager,
   liked,
+  allowDoubleTap,
 }: {
   item: ContentItem
   authorName: string
   eager: boolean
   liked: boolean
+  /** Double tap to like stays on the full screen post page, so one tap on a feed card opens the post. */
+  allowDoubleTap: boolean
 }) {
   const media = item.media
   const trackRef = useRef<HTMLDivElement>(null)
@@ -135,8 +137,8 @@ function PostMedia({
       ref={frameRef}
       className="relative select-none overflow-hidden bg-surface-2"
       style={{ aspectRatio: ratio }}
-      onDoubleClick={(event) => likeOnDouble(event.clientX, event.clientY)}
-      onTouchStart={onTouchStart}
+      onDoubleClick={allowDoubleTap ? (event) => likeOnDouble(event.clientX, event.clientY) : undefined}
+      onTouchStart={allowDoubleTap ? onTouchStart : undefined}
     >
       <div
         ref={trackRef}
@@ -264,10 +266,21 @@ function QuotedCard({ quotedId }: { quotedId: string }) {
   )
 }
 
-export function PostCard({ item, eager = false, detail = false }: { item: ContentItem; eager?: boolean; detail?: boolean }) {
+export function PostCard({
+  item,
+  eager = false,
+  detail = false,
+  onComments,
+}: {
+  item: ContentItem
+  eager?: boolean
+  detail?: boolean
+  /** On the full screen post page the comments sit below the post; the button scrolls to them. */
+  onComments?: () => void
+}) {
   const state = useAppState()
   const toast = useToast()
-  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const rootRef = useRecordView<HTMLElement>(item.id)
   const author = getUser(state, item.authorId)
   const liked = isLiked(state, item.id)
@@ -277,7 +290,6 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
   const views = getViewCount(state, item.id)
   const likeCount = seedLikeCount(item.id) + (liked ? 1 : 0)
   const repostCount = seedRepostCount(item.id) + (reposted ? 1 : 0)
-  const [commentsOpen, setCommentsOpen] = useState(false)
   const [shelfOpen, setShelfOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -286,12 +298,6 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
   const [likePop, setLikePop] = useState(false)
   const hidden = state.notInterested.includes(item.id)
   const likeTimer = useRef<number | null>(null)
-  const commentParam = params.get('comment')
-  const autoComments = params.get('comments') === '1'
-
-  useEffect(() => {
-    if (autoComments) setCommentsOpen(true)
-  }, [autoComments])
 
   useEffect(
     () => () => {
@@ -302,6 +308,16 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
 
   if (!author) return null
   const authorLabel = author.name
+
+  const openPost = () => navigate(`/p/${item.id}`)
+
+  // One tap anywhere on a feed card opens the full screen post. Buttons and links keep their own job.
+  const onCardClick = (event: MouseEvent<HTMLElement>) => {
+    if (detail) return
+    const target = event.target as HTMLElement
+    if (target.closest('a, button, input, textarea, select, [role="dialog"], [data-card-action]')) return
+    openPost()
+  }
 
   const toggleLike = () => {
     actions.toggleLike(item.id)
@@ -329,23 +345,13 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
     }
   }
 
-  const closeComments = () => {
-    setCommentsOpen(false)
-    if (autoComments) {
-      setParams(
-        (prev) => {
-          const next = new URLSearchParams(prev)
-          next.delete('comments')
-          next.delete('comment')
-          return next
-        },
-        { replace: true },
-      )
-    }
-  }
-
   return (
-    <article ref={rootRef} className="border-b border-line pb-3" aria-labelledby={`${item.id}-author`}>
+    <article
+      ref={rootRef}
+      className={cn('border-b border-line pb-3', !detail && 'cursor-pointer')}
+      aria-labelledby={`${item.id}-author`}
+      onClick={onCardClick}
+    >
       <header className="flex items-center gap-2.5 px-4 pb-2 pt-3 md:px-0">
         <Link to={`/u/${author.handle}`} className="rounded-full" aria-label={`${author.name} profile`}>
           <Avatar name={author.name} src={author.avatarUrl} size={36} alt="" />
@@ -393,7 +399,7 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
       ) : null}
 
       <div className="mt-2.5">
-        <PostMedia item={item} authorName={authorLabel} eager={eager} liked={liked} />
+        <PostMedia item={item} authorName={authorLabel} eager={eager} liked={liked} allowDoubleTap={detail} />
       </div>
 
       <div className="flex items-center gap-0.5 px-2 pt-1.5 md:-mx-1.5 md:px-0">
@@ -417,8 +423,13 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
         </button>
         <button
           type="button"
-          aria-label={`Comment on post by ${authorLabel}, ${comments.length} comments`}
-          onClick={() => setCommentsOpen(true)}
+          aria-label={
+            detail ? `Comments on post by ${authorLabel}, ${comments.length} comments` : `Open post by ${authorLabel} and its ${comments.length} comments`
+          }
+          onClick={() => {
+            if (detail) onComments?.()
+            else openPost()
+          }}
           className={actionClass(false)}
         >
           <MessageCircle size={22} strokeWidth={1.75} aria-hidden="true" />
@@ -457,7 +468,7 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
       </div>
 
       <div className="flex items-center gap-3 px-4 pt-1 md:px-0">
-        <SoundCredit soundId={item.soundId} authorId={item.authorId} className="min-w-0 flex-1" />
+        <SoundCredit soundId={item.soundId} authorId={item.authorId} plain className="min-w-0 flex-1" />
         <span className="shrink-0 text-meta tabular-nums text-text-3">
           {detail ? views.toLocaleString('en-US') : formatCount(views)} {views === 1 ? 'view' : 'views'}
         </span>
@@ -503,17 +514,6 @@ export function PostCard({ item, eager = false, detail = false }: { item: Conten
 
       <WhyThisSheet item={item} open={whyOpen} onClose={() => setWhyOpen(false)} />
       <NotInterestedSheet item={item} open={reasonOpen} onClose={() => setReasonOpen(false)} />
-      {commentsOpen ? (
-        <Suspense fallback={null}>
-          <CommentsSheet
-            open
-            onClose={closeComments}
-            item={item}
-            authorName={authorLabel}
-            initialCommentId={commentParam}
-          />
-        </Suspense>
-      ) : null}
       <SaveToShelfSheet item={item} open={shelfOpen} onClose={() => setShelfOpen(false)} />
       <ShareSheet item={item} open={shareOpen} onClose={() => setShareOpen(false)} />
     </article>

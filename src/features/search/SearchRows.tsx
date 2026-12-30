@@ -168,22 +168,22 @@ export function SoundRow({ sound, localCount }: { sound: Sound; localCount?: num
           onClick={() => toggleSound(sound)}
           aria-label={playing ? `Pause sound ${sound.title}` : `Play sound ${sound.title}`}
           aria-pressed={playing}
-          className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="grid size-9 shrink-0 place-items-center rounded-sm border border-line bg-surface-2 text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          {playing ? <Pause size={16} fill="currentColor" aria-hidden="true" /> : <Play size={16} fill="currentColor" aria-hidden="true" className="translate-x-px" />}
+          {playing ? <Pause size={15} fill="currentColor" aria-hidden="true" /> : <Play size={15} fill="currentColor" aria-hidden="true" className="translate-x-px" />}
         </button>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-2 pl-1">
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-1">
         <Link
           to={`/upload?sound=${sound.id}`}
-          className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-body-sm font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 text-meta font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <SlidersHorizontal size={15} strokeWidth={1.75} aria-hidden="true" />
+          <SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />
           Use sound
         </Link>
         <Link
           to={`/sound/${sound.id}`}
-          className="inline-flex h-11 items-center rounded-full px-3 text-meta font-medium text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex h-8 items-center rounded-sm px-2 text-meta font-medium text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           Open sound
         </Link>
@@ -250,8 +250,8 @@ export function PersonResult({ user, works }: { user: User; works: ContentItem[]
             onClick={() => actions.toggleFollow(user.id)}
             className={
               following
-                ? 'h-11 shrink-0 rounded-full border border-line bg-surface px-4 text-body-sm font-semibold text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-                : 'h-11 shrink-0 rounded-full border border-line-strong bg-surface px-4 text-body-sm font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+                ? 'h-8 shrink-0 rounded-sm border border-line bg-surface px-3 text-meta font-semibold text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+                : 'h-8 shrink-0 rounded-sm border border-line-strong bg-surface px-3 text-meta font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
             }
           >
             {following ? 'Followed' : 'Follow'}
@@ -276,8 +276,8 @@ export function HashtagCard({ tag, items, totalCount }: { tag: string; items: Co
     <li className="px-4 py-3 md:px-3">
       <div className="flex items-center gap-3">
         <Link to={`/tag/${encodeURIComponent(tag)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-sm py-1 hover:bg-surface-2">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-text">
-            <Hash size={20} strokeWidth={1.75} aria-hidden="true" />
+          <span className="grid size-10 shrink-0 place-items-center rounded-sm border border-line bg-surface-2 text-text">
+            <Hash size={19} strokeWidth={1.75} aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body-sm font-semibold text-text">#{tag}</span>
@@ -292,8 +292,8 @@ export function HashtagCard({ tag, items, totalCount }: { tag: string; items: Co
           onClick={() => actions.toggleTagFollow(tag)}
           className={
             following
-              ? 'h-11 shrink-0 rounded-full border border-line bg-surface px-4 text-body-sm font-semibold text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-              : 'h-11 shrink-0 rounded-full border border-line-strong bg-surface px-4 text-body-sm font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+              ? 'h-8 shrink-0 rounded-sm border border-line bg-surface px-3 text-meta font-semibold text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+              : 'h-8 shrink-0 rounded-sm border border-line-strong bg-surface px-3 text-meta font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
           }
         >
           {following ? 'Following tag' : 'Follow tag'}

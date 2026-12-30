@@ -1,9 +1,8 @@
 import { Music, Pause, Play } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useMemo } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { Sheet } from '../../components/ui/Sheet'
 import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
@@ -13,7 +12,6 @@ import { toggleSound, usePlayingSoundId } from '../../lib/soundPlayer'
 import { useAppState } from '../../store/appStore'
 import { getAllContent, getUser, getViewCount } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
-import { PostCard } from '../home/PostCard'
 
 function VideoRow({ item }: { item: ContentItem }) {
   const state = useAppState()
@@ -56,7 +54,7 @@ export function SoundPage() {
   usePageTitle(sound ? sound.title : 'Sound')
   const state = useAppState()
   const playingId = usePlayingSoundId()
-  const [openPost, setOpenPost] = useState<ContentItem | null>(null)
+  const navigate = useNavigate()
 
   const uses = useMemo(
     () =>
@@ -193,7 +191,7 @@ export function SoundPage() {
                       <button
                         type="button"
                         aria-label={`Open post: ${item.caption.slice(0, 60)}`}
-                        onClick={() => setOpenPost(item)}
+                        onClick={() => navigate(`/p/${item.id}`)}
                         className="block aspect-square w-full overflow-hidden rounded-xs bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                       >
                         <img src={media.posterUrl ?? media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
@@ -206,10 +204,6 @@ export function SoundPage() {
           ) : null}
         </div>
       )}
-
-      <Sheet open={openPost !== null} onClose={() => setOpenPost(null)} className="md:max-w-[520px]">
-        {openPost ? <PostCard item={openPost} eager /> : null}
-      </Sheet>
     </div>
   )
 }

@@ -24,6 +24,8 @@ interface SoundCreditProps {
   authorId: string
   /** `page` sits on normal surfaces, `overlay` sits on top of video scrims (Shorts). */
   tone?: Tone
+  /** A small, still sound name line with a note icon. No disc and no spin. Tapping opens the sound page. */
+  plain?: boolean
   className?: string
 }
 
@@ -33,7 +35,7 @@ interface SoundCreditProps {
  * paused. Tapping the text opens the sound page at /sound/:id. Content with no chosen sound
  * shows an Original audio credit with the author's avatar.
  */
-export function SoundCredit({ soundId, authorId, tone = 'page', className }: SoundCreditProps) {
+export function SoundCredit({ soundId, authorId, tone = 'page', plain = false, className }: SoundCreditProps) {
   const state = useAppState()
   const playingId = usePlayingSoundId()
   const sound = soundId ? SOUNDS_BY_ID[soundId] : undefined
@@ -43,6 +45,31 @@ export function SoundCredit({ soundId, authorId, tone = 'page', className }: Sou
   const cover = sound?.coverUrl ?? author?.avatarUrl
   const title = sound ? sound.title : 'Original audio'
   const artist = sound ? sound.artist : (author?.name ?? 'Vela')
+
+  // Feed cards: one quiet line, no spinning cover. Tapping the name opens the sound page.
+  if (plain) {
+    return (
+      <div className={cn('flex min-w-0 items-center gap-1.5', className)}>
+        <Music size={14} strokeWidth={1.75} aria-hidden="true" className={cn('shrink-0', overlay ? 'text-on-accent/80' : 'text-text-3')} />
+        {sound ? (
+          <Link
+            to={`/sound/${sound.id}`}
+            aria-label={`Sound ${sound.title} by ${sound.artist}. Open sound page`}
+            className={cn(
+              'min-w-0 truncate rounded-xs py-1 text-meta hover:underline focus-visible:outline-2 focus-visible:outline-offset-2',
+              overlay ? 'text-on-accent/90 focus-visible:outline-on-accent' : 'text-text-2 hover:text-text focus-visible:outline-accent',
+            )}
+          >
+            {sound.title} · {sound.artist}
+          </Link>
+        ) : (
+          <span className={cn('min-w-0 truncate py-1 text-meta', overlay ? 'text-on-accent/85' : 'text-text-2')}>
+            Original audio · {artist}
+          </span>
+        )}
+      </div>
+    )
+  }
 
   const disc = (
     <span

@@ -1,15 +1,13 @@
 import { Hash } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { useMemo } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '../../components/ui/Button'
-import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { actions, useAppState } from '../../store/appStore'
 import { hasShape } from '../../lib/shapes'
 import { getContentByTag, isTagFollowed } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
-import { PostCard } from '../home/PostCard'
 import { ProfileGrid } from '../profiles/ProfileGrid'
 import { ProfileTabBar } from '../profiles/ProfileTabBar'
 
@@ -20,8 +18,7 @@ export function TagPage() {
   const state = useAppState()
   const toast = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [openPost, setOpenPost] = useState<ContentItem | null>(null)
-  const closePost = useCallback(() => setOpenPost(null), [])
+  const navigate = useNavigate()
   const items = useMemo(() => getContentByTag(state, tag), [state, tag])
   usePageTitle(`#${tag}`)
 
@@ -104,14 +101,10 @@ export function TagPage() {
             items={activeTab.items}
             shape={activeTab.id === 'shorts' ? 'short' : activeTab.id === 'videos' ? 'video' : 'post'}
             emptyText={emptyText}
-            onOpenPost={setOpenPost}
+            onOpenPost={(item) => navigate(`/p/${item.id}`)}
           />
         </div>
       )}
-
-      <Sheet open={openPost !== null} onClose={closePost} className="md:max-w-[520px]">
-        {openPost ? <PostCard item={openPost} eager /> : null}
-      </Sheet>
     </div>
   )
 }

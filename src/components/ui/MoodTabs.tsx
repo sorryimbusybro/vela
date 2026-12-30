@@ -34,6 +34,8 @@ interface MoodTabsProps {
   active: MoodId | null
   hrefFor: (mood: MoodId | null) => string
   label?: string
+  /** Label of the first chip that clears the mood. Home calls it "For you". */
+  firstLabel?: string
   className?: string
 }
 
@@ -41,11 +43,11 @@ interface MoodTabsProps {
  * Quiet mood row: text and a small icon, no boxes. The selected mood sits in the accent color,
  * so it reads as a calm second level under the main tabs instead of fighting them.
  */
-export function MoodTabs({ active, hrefFor, label = 'Moods', className }: MoodTabsProps) {
+export function MoodTabs({ active, hrefFor, label = 'Moods', firstLabel = 'Any mood', className }: MoodTabsProps) {
   return (
     <nav aria-label={label} className={cn('scroll-row flex items-center gap-0.5', className)}>
       <MoodLink to={hrefFor(null)} selected={active === null} icon={Sparkles}>
-        Any mood
+        {firstLabel}
       </MoodLink>
       {MOODS.map((mood) => (
         <MoodLink key={mood.id} to={hrefFor(mood.id)} selected={active === mood.id} icon={MOOD_ICONS[mood.id]}>

@@ -1,10 +1,9 @@
 import { CheckCheck, MoreHorizontal } from 'lucide-react'
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Chip, ChipRow } from '../../components/ui/Chip'
 import { IconButton } from '../../components/ui/IconButton'
-import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { repository } from '../../data/repository'
 import { cn } from '../../lib/cn'
@@ -13,7 +12,6 @@ import { actions, useAppState } from '../../store/appStore'
 import { getContentById, getSessionUser, getUser, unreadNotifications, type InboxNotification } from '../../store/selectors'
 import type { AppState } from '../../types/store'
 import type { ContentItem } from '../../types/models'
-import { PostCard } from '../home/PostCard'
 
 const CONTENT_WORD: Record<ContentItem['kind'], string> = { short: 'short', video: 'video', post: 'post', story: 'story' }
 
@@ -178,8 +176,6 @@ export function ActivityList() {
   const [params, setParams] = useSearchParams()
   const me = getSessionUser(state)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [openPost, setOpenPost] = useState<ContentItem | null>(null)
-  const closePost = useCallback(() => setOpenPost(null), [])
 
   const filterParam = params.get('filter')
   const filter: ActivityFilter = FILTERS.some((entry) => entry.id === filterParam) ? (filterParam as ActivityFilter) : 'all'
@@ -372,17 +368,9 @@ export function ActivityList() {
                 return (
                   <li key={group.key} className="border-b border-line last:border-b-0">
                     {opensPost && content ? (
-                      <button
-                        type="button"
-                        aria-label={ariaLabel}
-                        onClick={() => {
-                          markGroup()
-                          setOpenPost(content)
-                        }}
-                        className={rowClass}
-                      >
+                      <Link to={`/p/${content.id}`} aria-label={ariaLabel} onClick={markGroup} className={rowClass}>
                         {inner}
-                      </button>
+                      </Link>
                     ) : to ? (
                       <Link to={to} aria-label={ariaLabel} onClick={markGroup} className={rowClass}>
                         {inner}
@@ -399,10 +387,6 @@ export function ActivityList() {
           </section>
         ))
       )}
-
-      <Sheet open={!!openPost} onClose={closePost} title="Post">
-        {openPost ? <PostCard item={openPost} eager /> : null}
-      </Sheet>
     </div>
   )
 }

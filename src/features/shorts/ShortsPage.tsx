@@ -44,38 +44,7 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
   const activeRef = useRef(active)
   activeRef.current = active
 
-  // Top chrome (back, feed tabs, mute) fades away while a clip plays so the video fills the screen.
-  // Any touch, mouse move, wheel or key brings it back for a few seconds.
-  const [chrome, setChrome] = useState(true)
-  const playingRef = useRef(false)
-  const hideTimer = useRef<number | null>(null)
-  const scheduleHide = useCallback(() => {
-    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
-    hideTimer.current = null
-    if (!playingRef.current) return
-    hideTimer.current = window.setTimeout(() => {
-      hideTimer.current = null
-      setChrome(false)
-    }, 3200)
-  }, [])
-  const revealChrome = useCallback(() => {
-    setChrome(true)
-    scheduleHide()
-  }, [scheduleHide])
-  const onPausedChange = useCallback(
-    (paused: boolean) => {
-      playingRef.current = !paused
-      setChrome(true)
-      scheduleHide()
-    },
-    [scheduleHide],
-  )
-  useEffect(
-    () => () => {
-      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
-    },
-    [],
-  )
+  // Top chrome (back, feed tabs, mute) always stays visible: it never auto-hides while a clip plays.
 
   // Land on the short from the URL before the first paint, so there is no flash of the first clip.
   useLayoutEffect(() => {
@@ -132,7 +101,7 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
   const onBlocked = useCallback(() => setMuted(true), [])
 
   return (
-    <div className="relative h-full w-full" onPointerDown={revealChrome} onPointerMove={revealChrome} onWheel={revealChrome} onKeyDown={revealChrome}>
+    <div className="relative h-full w-full">
       <div
         ref={scrollerRef}
         onScroll={onScroll}
@@ -149,19 +118,11 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
             muted={muted}
             getSaved={getSaved}
             onBlocked={onBlocked}
-            onPausedChange={index === active ? onPausedChange : undefined}
           />
         ))}
       </div>
 
-      <div
-        aria-hidden={!chrome}
-        inert={!chrome}
-        className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-scrim-strong to-transparent pb-8 transition-[opacity,transform] duration-200 ease-out',
-          chrome ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0',
-        )}
-      >
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-scrim-strong to-transparent pb-8">
         <div className="pointer-events-auto grid grid-cols-[44px_1fr_44px] items-center px-2 pt-[calc(env(safe-area-inset-top)+8px)] md:pt-3">
           <Link
             to="/"
@@ -234,9 +195,10 @@ export function ShortsPage() {
       return rankForYou(pool.filter((item) => !hidden.has(item.id)), signals, null)
     }
     return rankShorts(pool, { tab, followedIds, ownIds })
-    // Watching a short changes `seen` and must not rebuild the list, so read the tuning fields only.
+    // Watching a short changes `seen` and its saved progress every second, and that must not rebuild
+    // or reorder the list under the viewer: the clip on screen has to stay the same clip.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.uploads, state.likes, state.saves, state.comments, state.watchProgress, state.notInterested, state.feedback, state.lessTopics, state.follows, state.settings.mutedTopics, state.settings.hiddenWords, tab, followedIds, ownIds])
+  }, [state.uploads, state.likes, state.saves, state.comments, state.notInterested, state.feedback, state.lessTopics, state.follows, state.settings.mutedTopics, state.settings.hiddenWords, tab, followedIds, ownIds])
 
   // Time budget: soft block when the daily limit is spent, and a quiet line when 5 minutes or less remain.
   const left = timeBudgetLeftMinutes(state.timeBudget, state.watchSessions)

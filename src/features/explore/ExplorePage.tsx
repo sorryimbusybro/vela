@@ -19,7 +19,6 @@ import type { ContentItem } from '../../types/models'
 
 /** First paint shows 12 tiles, then the next 12 join as the grid scrolls. */
 const PAGE_SIZE = 12
-const CHIP = 'h-11 gap-1.5 rounded-full px-4 text-body-sm'
 /**
  * Tiles already loaded per topic, kept for this session. Back from a post, video or short
  * remounts Explore; without this the grid would shrink to 12 and the restored scroll would clamp.
@@ -162,12 +161,19 @@ export function ExplorePage() {
 
   return (
     <div className="mx-auto w-full max-w-[1100px] pb-16">
-      <h1 className="sr-only">Explore</h1>
-      <nav aria-label="Explore topics" className="chip-row px-4 pb-2 pt-3 md:px-6">
-        <ChipLink to="/trending" icon={TrendingUp} className={CHIP}>
+      <header className="px-4 pb-1 pt-3 md:px-6">
+        <div className="flex items-baseline gap-2">
+          <h1 className="text-[16px] font-semibold leading-6 text-text">Explore</h1>
+          <span role="status" aria-live="polite" className="text-meta text-text-3">
+            {topicLabel} · {feed.length} {feed.length === 1 ? 'post' : 'posts'} and clips
+          </span>
+        </div>
+      </header>
+      <nav aria-label="Explore topics" className="chip-row px-4 pb-2 pt-1.5 md:px-6">
+        <ChipLink to="/trending" icon={TrendingUp}>
           Trending
         </ChipLink>
-        <ChipLink to="/explore" selected={topic.kind === 'foryou'} icon={Sparkles} className={CHIP}>
+        <ChipLink to="/explore" selected={topic.kind === 'foryou'} icon={Sparkles}>
           For you
         </ChipLink>
         {MOODS.map((mood) => (
@@ -176,7 +182,6 @@ export function ExplorePage() {
             to={`/explore?mood=${mood.id}`}
             selected={topic.kind === 'mood' && topic.mood === mood.id}
             icon={MOOD_ICONS[mood.id]}
-            className={CHIP}
           >
             {mood.label}
           </ChipLink>
@@ -187,16 +192,11 @@ export function ExplorePage() {
             to={`/explore?tag=${encodeURIComponent(tag)}`}
             selected={topic.kind === 'tag' && topic.tag === tag}
             icon={Hash}
-            className={CHIP}
           >
             #{tag}
           </ChipLink>
         ))}
       </nav>
-
-      <p role="status" aria-live="polite" className="px-4 pb-2 text-meta text-text-3 md:px-6">
-        {topicLabel} · {feed.length} {feed.length === 1 ? 'post' : 'posts'} and clips
-      </p>
 
       {items.length === 0 ? (
         <EmptyState

@@ -73,7 +73,8 @@ const routes: RouteObject[] = [
         element: <WatchPage />,
         handle: { topBar: { mode: 'back', title: 'Watch' }, hideBottomBarOnPhone: true } satisfies RouteHandle,
       },
-      { path: 'p/:id', element: <PostPage />, handle: { topBar: { mode: 'back', title: 'Post' } } satisfies RouteHandle },
+      // Full screen post page: it draws its own top bar with a back button.
+      { path: 'p/:id', element: <PostPage />, handle: { fullscreen: true } satisfies RouteHandle },
       { path: 'sound/:id', element: <SoundPage />, handle: { topBar: { mode: 'back', title: 'Sound' } } satisfies RouteHandle },
       { path: 'search', element: <SearchPage /> },
       { path: 'explore', element: <ExplorePage />, handle: { topBar: { mode: 'back', title: 'Explore' } } satisfies RouteHandle },

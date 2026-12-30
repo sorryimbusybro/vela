@@ -21,7 +21,6 @@ import {
   getWatchHistory,
 } from '../../store/selectors'
 import type { ContentItem, Draft } from '../../types/models'
-import { PostCard } from '../home/PostCard'
 import { ProfileGrid } from '../profiles/ProfileGrid'
 
 const VIEWS = [
@@ -158,10 +157,10 @@ export function ActivityPage() {
   const state = useAppState()
   const me = getSessionUser(state)
   const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const openPost = useCallback((item: ContentItem) => navigate(`/p/${item.id}`), [navigate])
   const rawView = params.get('view')
   const view = VIEWS.some((entry) => entry.id === rawView) ? (rawView as ViewId) : null
-  const [openPost, setOpenPost] = useState<ContentItem | null>(null)
-  const closePost = useCallback(() => setOpenPost(null), [])
 
   const posts = useMemo(() => getContentByAuthor(state, me.id), [state, me.id])
   const liked = useMemo(() => getLikedContent(state).filter((item) => item.kind !== 'story'), [state])
@@ -224,7 +223,7 @@ export function ActivityPage() {
           </div>
 
           {view === 'posts' ? (
-            <ProfileGrid items={posts} emptyText="You have not posted yet. Use the create button to make your first post." onOpenPost={setOpenPost} />
+            <ProfileGrid items={posts} emptyText="You have not posted yet. Use the create button to make your first post." onOpenPost={openPost} />
           ) : null}
 
           {view === 'drafts' ? (
@@ -248,9 +247,9 @@ export function ActivityPage() {
             )
           ) : null}
 
-          {view === 'liked' ? <ProfileGrid items={liked} emptyText="Nothing liked yet. Tap the heart on a post, short or video." onOpenPost={setOpenPost} /> : null}
+          {view === 'liked' ? <ProfileGrid items={liked} emptyText="Nothing liked yet. Tap the heart on a post, short or video." onOpenPost={openPost} /> : null}
 
-          {view === 'saved' ? <ProfileGrid items={saved} emptyText="Nothing saved yet. Tap the bookmark on any post, short or video." onOpenPost={setOpenPost} /> : null}
+          {view === 'saved' ? <ProfileGrid items={saved} emptyText="Nothing saved yet. Tap the bookmark on any post, short or video." onOpenPost={openPost} /> : null}
 
           {view === 'comments' ? (
             comments.length === 0 ? (
@@ -259,7 +258,7 @@ export function ActivityPage() {
               <ul className="mx-auto w-full max-w-[680px] divide-y divide-line px-4 md:px-0">
                 {comments.map(({ comment, item }) => (
                   <li key={comment.id}>
-                    <CommentRow item={item} onOpenPost={setOpenPost}>
+                    <CommentRow item={item} onOpenPost={openPost}>
                       <span className="block text-body-sm text-text">
                         <span className="line-clamp-2">{comment.text}</span>
                       </span>
@@ -283,16 +282,12 @@ export function ActivityPage() {
               <ProfileGrid
                 items={history.map((entry) => entry.item)}
                 emptyText="No watch history yet. Start a video or a short and it shows up here."
-                onOpenPost={setOpenPost}
+                onOpenPost={openPost}
               />
             </div>
           ) : null}
         </>
       )}
-
-      <Sheet open={openPost !== null} onClose={closePost} className="md:max-w-[520px]">
-        {openPost ? <PostCard item={openPost} eager /> : null}
-      </Sheet>
     </div>
   )
 }

@@ -14,7 +14,6 @@ import { isMediaMissing } from '../../lib/mediaState'
 import { actions, useAppState } from '../../store/appStore'
 import { getSavedContent, getShelfContent, getShelfCounts, getViewCount } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
-import { PostCard } from '../home/PostCard'
 
 type ShelfSheet = 'new' | 'rename' | 'delete' | 'move'
 
@@ -39,7 +38,6 @@ export function ShelfPage() {
 
   const [editing, setEditing] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
-  const [openPost, setOpenPost] = useState<ContentItem | null>(null)
   const [sheet, setSheet] = useState<ShelfSheet | null>(null)
   const [sheetName, setSheetName] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -76,7 +74,6 @@ export function ShelfPage() {
     [],
   )
 
-  const closePost = useCallback(() => setOpenPost(null), [])
   const closeSheet = useCallback(() => {
     setSheet(null)
     setConfirmDelete(false)
@@ -99,7 +96,7 @@ export function ShelfPage() {
     }
     if (item.kind === 'video') navigate(`/watch/${item.id}`)
     else if (item.kind === 'short') navigate(`/shorts/${item.id}`)
-    else setOpenPost(item)
+    else navigate(`/p/${item.id}`)
   }
 
   const startPress = (itemId: string) => {
@@ -383,10 +380,6 @@ export function ShelfPage() {
           ) : null}
         </>
       )}
-
-      <Sheet open={openPost !== null} onClose={closePost} className="md:max-w-[520px]">
-        {openPost ? <PostCard item={openPost} eager /> : null}
-      </Sheet>
 
       <Sheet
         open={sheet === 'new'}

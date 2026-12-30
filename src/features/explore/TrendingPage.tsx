@@ -19,10 +19,6 @@ const WINDOWS = [
 ] as const
 type WindowId = (typeof WINDOWS)[number]['id']
 
-const PILL =
-  'inline-flex h-11 shrink-0 snap-chip select-none items-center gap-1.5 rounded-full border px-4 text-body-sm font-medium leading-none transition-colors duration-[120ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-const PILL_ON = 'border-text bg-text text-bg hover:bg-text/90'
-const PILL_OFF = 'border-line bg-surface text-text-2 hover:border-line-strong hover:bg-surface-2 hover:text-text'
 
 const GROUPS: Array<{ key: keyof Pick<TrendBoard, 'hashtags' | 'sounds' | 'creators' | 'posts'>; title: string; empty: string; icon: typeof Hash }> = [
   { key: 'hashtags', title: 'Hashtags', empty: 'No hashtags have posts in this window.', icon: Hash },
@@ -127,28 +123,39 @@ export function TrendingPage() {
 
   return (
     <div className="mx-auto w-full max-w-[760px] pb-16">
-      <h1 className="sr-only">Trending</h1>
-      <div className="chip-row px-4 pb-2 pt-3 md:px-4" role="group" aria-label="Trending window">
+      <header className="px-4 pt-3 md:px-4">
+        <div className="flex items-baseline gap-2">
+          <h1 className="text-[16px] font-semibold leading-6 text-text">Trending</h1>
+          <span className="text-meta tabular-nums text-text-3">{board.posts.length} posts</span>
+        </div>
+        <p role="status" aria-live="polite" className="mt-0.5 text-meta text-text-3">
+          {busy ? 'Updating…' : windowRange} Windows end at the newest post on this device ({anchorDate}).
+        </p>
+      </header>
+
+      {/* Window switch: plain text with an underline, like the Home Mix row. */}
+      <nav aria-label="Trending window" className="no-scrollbar mt-2 flex h-11 items-stretch overflow-x-auto border-b border-line px-4 md:px-4">
         {WINDOWS.map((entry) => {
           const selected = entry.id === win
           return (
-            <button key={entry.id} type="button" aria-pressed={selected} onClick={() => pickWindow(entry.id)} className={cn(PILL, selected ? PILL_ON : PILL_OFF)}>
-              {entry.id === 'rising' ? (
-                <>
-                  <TrendingUp size={15} strokeWidth={1.75} aria-hidden="true" />
-                  {entry.label}
-                </>
-              ) : (
-                entry.label
+            <button
+              key={entry.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => pickWindow(entry.id)}
+              className={cn(
+                'relative flex h-full shrink-0 items-center gap-1 whitespace-nowrap px-2.5 text-body-sm transition-colors duration-[120ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                selected
+                  ? 'font-semibold text-text after:absolute after:bottom-0 after:left-2.5 after:right-2.5 after:h-[2px] after:rounded-full after:bg-accent'
+                  : 'font-medium text-text-2 hover:text-text',
               )}
+            >
+              {entry.id === 'rising' ? <TrendingUp size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
+              {entry.label}
             </button>
           )
         })}
-      </div>
-
-      <p role="status" aria-live="polite" className="px-4 text-meta text-text-3 md:px-4">
-        {busy ? 'Updating…' : windowRange} Windows end at the newest post on this device ({anchorDate}).
-      </p>
+      </nav>
 
       {items.length === 0 ? (
         <EmptyState

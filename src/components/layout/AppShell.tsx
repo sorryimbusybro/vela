@@ -23,17 +23,23 @@ export function AppShell() {
 
   if (handle.fullscreen) {
     return (
-      <main id="main" className="min-h-dvh bg-bg text-text">
-        <Suspense fallback={<div className="min-h-dvh bg-bg" aria-hidden="true" />}>
-          <Outlet />
-        </Suspense>
-      </main>
+      <>
+        <main id="main" className="min-h-dvh bg-bg text-text">
+          <Suspense fallback={<div className="min-h-dvh bg-bg" aria-hidden="true" />}>
+            <Outlet />
+          </Suspense>
+        </main>
+        {/* One stable ScrollRestoration for every route keeps the feed spot when Back crosses
+            between full screen pages (post, story, studio) and the normal shell. */}
+        <ScrollRestoration />
+      </>
     )
   }
 
   const hideBottomBar = handle.hideBottomBarOnPhone === true
 
   return (
+    <>
     <div className="min-h-dvh bg-bg text-text">
       <a
         href="#main"
@@ -58,8 +64,9 @@ export function AppShell() {
       </div>
       {hideBottomBar ? null : <BottomBar />}
       <PwaNotice />
-      {/* Restores the feed scroll position when you come back from a card, and starts new pages at the top. */}
-      <ScrollRestoration />
     </div>
+    {/* Restores the feed scroll position when you come back from a card, and starts new pages at the top. */}
+    <ScrollRestoration />
+    </>
   )
 }

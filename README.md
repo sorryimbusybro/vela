@@ -177,6 +177,17 @@ Piece 25 is in place: search and discovery. All of it is local (localStorage and
 - **Missing media:** the compact missing panel now covers Shelf, search and profile thumbnails, plus Explore tiles and You might like cards.
 - **Checks:** tsc 0 errors, lint 0 errors (4 old fast-refresh warnings), both builds pass; browser checks at 320, 390, 768 and 1440 in light and dark (search 48 checks, Explore and Trending 38, Home and missing media 20, zero console errors), a built-PWA offline run (Home, search → result → Watch, Explore → Trending, cold deep link) and 33 `piece25-*` screenshots saved and viewed. Bundle numbers are in `docs/PERFORMANCE.md`: entry +1.77 kB gzip, discovery code in a lazy 15.6 kB chunk, Explore 5.2 kB and Trending 5.8 kB lazy.
 
+Piece 26 is in place: the Gen Z feedback pass plus the restyle of Search, Explore and Trending. Local data only, no new database, no external calls; pieces 20 to 25 stay.
+
+- **Home rows:** row 1 stays Mix, Posts, Videos, Shorts. Row 2 is the mood row again, starting with "For you", then the moods. The For You / Following capsule switch is gone and "Trending now" sits under row 2. Home remembers its loaded cards for the session so Back lands on real cards at the same spot.
+- **Shorts:** top tabs never auto-hide. A 44px TikTok style sound disc sits above the bottom bar: it spins while the clip plays, stops when paused, and opens the sound page on tap. The caption block is author with badge, caption and hashtags, clamped to 2 lines with " ...more"; tap to expand, tap again to collapse, with room kept clear of the rail and bottom bar. Follow is white with black text in both themes, and Followed is a dark bordered chip.
+- **Home cards:** no rotating disc. A small static sound name line opens the sound page.
+- **Post full screen:** one tap on a post opens `/p/:id` as a full page with its own back bar, the post at the top and comments below in one scroll. Inbox and every other post opener use the same page, not a slider.
+- **Back keeps the spot:** exact scroll, loaded feed, no reload and no tab reset on every path (post from Home, Inbox and Explore, Shorts, profile, search result, browser Back, deep link). Search keeps its own scroll per history entry, and Shorts no longer re-rank while a clip is playing.
+- **Search, Explore and Trending restyled:** the same features in the older Vela language. Plain text tabs with a 2px underline, 32px filter chips in one sideways row on phones (8px corners), compact 40px flat search field with 8px corners, 32px sort segments, 32px Explore chips, plain 16px headings with small counts on Explore and Trending, and the Trending window switch as plain text tabs.
+- **Checks:** tsc 0 errors, lint 0 errors (4 old fast-refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass; entry `index-C8AnmlJF.js` 526.39 kB (160.73 kB gzip), precache 82 entries (1157.46 KiB). Dev browser checks with Chrome for Testing (real H.264 playback): 57 + 23 = 80 checks pass, 0 fail, 0 console errors, at 320, 390, 768 and 1440 in light and dark. 39 `piece26-*` screenshots saved and viewed, including before and after pairs of Search, Explore and Trending.
+- **Still needs a real phone:** thumb reach on the disc and rail over video, iOS Safari autoplay and edge-swipe Back with the full screen post, the soft keyboard over the inline comment composer, and long-press versus tap on the caption.
+
 ## Docs
 
 - [Research](docs/RESEARCH.md): what TikTok, Instagram and YouTube do, with numbers and sources.
@@ -190,6 +201,24 @@ Piece 25 is in place: search and discovery. All of it is local (localStorage and
 - [Performance (piece 22)](docs/PERFORMANCE.md): baseline and after numbers, Lighthouse mobile runs, and what each change gave.
 
 ## Screenshots
+
+![Vela Home with two tab rows on a phone](docs/screenshots/piece26-home-rows-390-light.png)
+
+![Vela Shorts with the clamped caption, the sound disc and the Follow button](docs/screenshots/piece26-shorts-caption-clamped-390-light.png)
+
+![Vela post full screen on a phone](docs/screenshots/piece26-post-full-390-light.png)
+
+![Vela Search after the restyle, with plain text tabs and small chips](docs/screenshots/piece26-after-search-390-light.png)
+
+![Vela Search before the restyle, with fat capsule tabs and chips](docs/screenshots/piece26-before-search-390-light.png)
+
+![Vela Explore after the restyle](docs/screenshots/piece26-after-explore-390-light.png)
+
+![Vela Explore before the restyle](docs/screenshots/piece26-before-explore-390-light.png)
+
+![Vela Trending after the restyle](docs/screenshots/piece26-after-trending-390-light.png)
+
+![Vela Trending before the restyle](docs/screenshots/piece26-before-trending-390-light.png)
 
 ![Vela home feed on a phone in dark theme](docs/screenshots/shell-phone-dark.png)
 

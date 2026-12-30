@@ -231,7 +231,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
       </div>
 
       <div className="flex items-center gap-3 px-4 pt-1 md:px-0">
-        <SoundCredit soundId={item.soundId} authorId={item.authorId} className="min-w-0 flex-1" />
+        <SoundCredit soundId={item.soundId} authorId={item.authorId} plain className="min-w-0 flex-1" />
         <span className="shrink-0 text-meta tabular-nums text-text-3">
           {formatCount(views)} {views === 1 ? 'view' : 'views'}
         </span>

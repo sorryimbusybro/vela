@@ -1,6 +1,6 @@
 import { BadgeCheck, Bookmark, ChevronDown, ExternalLink, LayoutGrid, Link2, Lock, MessageCircle, Share2, UserPlus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { Sheet } from '../../components/ui/Sheet'
@@ -22,7 +22,6 @@ import {
 } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { NotFoundPage } from '../../pages/NotFoundPage'
-import { PostCard } from '../home/PostCard'
 import { EditProfileSheet } from './EditProfileSheet'
 import { ProfileGrid } from './ProfileGrid'
 import { ProfileTabBar } from './ProfileTabBar'
@@ -62,12 +61,11 @@ export function ProfilePage() {
   const me = getSessionUser(state)
   const user = resolveUser(state, raw)
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const [unfollowOpen, setUnfollowOpen] = useState(false)
-  const [openPost, setOpenPost] = useState<ContentItem | null>(null)
   usePageTitle(user ? `@${user.handle}` : 'Profile')
 
   const closeUnfollow = useCallback(() => setUnfollowOpen(false), [])
-  const closePost = useCallback(() => setOpenPost(null), [])
 
   const isOwn = !!user && user.id === me.id
   const userId = user?.id ?? ''
@@ -335,7 +333,7 @@ export function ProfilePage() {
           items={activeTab.items}
           shape={activeTab.id === 'posts' ? 'post' : activeTab.id === 'shorts' ? 'short' : activeTab.id === 'videos' ? 'video' : undefined}
           emptyText={emptyText}
-          onOpenPost={setOpenPost}
+          onOpenPost={(item) => navigate(`/p/${item.id}`)}
         />
       </div>
 
@@ -359,10 +357,6 @@ export function ProfilePage() {
       </Sheet>
 
       <EditProfileSheet open={editOpen} onClose={closeEdit} user={user} />
-
-      <Sheet open={openPost !== null} onClose={closePost} className="md:max-w-[520px]">
-        {openPost ? <PostCard item={openPost} eager /> : null}
-      </Sheet>
     </div>
   )
 }
