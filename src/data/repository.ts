@@ -2,6 +2,7 @@ import type { Collection, Comment, ContentItem, Notification, Playlist, Playlist
 import {
   ALL_SEED_CONTENT,
   COMMENTS,
+  SEED_COMMUNITY_POSTS,
   CONVERSATIONS,
   CONTENT_BY_ID,
   ME_ID,
@@ -25,6 +26,7 @@ export interface VelaRepository {
   getUserByHandle(handle: string): User | undefined
   getSeedContent(): ContentItem[]
   getSeedContentById(id: string): ContentItem | undefined
+  getSeedCommunityPosts(): ContentItem[]
   getSeedComments(): Comment[]
   getSeedPlaylists(): Playlist[]
   getSeedNotifications(): Notification[]
@@ -42,12 +44,15 @@ const SEED_FOLLOWS = [
   { userId: ME_ID, targetId: 'u_priya' },
 ]
 
+const COMMUNITY_POSTS_BY_ID: Record<string, ContentItem> = Object.fromEntries(SEED_COMMUNITY_POSTS.map((item) => [item.id, item]))
+
 export const seedRepository: VelaRepository = {
   getUsers: () => USERS,
   getUser: (id) => USERS_BY_ID[id],
   getUserByHandle: (handle) => USERS_BY_HANDLE[handle.replace(/^@/, '').toLowerCase()],
-  getSeedContent: () => ALL_SEED_CONTENT,
-  getSeedContentById: (id) => CONTENT_BY_ID[id],
+  getSeedContent: () => [...ALL_SEED_CONTENT, ...SEED_COMMUNITY_POSTS],
+  getSeedContentById: (id) => CONTENT_BY_ID[id] ?? COMMUNITY_POSTS_BY_ID[id],
+  getSeedCommunityPosts: () => SEED_COMMUNITY_POSTS,
   getSeedComments: () => COMMENTS,
   getSeedPlaylists: () => PLAYLISTS,
   getSeedNotifications: () => NOTIFICATIONS,

@@ -18,7 +18,7 @@ import { getTagCounts } from '../../lib/search'
 import { isContentShape, SHAPE_LABEL } from '../../lib/shapes'
 import { extractHashtags } from '../../lib/tags'
 import { actions, getState, useAppState } from '../../store/appStore'
-import { getAllContent, getContentById, getSessionUser } from '../../store/selectors'
+import { getAllContent, getCommunityBySlug, getContentById, getSessionUser } from '../../store/selectors'
 import type { ContentItem, ContentShape, Draft, EditState, Media, Mood, Poll, QaPost } from '../../types/models'
 import { SoundPickerSheet } from '../sounds/SoundPickerSheet'
 import { encodeEditedImage, encodeEditedVideo, outputDuration } from '../studio/encode'
@@ -213,6 +213,9 @@ export function UploadPage() {
   const stitchSource = stitchId ? getContentById(state, stitchId) : undefined
   const replyHandle = replyComment ? (repository.getUser(replyComment.authorId)?.handle ?? replyComment.authorId) : (params.get('handle') ?? '')
   const replyText = replyComment?.text ?? params.get('text') ?? ''
+  // Community composer: /upload?community=slug publishes into that community as a plain post.
+  const communitySlug = params.get('community')
+  const community = communitySlug ? getCommunityBySlug(state, communitySlug) : undefined
 
   const [files, setFilesState] = useState<LocalFile[]>([])
   const filesRef = useRef<LocalFile[]>([])
@@ -222,7 +225,7 @@ export function UploadPage() {
   // One upload can go out as a post, a Short and a long video at the same time.
   // The first shape picked is the primary kind; the rest only add places where it shows.
   const [shapes, setShapes] = useState<ContentShape[]>(() =>
-    initialType === 'short' ? ['short'] : initialType === 'video' ? ['video'] : ['post'],
+    community ? ['post'] : initialType === 'short' ? ['short'] : initialType === 'video' ? ['video'] : ['post'],
   )
   const kind: Kind = shapes[0] ?? 'post'
   const [caption, setCaption] = useState('')
@@ -702,6 +705,7 @@ export function UploadPage() {
   }
 
   const toggleShape = (shape: ContentShape) => {
+    if (community) return
     if (shape !== 'post' && !isVideo) return
     setShapes((previous) => {
       if (previous.includes(shape)) return previous.length === 1 ? previous : previous.filter((entry) => entry !== shape)
@@ -804,8 +808,8 @@ export function UploadPage() {
   const handlePost = async () => {
     if (!canPost || busy) return
     setError(null)
-    // Post option checks run before any encoding.
-    const schedDate = scheduledAt ? new Date(scheduledAt) : null
+    // Post option checks run before any encoding. Community posts go up as plain posts right away.
+    const schedDate = !community && scheduledAt ? new Date(scheduledAt) : null
     if (schedDate && (!Number.isFinite(schedDate.getTime()) || schedDate.getTime() <= Date.now())) {
       setError('Pick a date and time in the future to schedule this post.')
       return
@@ -952,6 +956,7 @@ export function UploadPage() {
         threadId: id,
         groupId: null,
         sourceItemId: null,
+        communityId: community ? community.id : undefined,
         visibility: visibility === 'followers' ? 'followers' : 'public',
         createdAt: stamp,
         status: 'ready',
@@ -972,7 +977,8 @@ export function UploadPage() {
         ...(isVideo && !isEditedVideo ? { trimStartSec: trimStart, trimEndSec: trimEnd } : {}),
       }
       for (const entry of files) keepAliveRef.current.add(entry.url)
-      actions.addUpload(item)
+      if (community) actions.addCommunityPost(item)
+      else actions.addUpload(item)
       for (const shelfId of selectedShelves) actions.setSaveIn(id, shelfId, true)
       // Cleanup runs only after the post is saved, and only for keys nothing points at any more:
       // the saved post, every other draft and any kept media stay untouched.
@@ -994,8 +1000,15 @@ export function UploadPage() {
         actions.removeDraft(draftId)
       }
       if (release.size > 0) await Promise.all([...release].map((key) => deleteLocalFile(key)))
-      const openPath = kind === 'video' ? `/watch/${id}` : kind === 'short' ? `/shorts/${id}` : `/p/${id}`
-      if (schedDate) {
+      const openPath = community ? `/c/${community.slug}` : kind === 'video' ? `/watch/${id}` : kind === 'short' ? `/shorts/${id}` : `/p/${id}`
+      if (community) {
+        const mod = community.ownerId === state.sessionUserId || community.moderatorIds.includes(state.sessionUserId)
+        toast.show(
+          community.postApproval && !mod ? `Posted in ${community.name}. It waits for a moderator to approve it.` : `Posted in ${community.name}`,
+          { tone: 'success' },
+        )
+        navigate(openPath)
+      } else if (schedDate) {
         toast.show(`Scheduled for ${schedDate.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, {
           tone: 'success',
           action: { label: 'Scheduled', to: '/scheduled' },
@@ -1066,6 +1079,24 @@ export function UploadPage() {
           </button>
         </div>
       </header>
+
+      {community ? (
+        <div className="mx-auto w-full max-w-[760px] px-4 pt-3 md:px-6">
+          <div className="flex items-center gap-2.5 rounded-md border border-line bg-accent-soft px-3.5 py-2">
+            <Users size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-accent" />
+            <p className="min-w-0 flex-1 text-body-sm text-text">
+              Posting in <span className="font-semibold">{community.name}</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate(`/c/${community.slug}`)}
+              className="inline-flex h-11 shrink-0 items-center rounded-sm px-2 text-body-sm font-semibold text-accent hover:underline"
+            >
+              Back to community
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {replyContentId || duetSource || stitchSource ? (
         <div className="mx-auto w-full max-w-[760px] px-4 pt-3 md:px-6">

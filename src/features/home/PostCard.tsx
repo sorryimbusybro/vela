@@ -1,4 +1,4 @@
-import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, EyeOff, Heart, HelpCircle, Link2, MessageCircle, MoreHorizontal, Repeat2, Share2 } from 'lucide-react'
+import { BadgeCheck, Bookmark, ChevronLeft, ChevronRight, EyeOff, Flag, Heart, HelpCircle, Link2, MessageCircle, MoreHorizontal, Pin, Repeat2, Share2, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent, type TouchEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
@@ -26,6 +26,7 @@ import {
   isSaved,
 } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
+import { CommunityTag, ReportCommunitySheet } from '../communities/communityUi'
 import { SaveToShelfSheet } from '../library/SaveToShelfSheet'
 import { NotInterestedSheet, WhyThisSheet } from './FeedFeedbackSheets'
 import { PostExtras } from './PostExtras'
@@ -272,6 +273,7 @@ export function PostCard({
   detail = false,
   onComments,
   isNew = false,
+  moderation,
 }: {
   item: ContentItem
   eager?: boolean
@@ -280,6 +282,8 @@ export function PostCard({
   isNew?: boolean
   /** On the full screen post page the comments sit below the post; the button scrolls to them. */
   onComments?: () => void
+  /** Community moderator tools: pin and remove rows in the post options sheet. */
+  moderation?: { pinned: boolean; onPin: () => void; onRemove: () => void }
 }) {
   const state = useAppState()
   const toast = useToast()
@@ -298,6 +302,7 @@ export function PostCard({
   const [menuOpen, setMenuOpen] = useState(false)
   const [whyOpen, setWhyOpen] = useState(false)
   const [reasonOpen, setReasonOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
   const [likePop, setLikePop] = useState(false)
   const hidden = state.notInterested.includes(item.id)
   const likeTimer = useRef<number | null>(null)
@@ -355,7 +360,13 @@ export function PostCard({
       aria-labelledby={`${item.id}-author`}
       onClick={onCardClick}
     >
-      <header className="flex items-center gap-2.5 px-4 pb-2 pt-3 md:px-0">
+      {moderation?.pinned ? (
+        <p className="flex items-center gap-1 px-4 pt-3 text-meta font-semibold text-text-2 md:px-0">
+          <Pin size={12} strokeWidth={2} aria-hidden="true" className="text-accent" />
+          Pinned by a moderator
+        </p>
+      ) : null}
+      <header className={cn('flex items-center gap-2.5 px-4 pb-2 md:px-0', moderation?.pinned ? 'pt-1.5' : 'pt-3')}>
         <Link to={`/u/${author.handle}`} className="rounded-full" aria-label={`${author.name} profile`}>
           <Avatar name={author.name} src={author.avatarUrl} size={36} alt="" />
         </Link>
@@ -392,6 +403,12 @@ export function PostCard({
           <MoreHorizontal size={20} strokeWidth={1.8} aria-hidden="true" />
         </IconButton>
       </header>
+
+      {item.communityId ? (
+        <div className="px-4 pb-1 md:px-0">
+          <CommunityTag communityId={item.communityId} className="-my-2.5 min-h-11" />
+        </div>
+      ) : null}
 
       <p className="px-4 text-body-sm text-text md:px-0">
         <Link to={`/u/${author.handle}`} className="font-semibold hover:underline">
@@ -518,10 +535,50 @@ export function PostCard({
             <Link2 size={18} strokeWidth={1.8} aria-hidden="true" />
             Copy link
           </button>
+          {moderation ? (
+            <>
+              <button
+                type="button"
+                className={MENU_ROW}
+                onClick={() => {
+                  setMenuOpen(false)
+                  moderation.onPin()
+                }}
+              >
+                <Pin size={18} strokeWidth={1.8} aria-hidden="true" />
+                {moderation.pinned ? 'Unpin post' : 'Pin post'}
+              </button>
+              <button
+                type="button"
+                className={MENU_ROW}
+                onClick={() => {
+                  setMenuOpen(false)
+                  moderation.onRemove()
+                }}
+              >
+                <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
+                Remove post…
+              </button>
+            </>
+          ) : null}
+          {item.communityId ? (
+            <button
+              type="button"
+              className={MENU_ROW}
+              onClick={() => {
+                setMenuOpen(false)
+                setReportOpen(true)
+              }}
+            >
+              <Flag size={18} strokeWidth={1.8} aria-hidden="true" />
+              Report post
+            </button>
+          ) : null}
         </div>
       </Sheet>
 
       <WhyThisSheet item={item} open={whyOpen} onClose={() => setWhyOpen(false)} />
+      <ReportCommunitySheet item={item} open={reportOpen} onClose={() => setReportOpen(false)} />
       <NotInterestedSheet item={item} open={reasonOpen} onClose={() => setReasonOpen(false)} />
       <SaveToShelfSheet item={item} open={shelfOpen} onClose={() => setShelfOpen(false)} />
       <ShareSheet item={item} open={shareOpen} onClose={() => setShareOpen(false)} />

@@ -26,6 +26,11 @@ const PROFILE_HANDLE: RouteHandle = {
 }
 
 const CatchUpPage = lazy(() => import('./features/inbox/CatchUpPage').then((module) => ({ default: module.CatchUpPage })))
+const CommunitiesPage = lazy(() => import('./features/communities/CommunitiesPage').then((module) => ({ default: module.CommunitiesPage })))
+const CommunityPage = lazy(() => import('./features/communities/CommunityPage').then((module) => ({ default: module.CommunityPage })))
+const CommunityAboutPage = lazy(() => import('./features/communities/CommunityAboutPage').then((module) => ({ default: module.CommunityAboutPage })))
+const CommunitySettingsPage = lazy(() => import('./features/communities/CommunitySettingsPage').then((module) => ({ default: module.CommunitySettingsPage })))
+const CommunityNewPage = lazy(() => import('./features/communities/CommunityNewPage').then((module) => ({ default: module.CommunityNewPage })))
 const ChatPage = lazy(() => import('./features/inbox/ChatPage').then((module) => ({ default: module.ChatPage })))
 const InboxPage = lazy(() => import('./features/inbox/InboxPage').then((module) => ({ default: module.InboxPage })))
 const ActivityPage = lazy(() => import('./features/library/ActivityPage').then((module) => ({ default: module.ActivityPage })))
@@ -80,6 +85,23 @@ const routes: RouteObject[] = [
       { path: 'explore', element: <ExplorePage />, handle: { topBar: { mode: 'back', title: 'Explore' } } satisfies RouteHandle },
       { path: 'trending', element: <TrendingPage />, handle: { topBar: { mode: 'back', title: 'Trending' } } satisfies RouteHandle },
       { path: 'tag/:tag', element: <TagPage />, handle: { topBar: { mode: 'back', title: (params) => `#${params.tag ?? ''}` } } satisfies RouteHandle },
+      {
+        path: 'communities',
+        element: <CommunitiesPage />,
+        handle: { topBar: { mode: 'back', title: 'Communities' } } satisfies RouteHandle,
+      },
+      {
+        path: 'c/new',
+        element: <CommunityNewPage />,
+        handle: { topBar: { mode: 'back', title: 'New community' }, hideBottomBarOnPhone: true } satisfies RouteHandle,
+      },
+      { path: 'c/:slug', element: <CommunityPage />, handle: { topBar: { mode: 'back', title: 'Community' } } satisfies RouteHandle },
+      { path: 'c/:slug/about', element: <CommunityAboutPage />, handle: { topBar: { mode: 'back', title: 'About community' } } satisfies RouteHandle },
+      {
+        path: 'c/:slug/settings',
+        element: <CommunitySettingsPage />,
+        handle: { topBar: { mode: 'back', title: 'Community settings' } } satisfies RouteHandle,
+      },
       { path: 'profile', element: <ProfileRedirect />, handle: PROFILE_HANDLE },
       { path: ':handle', element: <AtProfilePage />, handle: PROFILE_HANDLE },
       { path: 'u/:id', element: <ProfilePage />, handle: PROFILE_HANDLE },

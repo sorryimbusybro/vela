@@ -33,11 +33,13 @@ import {
   type ShapeFilter,
   type Suggestion,
 } from '../../lib/discovery'
+import { searchCommunities, suggestedCommunities } from '../../lib/communities'
 import { getTagCounts } from '../../lib/search'
 import { hasShape } from '../../lib/shapes'
 import { actions, useAppState } from '../../store/appStore'
 import { getAllContent, getUser } from '../../store/selectors'
 import type { ReactNode } from 'react'
+import { CommunityRow } from '../communities/communityUi'
 import { HashtagCard, PersonResult, PostRow, ShortRow, SoundRow, VideoRow } from './SearchRows'
 
 const TABS = [
@@ -286,6 +288,7 @@ export function SearchPage() {
   const rankedByOtherFilters = useMemo(() => applyFilters(ranked, { ...filters, shape: 'all' }, state, anchor), [ranked, filters, state, anchor])
   const filtered = useMemo(() => applyFilters(ranked, filters, state, anchor), [ranked, filters, state, anchor])
   const peopleHits = useMemo(() => (q ? rankPeople(users, resolved, items) : []), [q, users, resolved, items])
+  const communityHits = useMemo(() => (q ? searchCommunities(state, resolved.effective, 3) : []), [state, q, resolved.effective])
   const soundHits = useMemo(() => (q ? rankSounds(SOUNDS, resolved, items) : []), [q, resolved, items])
   const tagHits = useMemo(() => (q ? rankTags(tagCounts, resolved, items, state) : []), [q, tagCounts, resolved, items, state])
   const videos = useMemo(() => filtered.filter((entry) => hasShape(entry.item, 'video')), [filtered])
@@ -534,6 +537,22 @@ export function SearchPage() {
               </>
             ) : null}
 
+            {suggestedCommunities(state, 3).length > 0 ? (
+              <>
+                <div className={cn('flex items-baseline justify-between gap-2', state.recentSearches.length > 0 && 'mt-5')}>
+                  <h2 className="text-body-sm font-semibold text-text">Suggested communities</h2>
+                  <Link to="/communities" className="inline-flex h-11 items-center text-meta font-medium text-accent hover:underline">
+                    See all
+                  </Link>
+                </div>
+                <ul className="mb-5 mt-1 flex flex-col divide-y divide-line rounded-md border border-line px-3">
+                  {suggestedCommunities(state, 3).map((community) => (
+                    <CommunityRow key={community.id} community={community} />
+                  ))}
+                </ul>
+              </>
+            ) : null}
+
             <h2 className={cn('flex items-center gap-1.5 text-body-sm font-semibold text-text', state.recentSearches.length > 0 && 'mt-5')}>
               <TrendingUp size={16} strokeWidth={1.8} className="text-accent" aria-hidden="true" />
               Trending searches
@@ -699,7 +718,7 @@ export function SearchPage() {
 
         <div className="mt-1">
           {tab === 'top' ? (
-            ranked.length === 0 && peopleHits.length === 0 && soundHits.length === 0 && tagHits.length === 0 ? (
+            ranked.length === 0 && peopleHits.length === 0 && communityHits.length === 0 && soundHits.length === 0 && tagHits.length === 0 ? (
               emptyTop
             ) : noFilteredResults ? (
               emptyTab(`No results for “${resolved.effective}” with these filters`)
@@ -719,6 +738,17 @@ export function SearchPage() {
                     <ul>
                       {peopleHits.slice(0, 3).map((hit) => (
                         <PersonResult key={hit.user.id} user={hit.user} works={hit.works} />
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
+
+                {communityHits.length > 0 ? (
+                  <section aria-label="Communities">
+                    <SectionRow title="Communities" count={communityHits.length} />
+                    <ul className="flex flex-col divide-y divide-line px-4 md:px-4">
+                      {communityHits.map((community) => (
+                        <CommunityRow key={community.id} community={community} />
                       ))}
                     </ul>
                   </section>

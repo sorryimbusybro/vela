@@ -4,7 +4,7 @@ import { SEED_STORY_VIEWERS } from '../data/seed'
 import { hashString, seedLikeCount, seedViewCount, type FeedSignals } from '../lib/rank'
 import { hasShape } from '../lib/shapes'
 import { dayKey, secondsWatchedOn, shiftDay } from '../lib/time'
-import type { ChatMessageKind, Comment, ContentItem, Notification, Playlist, User } from '../types/models'
+import type { ChatMessageKind, Comment, Community, CommunityMembership, ContentItem, Notification, Playlist, User } from '../types/models'
 import type { AppState } from '../types/store'
 
 /** Pure read helpers over seed data + local state. Safe to call in render. */
@@ -57,12 +57,23 @@ export function getLiveUploads(state: AppState, now: number = Date.now()): Conte
   return state.uploads.filter((item) => !isScheduled(item, now))
 }
 
+/** Community posts that are visible in feeds: not removed by a moderator, not waiting for approval. */
+export function getPublicCommunityPosts(state: AppState): ContentItem[] {
+  const removed = new Set(state.communityRemovals.map((entry) => entry.postId))
+  return state.communityPosts.filter((item) => !removed.has(item.id) && !item.communityPending)
+}
+
 export function getAllContent(state: AppState): ContentItem[] {
-  return [...getLiveUploads(state), ...repository.getSeedContent()]
+  return [...getLiveUploads(state), ...getPublicCommunityPosts(state), ...repository.getSeedContent()]
 }
 
 export function getContentById(state: AppState, id: string): ContentItem | undefined {
-  return state.uploads.find((item) => item.id === id && !isScheduled(item)) ?? repository.getSeedContentById(id)
+  if (state.communityRemovals.some((entry) => entry.postId === id)) return undefined
+  return (
+    state.uploads.find((item) => item.id === id && !isScheduled(item)) ??
+    state.communityPosts.find((item) => item.id === id) ??
+    repository.getSeedContentById(id)
+  )
 }
 
 export function isLiked(state: AppState, contentId: string): boolean {
@@ -770,4 +781,49 @@ export function getBadges(state: AppState, now: Date = new Date()): BadgeInfo[] 
     make('streak-3', 'Three days', 'Watch for a minute on three days in a row.', Math.max(streak.current, streak.best), 3),
     make('streak-7', 'Seven days', 'Watch for a minute on seven days in a row.', Math.max(streak.current, streak.best), 7),
   ]
+}
+
+/** Community lookup by slug (the URL id) or by record id. */
+export function getCommunityBySlug(state: AppState, slug: string): Community | undefined {
+  const clean = decodeURIComponent(slug).toLowerCase()
+  return state.communities.find((community) => community.slug === clean) ?? state.communities.find((community) => community.id === clean)
+}
+
+export function getCommunityById(state: AppState, id: string | null | undefined): Community | undefined {
+  if (!id) return undefined
+  return state.communities.find((community) => community.id === id)
+}
+
+export function getCommunityMembership(state: AppState, communityId: string, userId: string = state.sessionUserId): CommunityMembership | undefined {
+  return state.communityMemberships.find((entry) => entry.communityId === communityId && entry.userId === userId)
+}
+
+export function isCommunityMember(state: AppState, communityId: string, userId: string = state.sessionUserId): boolean {
+  return Boolean(getCommunityMembership(state, communityId, userId))
+}
+
+/** True when the local user owns or moderates the community. */
+export function isCommunityModerator(state: AppState, community: Community): boolean {
+  const userId = state.sessionUserId
+  return community.ownerId === userId || community.moderatorIds.includes(userId)
+}
+
+/** Members as real user records (seed people with the local profile edit applied). */
+export function getCommunityMembers(state: AppState, community: Community): User[] {
+  return community.memberIds.map((id) => getUser(state, id)).filter((user): user is User => Boolean(user))
+}
+
+/**
+ * Posts for one community feed. Removed posts never show. Posts waiting for approval show to
+ * moderators only, marked as pending, so they can approve or remove them.
+ */
+export function getCommunityPosts(state: AppState, communityId: string, includePending = false): ContentItem[] {
+  const removed = new Set(state.communityRemovals.filter((entry) => entry.communityId === communityId).map((entry) => entry.postId))
+  return [...state.communityPosts, ...repository.getSeedCommunityPosts()].filter(
+    (item) => item.communityId === communityId && !removed.has(item.id) && (includePending || !item.communityPending),
+  )
+}
+
+export function getCommunityReport(state: AppState, contentId: string) {
+  return state.communityReports.find((entry) => entry.contentId === contentId)
 }

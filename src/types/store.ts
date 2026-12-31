@@ -2,6 +2,10 @@ import type {
   ChatMessage,
   Collection,
   Comment,
+  Community,
+  CommunityMembership,
+  CommunityRemoval,
+  CommunityReport,
   ContentItem,
   Draft,
   Follow,
@@ -24,7 +28,7 @@ export interface ChatReactionPair {
   theirs?: string | null
 }
 
-/** Shape of vela:v2.state. Versioned so old shapes can be dropped safely. */
+/** Shape of vela:v3.state. Versioned so old shapes can be dropped safely. */
 export interface AppState {
   sessionUserId: string
   settings: Settings
@@ -93,6 +97,16 @@ export interface AppState {
   trendingStripDismissed: boolean
   /** Home "You might like" block: hidden until this ISO time after "Not for me" (7 days). */
   youMightLikeHiddenUntil: string | null
+  /** Communities on this device (seed plus ones you created or edited). */
+  communities: Community[]
+  /** Community memberships saved on this device. */
+  communityMemberships: CommunityMembership[]
+  /** Posts written inside communities, plus your own community posts. */
+  communityPosts: ContentItem[]
+  /** Moderator removals with the rule reason. Removed posts are hidden everywhere. */
+  communityRemovals: CommunityRemoval[]
+  /** Reports on community posts, with the reason picked. Local only. */
+  communityReports: CommunityReport[]
 }
 
 export interface StoredEnvelope {

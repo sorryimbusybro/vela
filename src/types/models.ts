@@ -13,7 +13,7 @@ export type ContentStatus = 'ready' | 'processing' | 'failed'
 
 export type Topic = 'News' | 'Music' | 'Gaming' | 'Tech' | 'Food' | 'Travel' | 'Film' | 'Sport' | 'Study' | 'Comedy'
 
-export type NotificationType = 'like' | 'comment' | 'reply' | 'follow' | 'mention' | 'upload' | 'save'
+export type NotificationType = 'like' | 'comment' | 'reply' | 'follow' | 'mention' | 'upload' | 'save' | 'community'
 
 /** The home feed switch: For You is ranked, Following is people you follow, newest first. */
 export type FeedMode = 'foryou' | 'following'
@@ -181,6 +181,10 @@ export interface ContentItem {
   storyExtras?: StoryExtras | null
   /** True when the published media came out of the studio encoder. */
   usedEditor?: boolean
+  /** Community post: the community it belongs to. */
+  communityId?: string | null
+  /** Community post that waits for a moderator when the community has post approval on. */
+  communityPending?: boolean
 }
 
 export type Post = ContentItem & { kind: 'post' }
@@ -263,6 +267,66 @@ export interface PlaylistItem {
   playlistId: string
   contentId: string
   position: number
+}
+
+/** Community post permission: anyone who can see it, or members only. */
+export type CommunityWhoCanPost = 'anyone' | 'members'
+/** Public communities anyone can join; request communities ask the moderators first. */
+export type CommunityPrivacy = 'public' | 'request'
+
+export interface CommunityRule {
+  id: string
+  text: string
+}
+
+export interface Community {
+  id: string
+  slug: string
+  name: string
+  /** Free topic label such as Photography or Cooking. */
+  topic: string
+  description: string
+  coverUrl: string | null
+  createdAt: string
+  ownerId: string
+  moderatorIds: string[]
+  /** Real local members. The member count is this list length, never a made-up number. */
+  memberIds: string[]
+  rules: CommunityRule[]
+  privacy: CommunityPrivacy
+  postApproval: boolean
+  whoCanPost: CommunityWhoCanPost
+  /** Pinned post ids for the community feed, newest pin first. */
+  pinnedPostIds: string[]
+  isSeed?: boolean
+}
+
+/** One person in one community on this device. */
+export interface CommunityMembership {
+  communityId: string
+  userId: string
+  joinedAt: string
+  /** Community bell: new posts add an Inbox row while this is on. */
+  notify: boolean
+  /** Rules were accepted once; the rules card hides after that. */
+  rulesAcceptedAt: string | null
+}
+
+/** Moderator removal of a community post, with the rule reason. */
+export interface CommunityRemoval {
+  postId: string
+  communityId: string
+  reason: string
+  removedBy: string
+  removedAt: string
+}
+
+/** A report on a community post: the reason the person picked. */
+export interface CommunityReport {
+  contentId: string
+  communityId: string
+  reason: string
+  createdAt: string
 }
 
 export interface Notification {

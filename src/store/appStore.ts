@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { repository } from '../data/repository'
-import { ME_ID } from '../data/seed'
+import { ME_ID, SEED_COMMUNITIES, SEED_COMMUNITY_POSTS } from '../data/seed'
 import { deleteLocalFile, getLocalFile, MISSING_MEDIA_URL } from '../lib/localMedia'
-import { writeStoredState, readStoredState, clearStoredState } from '../lib/storage'
+import { writeStoredState, readStoredState, clearStoredState, readStoredCommunityData } from '../lib/storage'
+import { COMMUNITY_DESCRIPTION_MAX, COMMUNITY_JOINED_MAX, COMMUNITY_NAME_MAX, COMMUNITY_RULE_MAX, COMMUNITY_RULES_MAX, canModerateCommunity, joinedCommunityIds, uniqueCommunitySlug } from '../lib/communities'
 import { tapHaptic } from '../lib/haptics'
 import { dayKey } from '../lib/time'
-import type { ChatMessageInput, ChatMessageKind, Collection, ContentItem, Draft, NotInterestedReason, Notification, NotificationType, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
+import type { ChatMessageInput, ChatMessageKind, Collection, Community, CommunityMembership, CommunityPrivacy, CommunityRemoval, CommunityReport, CommunityRule, ContentItem, Draft, NotInterestedReason, Notification, NotificationType, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
 import { safeExternalUrl } from '../lib/links'
 import type { AppState } from '../types/store'
 
@@ -98,7 +99,133 @@ export function createDefaultState(): AppState {
     storyPromptReplies: {},
     trendingStripDismissed: false,
     youMightLikeHiddenUntil: null,
+    communities: SEED_COMMUNITIES.map((community) => ({
+      ...community,
+      moderatorIds: [...community.moderatorIds],
+      memberIds: [...community.memberIds],
+      rules: community.rules.map((rule) => ({ ...rule })),
+      pinnedPostIds: [...community.pinnedPostIds],
+    })),
+    // Start in one community so "Your communities" has something real to show on first load.
+    communityMemberships: [
+      { communityId: 'cm_slow_coffee', userId: ME_ID, joinedAt: '2026-12-01T10:00:00.000Z', notify: false, rulesAcceptedAt: null },
+    ],
+    communityPosts: [],
+    communityRemovals: [],
+    communityReports: [],
   }
+}
+
+/** Clean a rules list: trim, cap each rule at 200 characters, keep at most 10 non-empty rules. */
+function sanitizeRules(rules: Array<{ id: string; text: string }>): CommunityRule[] {
+  return rules
+    .map((rule) => ({ id: rule.id, text: rule.text.trim().slice(0, COMMUNITY_RULE_MAX) }))
+    .filter((rule) => rule.text.length > 0)
+    .slice(0, COMMUNITY_RULES_MAX)
+}
+
+/** Rebuild communities from stored data. Any broken entry makes the whole list fall back to seed. */
+function sanitizeCommunities(value: unknown): Community[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null
+  const out: Community[] = []
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') return null
+    const entry = raw as Partial<Community>
+    if (typeof entry.id !== 'string' || typeof entry.slug !== 'string' || typeof entry.name !== 'string') return null
+    const rules = Array.isArray(entry.rules)
+      ? sanitizeRules(
+          entry.rules
+            .filter((rule): rule is CommunityRule => !!rule && typeof rule === 'object' && typeof (rule as CommunityRule).text === 'string')
+            .map((rule, index) => ({ id: typeof rule.id === 'string' ? rule.id : `${entry.id}_r${index}`, text: rule.text })),
+        )
+      : []
+    const strings = (list: unknown): string[] => (Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : [])
+    out.push({
+      id: entry.id,
+      slug: entry.slug,
+      name: entry.name.trim().slice(0, COMMUNITY_NAME_MAX),
+      topic: typeof entry.topic === 'string' && entry.topic.trim() ? entry.topic.trim().slice(0, 30) : 'Other',
+      description: typeof entry.description === 'string' ? entry.description.slice(0, COMMUNITY_DESCRIPTION_MAX) : '',
+      coverUrl: typeof entry.coverUrl === 'string' ? entry.coverUrl : null,
+      createdAt: typeof entry.createdAt === 'string' ? entry.createdAt : nowIso(),
+      ownerId: typeof entry.ownerId === 'string' ? entry.ownerId : ME_ID,
+      moderatorIds: strings(entry.moderatorIds),
+      memberIds: strings(entry.memberIds),
+      rules,
+      privacy: entry.privacy === 'request' ? 'request' : 'public',
+      postApproval: entry.postApproval === true,
+      whoCanPost: entry.whoCanPost === 'anyone' ? 'anyone' : 'members',
+      pinnedPostIds: strings(entry.pinnedPostIds),
+      isSeed: entry.isSeed === true || undefined,
+    })
+  }
+  return out
+}
+
+/** Community posts, memberships, removals and reports from storage, shape-checked. */
+function sanitizeCommunityPosts(value: unknown): ContentItem[] | null {
+  if (!Array.isArray(value)) return null
+  const out: ContentItem[] = []
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') return null
+    const entry = raw as Partial<ContentItem>
+    if (typeof entry.id !== 'string' || typeof entry.communityId !== 'string' || typeof entry.authorId !== 'string') return null
+    out.push(entry as ContentItem)
+  }
+  return out
+}
+
+function sanitizeMemberships(value: unknown): CommunityMembership[] | null {
+  if (!Array.isArray(value)) return null
+  const out: CommunityMembership[] = []
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') return null
+    const entry = raw as Partial<CommunityMembership>
+    if (typeof entry.communityId !== 'string' || typeof entry.userId !== 'string') return null
+    out.push({
+      communityId: entry.communityId,
+      userId: entry.userId,
+      joinedAt: typeof entry.joinedAt === 'string' ? entry.joinedAt : nowIso(),
+      notify: entry.notify === true,
+      rulesAcceptedAt: typeof entry.rulesAcceptedAt === 'string' ? entry.rulesAcceptedAt : null,
+    })
+  }
+  return out
+}
+
+function sanitizeRemovals(value: unknown): CommunityRemoval[] | null {
+  if (!Array.isArray(value)) return null
+  const out: CommunityRemoval[] = []
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') return null
+    const entry = raw as Partial<CommunityRemoval>
+    if (typeof entry.postId !== 'string' || typeof entry.communityId !== 'string') return null
+    out.push({
+      postId: entry.postId,
+      communityId: entry.communityId,
+      reason: typeof entry.reason === 'string' ? entry.reason : '',
+      removedBy: typeof entry.removedBy === 'string' ? entry.removedBy : ME_ID,
+      removedAt: typeof entry.removedAt === 'string' ? entry.removedAt : nowIso(),
+    })
+  }
+  return out
+}
+
+function sanitizeReports(value: unknown): CommunityReport[] | null {
+  if (!Array.isArray(value)) return null
+  const out: CommunityReport[] = []
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') return null
+    const entry = raw as Partial<CommunityReport>
+    if (typeof entry.contentId !== 'string' || typeof entry.communityId !== 'string') return null
+    out.push({
+      contentId: entry.contentId,
+      communityId: entry.communityId,
+      reason: typeof entry.reason === 'string' ? entry.reason : '',
+      createdAt: typeof entry.createdAt === 'string' ? entry.createdAt : nowIso(),
+    })
+  }
+  return out
 }
 
 /** System shelves always exist; custom shelves from storage are kept after them. */
@@ -275,6 +402,11 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
         : base.storyPromptReplies,
     trendingStripDismissed: stored.trendingStripDismissed === true,
     youMightLikeHiddenUntil: typeof stored.youMightLikeHiddenUntil === 'string' ? stored.youMightLikeHiddenUntil : null,
+    communities: sanitizeCommunities(stored.communities) ?? base.communities,
+    communityMemberships: sanitizeMemberships(stored.communityMemberships) ?? base.communityMemberships,
+    communityPosts: sanitizeCommunityPosts(stored.communityPosts) ?? base.communityPosts,
+    communityRemovals: sanitizeRemovals(stored.communityRemovals) ?? base.communityRemovals,
+    communityReports: sanitizeReports(stored.communityReports) ?? base.communityReports,
   }
   // Seed stories stay active in demo mode. The signed-in user's own seed story gets a real
   // 24 hour expiry the first time it appears, so the countdown is honest and it does expire.
@@ -286,7 +418,29 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
   return merged
 }
 
-let state: AppState = mergeWithDefaults(readStoredState())
+/**
+ * Load v3 state (or migrate v2 once) and the communities key separately. When the communities
+ * key is corrupt or missing, the app still loads with the seed communities and default state.
+ */
+function loadInitialState(): AppState {
+  const stored = readStoredState()
+  const communityData = readStoredCommunityData()
+  if (!stored && !communityData) return mergeWithDefaults(null)
+  return mergeWithDefaults({
+    ...(stored ?? {}),
+    ...(communityData
+      ? {
+          communities: communityData.communities,
+          communityMemberships: communityData.memberships,
+          communityPosts: communityData.posts,
+          communityRemovals: communityData.removals,
+          communityReports: communityData.reports,
+        }
+      : {}),
+  })
+}
+
+let state: AppState = loadInitialState()
 let initialized = false
 const listeners = new Set<() => void>()
 
@@ -1184,6 +1338,311 @@ export const actions = {
       const list = current.storyPromptReplies[promptStoryId] ?? []
       if (list.includes(replyStoryId)) return current
       return { ...current, storyPromptReplies: { ...current.storyPromptReplies, [promptStoryId]: [...list, replyStoryId] } }
+    })
+  },
+
+  // ---- Communities -------------------------------------------------------
+
+  /**
+   * Join a community. Returns false when the community is missing, already joined, or the cap
+   * of 20 joined communities is reached.
+   */
+  joinCommunity(communityId: string): boolean {
+    let joined = false
+    setState((current) => {
+      const community = current.communities.find((entry) => entry.id === communityId)
+      if (!community) return current
+      if (current.communityMemberships.some((entry) => entry.communityId === communityId && entry.userId === current.sessionUserId)) return current
+      if (joinedCommunityIds(current).length >= COMMUNITY_JOINED_MAX) return current
+      joined = true
+      return {
+        ...current,
+        communityMemberships: [
+          ...current.communityMemberships,
+          { communityId, userId: current.sessionUserId, joinedAt: nowIso(), notify: false, rulesAcceptedAt: null },
+        ],
+        communities: current.communities.map((entry) =>
+          entry.id === communityId && !entry.memberIds.includes(current.sessionUserId)
+            ? { ...entry, memberIds: [...entry.memberIds, current.sessionUserId] }
+            : entry,
+        ),
+      }
+    })
+    if (joined) tapHaptic()
+    return joined
+  },
+
+  /** Leave a community. The owner cannot leave their own community. */
+  leaveCommunity(communityId: string): boolean {
+    let left = false
+    setState((current) => {
+      const membership = current.communityMemberships.find((entry) => entry.communityId === communityId && entry.userId === current.sessionUserId)
+      if (!membership) return current
+      const community = current.communities.find((entry) => entry.id === communityId)
+      if (community && community.ownerId === current.sessionUserId) return current
+      left = true
+      return {
+        ...current,
+        communityMemberships: current.communityMemberships.filter((entry) => entry !== membership),
+        communities: current.communities.map((entry) =>
+          entry.id === communityId
+            ? {
+                ...entry,
+                memberIds: entry.memberIds.filter((id) => id !== current.sessionUserId),
+                moderatorIds: entry.moderatorIds.filter((id) => id !== current.sessionUserId),
+              }
+            : entry,
+        ),
+      }
+    })
+    if (left) tapHaptic()
+    return left
+  },
+
+  /** Community bell: when on, each new community post adds one Inbox row. */
+  setCommunityBell(communityId: string, notify: boolean): void {
+    setState((current) => ({
+      ...current,
+      communityMemberships: current.communityMemberships.map((entry) =>
+        entry.communityId === communityId && entry.userId === current.sessionUserId ? { ...entry, notify } : entry,
+      ),
+    }))
+  },
+
+  /** Accept the community rules once. The rules card hides after that for this person. */
+  acceptCommunityRules(communityId: string): void {
+    setState((current) => ({
+      ...current,
+      communityMemberships: current.communityMemberships.map((entry) =>
+        entry.communityId === communityId && entry.userId === current.sessionUserId && !entry.rulesAcceptedAt
+          ? { ...entry, rulesAcceptedAt: nowIso() }
+          : entry,
+      ),
+    }))
+  },
+
+  /** Create a community. The creator is the owner, a moderator and the first member. */
+  createCommunity(input: {
+    name: string
+    topic: string
+    description: string
+    rules: string[]
+    coverUrl: string | null
+    privacy: CommunityPrivacy
+  }): string | null {
+    const name = input.name.trim().slice(0, COMMUNITY_NAME_MAX)
+    if (name.length < 3) return null
+    if (joinedCommunityIds(state).length >= COMMUNITY_JOINED_MAX) return null
+    if (state.communities.some((entry) => entry.name.toLowerCase() === name.toLowerCase())) return null
+    const id = makeId('cm')
+    const rules = sanitizeRules(input.rules.map((text, index) => ({ id: `${id}_r${index + 1}`, text })))
+    let created = false
+    setState((current) => {
+      if (current.communities.some((entry) => entry.id === id)) return current
+      const community: Community = {
+        id,
+        slug: uniqueCommunitySlug(name, current.communities),
+        name,
+        topic: input.topic.trim().slice(0, 30) || 'Other',
+        description: input.description.trim().slice(0, COMMUNITY_DESCRIPTION_MAX),
+        coverUrl: input.coverUrl,
+        createdAt: nowIso(),
+        ownerId: current.sessionUserId,
+        moderatorIds: [current.sessionUserId],
+        memberIds: [current.sessionUserId],
+        rules,
+        privacy: input.privacy === 'request' ? 'request' : 'public',
+        postApproval: false,
+        whoCanPost: 'members',
+        pinnedPostIds: [],
+      }
+      created = true
+      return {
+        ...current,
+        communities: [...current.communities, community],
+        communityMemberships: [
+          ...current.communityMemberships,
+          { communityId: id, userId: current.sessionUserId, joinedAt: nowIso(), notify: false, rulesAcceptedAt: nowIso() },
+        ],
+      }
+    })
+    return created ? id : null
+  },
+
+  /** Edit community details. Only the owner and moderators can change anything. */
+  updateCommunity(
+    communityId: string,
+    patch: Partial<Pick<Community, 'name' | 'topic' | 'description' | 'coverUrl' | 'privacy' | 'postApproval' | 'whoCanPost'>>,
+  ): boolean {
+    let ok = false
+    setState((current) => {
+      const target = current.communities.find((entry) => entry.id === communityId)
+      if (!target || !canModerateCommunity(current, target)) return current
+      const next: Community = { ...target }
+      if (patch.name !== undefined) {
+        const name = patch.name.trim().slice(0, COMMUNITY_NAME_MAX)
+        if (name.length < 3) return current
+        next.name = name
+      }
+      if (patch.topic !== undefined) next.topic = patch.topic.trim().slice(0, 30) || target.topic
+      if (patch.description !== undefined) next.description = patch.description.trim().slice(0, COMMUNITY_DESCRIPTION_MAX)
+      if (patch.coverUrl !== undefined) next.coverUrl = patch.coverUrl
+      if (patch.privacy !== undefined) next.privacy = patch.privacy === 'request' ? 'request' : 'public'
+      if (patch.postApproval !== undefined) next.postApproval = patch.postApproval === true
+      if (patch.whoCanPost !== undefined) next.whoCanPost = patch.whoCanPost === 'anyone' ? 'anyone' : 'members'
+      ok = true
+      return { ...current, communities: current.communities.map((entry) => (entry.id === communityId ? next : entry)) }
+    })
+    return ok
+  },
+
+  /** Replace the rules list. Empty rows drop out; at most 10 rules of 200 characters stay. */
+  setCommunityRules(communityId: string, rules: Array<{ id?: string; text: string }>): boolean {
+    let ok = false
+    setState((current) => {
+      const target = current.communities.find((entry) => entry.id === communityId)
+      if (!target || !canModerateCommunity(current, target)) return current
+      const nextRules = sanitizeRules(
+        rules.map((rule, index) => ({ id: rule.id || `${communityId}_r_${Date.now()}_${index}`, text: rule.text })),
+      )
+      ok = true
+      return { ...current, communities: current.communities.map((entry) => (entry.id === communityId ? { ...entry, rules: nextRules } : entry)) }
+    })
+    return ok
+  },
+
+  addCommunityModerator(communityId: string, userId: string): boolean {
+    let ok = false
+    setState((current) => {
+      const target = current.communities.find((entry) => entry.id === communityId)
+      if (!target || !canModerateCommunity(current, target)) return current
+      if (!target.memberIds.includes(userId) || target.moderatorIds.includes(userId)) return current
+      ok = true
+      return {
+        ...current,
+        communities: current.communities.map((entry) =>
+          entry.id === communityId ? { ...entry, moderatorIds: [...entry.moderatorIds, userId] } : entry,
+        ),
+      }
+    })
+    return ok
+  },
+
+  /** Remove a moderator. The owner can never be removed. */
+  removeCommunityModerator(communityId: string, userId: string): boolean {
+    let ok = false
+    setState((current) => {
+      const target = current.communities.find((entry) => entry.id === communityId)
+      if (!target || !canModerateCommunity(current, target)) return current
+      if (userId === target.ownerId || !target.moderatorIds.includes(userId)) return current
+      ok = true
+      return {
+        ...current,
+        communities: current.communities.map((entry) =>
+          entry.id === communityId ? { ...entry, moderatorIds: entry.moderatorIds.filter((id) => id !== userId) } : entry,
+        ),
+      }
+    })
+    return ok
+  },
+
+  /** Publish a post inside a community. It waits for approval when the community asks for it. */
+  addCommunityPost(item: ContentItem): void {
+    setState((current) => {
+      const community = current.communities.find((entry) => entry.id === item.communityId)
+      if (!community) return current
+      const needsApproval = community.postApproval && !canModerateCommunity(current, community)
+      const entry: ContentItem = { ...item, communityId: community.id, communityPending: needsApproval || undefined }
+      const posts = [entry, ...current.communityPosts.filter((existing) => existing.id !== entry.id)]
+      const bellOn = current.communityMemberships.some((membership) => membership.communityId === community.id && membership.notify)
+      if (!needsApproval && bellOn && notifyAllowed(current.settings, 'community')) {
+        return {
+          ...current,
+          communityPosts: posts,
+          notifications: withLocalNotification(current, { type: 'community', contentId: entry.id, detail: community.name }),
+        }
+      }
+      return { ...current, communityPosts: posts }
+    })
+  },
+
+  approveCommunityPost(postId: string): boolean {
+    let ok = false
+    setState((current) => {
+      const post = current.communityPosts.find((entry) => entry.id === postId)
+      const community = current.communities.find((entry) => entry.id === post?.communityId)
+      if (!post || !community || !canModerateCommunity(current, community)) return current
+      ok = true
+      return {
+        ...current,
+        communityPosts: current.communityPosts.map((entry) => (entry.id === postId ? { ...entry, communityPending: false } : entry)),
+      }
+    })
+    return ok
+  },
+
+  /** Pin or unpin a post at the top of the community feed. */
+  toggleCommunityPin(communityId: string, postId: string): boolean {
+    let pinned = false
+    setState((current) => {
+      const target = current.communities.find((entry) => entry.id === communityId)
+      if (!target || !canModerateCommunity(current, target)) return current
+      const isPinned = target.pinnedPostIds.includes(postId)
+      pinned = !isPinned
+      return {
+        ...current,
+        communities: current.communities.map((entry) =>
+          entry.id === communityId
+            ? { ...entry, pinnedPostIds: isPinned ? entry.pinnedPostIds.filter((id) => id !== postId) : [postId, ...entry.pinnedPostIds] }
+            : entry,
+        ),
+      }
+    })
+    return pinned
+  },
+
+  /** Remove a community post with a reason from the rules. It is hidden everywhere after that. */
+  removeCommunityPost(communityId: string, postId: string, reason: string): boolean {
+    let ok = false
+    setState((current) => {
+      const target = current.communities.find((entry) => entry.id === communityId)
+      if (!target || !canModerateCommunity(current, target)) return current
+      if (current.communityRemovals.some((entry) => entry.postId === postId)) return current
+      ok = true
+      return {
+        ...current,
+        communities: current.communities.map((entry) =>
+          entry.id === communityId ? { ...entry, pinnedPostIds: entry.pinnedPostIds.filter((id) => id !== postId) } : entry,
+        ),
+        communityRemovals: [
+          ...current.communityRemovals,
+          {
+            postId,
+            communityId,
+            reason: reason.trim().slice(0, COMMUNITY_RULE_MAX) || 'Removed by a moderator',
+            removedBy: current.sessionUserId,
+            removedAt: nowIso(),
+          },
+        ],
+      }
+    })
+    return ok
+  },
+
+  /** Report a community post with a reason. Saved on this device only, like every report. */
+  reportCommunityPost(contentId: string, reason: string): void {
+    setState((current) => {
+      const post = current.communityPosts.find((entry) => entry.id === contentId) ?? SEED_COMMUNITY_POSTS.find((entry) => entry.id === contentId)
+      if (!post || !post.communityId) return current
+      if (current.communityReports.some((entry) => entry.contentId === contentId)) return current
+      return {
+        ...current,
+        communityReports: [
+          ...current.communityReports,
+          { contentId, communityId: post.communityId, reason: reason.slice(0, COMMUNITY_RULE_MAX), createdAt: nowIso() },
+        ],
+        reportedContent: current.reportedContent.includes(contentId) ? current.reportedContent : [...current.reportedContent, contentId],
+      }
     })
   },
 

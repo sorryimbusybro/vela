@@ -556,3 +556,41 @@ The grey 3-column card is gone. After the 12th Mix card a plain row shows three 
 - Body 14px, secondary 12 to 13px, meta 11 to 12px on every screen.
 - Gutter 16px at 390, 768 and 1440, 14px at 320. Horizontal overflow 0 at 320, 390, 768 and 1440 on Home, Watch, Shorts, Explore, Inbox, Profile and Settings.
 - Console errors 0 in all screenshot and measurement runs.
+## 15. Communities and groups (piece 28)
+
+Small spaces people join, each with its own feed, rules and moderators. Same compact kit as piece 27: 14px body, 49px bars, 32px chips, 6 to 10px radii, 16px gutter, 1px lines, no shadows or gradients, burgundy `#7E1F31` as the only accent. Local data only.
+
+### 15.1 Routes and layout
+
+- `/communities`: page title 16 phone / 20 desktop, New community button on the right of the header, a 44px search field, then Your communities and Suggested for you. Each row is a 56px cover thumb, name 14px semibold, topic and member count 12px, description 14px in one line on the list, and a 44px Join pill on the right. Search replaces the two lists with one results list.
+- `/c/:slug`: cover banner 96px phone / 160px desktop (rounded 6px card edge with a 1px line at 768 and up). Name 16px phone / 20px desktop, topic and member count 12px, Join pill 44px right of the name. Action row of 44px controls: bell (members only), Invite, About, and Settings in accent for the owner and moderators. Composer row "Post in <name>" with a pencil glyph and "Write" in accent. Rules card, then a New / Top tab row (44px, 2px accent underline) with the post count, then PostCard list.
+- `/c/:slug/about`: Back link, cover 96 / 160, name and meta, description at 14px with 1.35 line height, one meta line (started date, privacy, approval, who can post), bell and Settings, then the rules card, Moderators card, Members card (other members) and the invite card.
+- `/c/:slug/settings`: 44px Back link, Settings title, meta line with owner name, then card sections: Details (name 40, topic, description 500, cover tiles), Rules (up to 10 inputs of 200, add and remove), Posting and privacy (approval switch row, who can post, privacy), Moderators (list with Owner tag, Remove buttons, Make moderator list from current members). Everyone else gets one empty state "Moderators only" with a button back.
+- `/c/new`: step dots and "Step 1 of 3" line, one question per step, a fixed bottom bar with Cancel or Back and Next, then Create community on the last step. Step 2 rules start with one row and Add rule stops at 10. Step 3 cover tiles are 4 across (Plain plus 8 photos) and privacy is two radio rows.
+
+### 15.2 PostCard additions
+
+- Community tag: 12px accent text with a 12px people glyph, placed between the author header and the caption, 44px tall tap area through negative margin so the card keeps its height. Shown on every post with a community id (community feeds, Home, Explore, Search, post page).
+- Pinned label: 12px "Pinned by a moderator" line with a pin glyph above the header, only in the community feed for pinned posts.
+- Post options sheet adds Pin or Unpin and Remove post for moderators of that community, and Report post for any community post.
+- Removed community posts are filtered out of every selector, so they leave Home, Explore, Search and `/p/:id`.
+
+### 15.3 Sheets and states
+
+- Remove sheet: radio rows built from the community rules plus "Other reason" with a 200 character textarea, a danger Remove post button (disabled until a reason is picked).
+- Report sheet: rule reasons ("Breaks rule N" plus the rule text) and three generic reasons. One tap saves the report and shows a toast.
+- Invite card: read-only link field, 44px Copy and 44px Share to a chat, plus one plain sentence that the local demo link works on this device only. Share opens a 44px people list and sends the link as a text chat message.
+- Empty states keep the piece 27 compact form: small accent icon, 14px title, one 13px line, one 44px button (community not found, moderators only, no posts yet, no search match).
+
+### 15.4 Numbers measured (dev build, 2026-12-31)
+
+- Overflow 0 at 320, 390, 768 and 1440, light and dark, on `/communities`, `/c/slow-coffee`, `/c/slow-coffee/about`, `/c/slow-coffee/settings`, `/c/new`, plus the invite banner, the non-moderator settings guard, Explore and Search suggestions at 390 and 1440.
+- New controls are 44px tall: Join pill (92px min width), bell, Invite, About, Settings links, composer row, New and Top tabs, rule accept button, Copy, Share to a chat, Save buttons, cover tiles, create-step buttons, list rows in sheets. The community tag is 12px text in a 44px tap area. PostCard keeps its piece 27 action sizes (36px buttons and 36px icon buttons).
+- Cover 96 phone / 160 at 768 and up; name 16 phone / 20 at 768 and up; tag, topic and member count 12px; description and rules 14px at 1.35 line height.
+- 56 `piece28-*` screenshots in `docs/screenshots`; 0 console errors in every run.
+
+### 15.5 Data
+
+- `vela:v3` holds the main state. `vela:v2` is accepted once on read and removed on the first write. `vela:communities:v1` holds `{version: 1, communities, memberships, posts, removals, reports}` separately, so a damaged communities value cannot take the rest of the app down. Every list is shape-checked on read; a bad shape returns null and the store falls back to the 8 seed communities and default state.
+- Seed: Slow Coffee Club (Coffee, owner Maya, 3 moderators including the local user), Small Kitchen Suppers, Film Grain, Morning Miles, Weekend Campers, The Reading Chair, String and Vinyl, Window Sill Plants (request to join). Each has 4 rules and 3 posts from real seed people, using bundled photos. Member counts are the real member list lengths (6 to 8).
+- Suggested communities order: topics from followed tags, likes, saves and watch history first, then other public communities not joined; joined communities never appear; each appears once.

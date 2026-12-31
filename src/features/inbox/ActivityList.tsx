@@ -148,6 +148,12 @@ function localText(notification: InboxNotification, content: ContentItem | undef
           You followed <span className="font-medium text-text">@{targetHandle ?? 'someone'}</span>
         </>
       )
+    case 'community':
+      return (
+        <>
+          New post in <span className="font-medium text-text">{notification.detail ?? 'a community'}</span>
+        </>
+      )
     default:
       return <>You have new activity</>
   }

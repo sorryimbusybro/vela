@@ -9,6 +9,7 @@ import {
   House,
   ListVideo,
   Plus,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
@@ -89,6 +90,12 @@ export function SideRail() {
 
       <nav aria-label="Library" className="flex flex-col gap-1">
         <GroupLabel>Library</GroupLabel>
+        <RailItem
+          to="/communities"
+          icon={UsersRound}
+          label="Communities"
+          active={pathname === '/communities' || pathname.startsWith('/c/')}
+        />
         <RailItem to="/shelf" icon={Bookmark} label="Library" active={pathname === '/shelf'} />
         <RailItem
           to="/playlists"

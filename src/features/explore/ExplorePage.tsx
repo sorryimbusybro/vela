@@ -7,6 +7,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { MissingMedia } from '../../components/ui/MissingMedia'
 import { MOODS, type MoodId } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { suggestedCommunities } from '../../lib/communities'
 import { exploreFeed, type ExploreTopic } from '../../lib/discovery'
 import { formatCount } from '../../lib/format'
 import { contentPath } from '../../lib/links'
@@ -16,6 +17,7 @@ import { getTagCounts } from '../../lib/search'
 import { useAppState } from '../../store/appStore'
 import { getAllContent, getFeedSignals, getViewCount } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
+import { CommunityRow } from '../communities/communityUi'
 
 /** First paint shows 12 tiles, then the next 12 join as the grid scrolls. */
 const PAGE_SIZE = 12
@@ -197,6 +199,22 @@ export function ExplorePage() {
           </ChipLink>
         ))}
       </nav>
+
+      {topic.kind === 'foryou' && suggestedCommunities(state, 3).length > 0 ? (
+        <section aria-label="Suggested communities" className="px-4 pb-2 md:px-6">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-body-sm font-semibold text-text">Communities for you</h2>
+            <Link to="/communities" className="inline-flex h-11 items-center text-meta font-medium text-accent hover:underline">
+              See all communities
+            </Link>
+          </div>
+          <ul className="mt-1 flex flex-col divide-y divide-line rounded-md border border-line px-3">
+            {suggestedCommunities(state, 3).map((community) => (
+              <CommunityRow key={community.id} community={community} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {items.length === 0 ? (
         <EmptyState

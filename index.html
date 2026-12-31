@@ -21,8 +21,12 @@
       ;(function () {
         var dark = true
         try {
-          var raw = JSON.parse(localStorage.getItem('vela:v2') || '{}')
-          var settings = raw && raw.version === 2 && raw.state && raw.state.settings ? raw.state.settings : null
+          var raw = JSON.parse(localStorage.getItem('vela:v3') || '{}')
+          var settings = raw && raw.version === 3 && raw.state && raw.state.settings ? raw.state.settings : null
+          if (!settings) {
+            raw = JSON.parse(localStorage.getItem('vela:v2') || '{}')
+            settings = raw && raw.version === 2 && raw.state && raw.state.settings ? raw.state.settings : null
+          }
           var saved = settings ? settings.theme : null
           if (saved === 'light') dark = false
           else if (saved !== 'dark') dark = window.matchMedia('(prefers-color-scheme: dark)').matches
