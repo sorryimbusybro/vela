@@ -1,0 +1,53 @@
+name: Import payload
+
+on:
+  push:
+    paths:
+      - '.github/workflows/import-payload.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download parts
+        run: |
+          set -e
+          curl -sL -A "Mozilla/5.0" -o /tmp/p00 https://envs.sh/CMdyxE4K.bin
+          curl -sL -A "Mozilla/5.0" -o /tmp/p01 https://envs.sh/TnYp5HOV.bin
+          curl -sL -A "Mozilla/5.0" -o /tmp/p02 https://envs.sh/DaMcuJld.bin
+          curl -sL -A "Mozilla/5.0" -o /tmp/p03 https://envs.sh/vqCT6byc.bin
+          curl -sL -A "Mozilla/5.0" -o /tmp/p04 https://envs.sh/RNnbl4U0.bin
+          curl -sL -A "Mozilla/5.0" -o /tmp/p05 https://envs.sh/N1X01Rj7.bin
+          curl -sL -A "Mozilla/5.0" -o /tmp/p06 https://envs.sh/GLheMLzi.bin
+          curl -sL -A "Mozilla/5.0" -o /tmp/p07 https://envs.sh/C2GUol3s.bin
+          curl -sL -A "Mozilla/5.0" -o /tmp/p08 https://envs.sh/n7k9XmhO.bin
+          curl -sL -A "Mozilla/5.0" -o /tmp/p09 https://envs.sh/Zefu2Qvn.bin
+          cat > /tmp/sha.txt <<'EOF'
+          9e38cfd3eaa3048f8a6975bca4eba2b53b73a9ece5f2a400ec0685c6aea4af85  /tmp/p00
+          c02a1a93c99ed107d53aaee83d7fec538d1de5de794fa900a61a6726e2b4fdc2  /tmp/p01
+          706e27858d542ded0ece5ca178809395b25da1859ccb3d329ffd505fd56f997e  /tmp/p02
+          e35ed066828b8566bc2533f9d8f99a192e6e541aff8a89aa481555c5d4fd5e92  /tmp/p03
+          4f79ff0b9f3f7d754ebbcd4736efa9f72e7e17458ed43313d625fa4ed53af88c  /tmp/p04
+          8c7d077002cd6540f38dc227e9847eaa42735ec3ee12722cf111d563ea166116  /tmp/p05
+          0da2d13b23788d74234ed2a8daca24e3bcf0dde960ebeceb5e8ba1b2265da113  /tmp/p06
+          b168510dca2ef5f220a47f2d0ea32c5b034c5d22515f96d03a284f2c5d0869cf  /tmp/p07
+          7fca4d71e6761afbbeffc6eee342a41384836458e76c458133aad8ccd7cf39d0  /tmp/p08
+          09b7a21a157e0d568915f43cdd476b2bd8211c3fc35e1996a8371a1c4b1a059e  /tmp/p09
+          EOF
+          sha256sum -c /tmp/sha.txt
+      - name: Extract and publish
+        run: |
+          set -e
+          cat /tmp/p00 /tmp/p01 /tmp/p02 /tmp/p03 /tmp/p04 /tmp/p05 /tmp/p06 /tmp/p07 /tmp/p08 /tmp/p09 | tar xzf - -C .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/import-payload.yml
+          git add -A
+          git commit -q -m "Publish piece 27 payload: compact design pass, Gen Z add-on, security items"
+          git push origin HEAD:main
