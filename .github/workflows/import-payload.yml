@@ -1,0 +1,35 @@
+name: Import payload
+on:
+  push:
+    paths:
+      - .github/workflows/import-payload.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download parts
+        run: |
+          set -euo pipefail
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/p28p00 https://envs.sh/WYNH7aC6.bin
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/p28p01 https://envs.sh/ROn9v29s.bin
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/p28p02 https://envs.sh/LkXfYyCW.bin
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/p28p03 https://envs.sh/cKrHbQmR.bin
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/p28p04 https://envs.sh/OiEPpBTF.bin
+      - name: Verify and extract
+        run: |
+          set -euo pipefail
+          cat /tmp/p28p00 /tmp/p28p01 /tmp/p28p02 /tmp/p28p03 /tmp/p28p04 > /tmp/payload.tgz
+          echo "86312010e7bd2e4f45004ab98b179004513dba400514f99a546de60744c9560d  /tmp/payload.tgz" | sha256sum -c -
+          tar xzf /tmp/payload.tgz -C .
+          rm -f .github/workflows/import-payload.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish piece 28 payload: communities and groups"
+          git push origin HEAD:main
