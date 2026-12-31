@@ -21,14 +21,14 @@ export function ChatAttachSheet({ open, onClose, onPickPhoto, onSticker, onGif }
         title="Send in chat"
         description="Photo, sticker or GIF"
       >
-        <div className="flex flex-col gap-4 pb-1">
+        <div className="flex flex-col gap-3 pb-1">
           <button
             type="button"
             onClick={onPickPhoto}
             className="flex w-full items-center gap-3 rounded-[16px] border border-line bg-surface-2 px-3 py-3 text-left transition-colors duration-100 hover:bg-surface-3"
           >
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
-              <ImagePlus size={20} strokeWidth={1.75} />
+              <ImagePlus size={20} strokeWidth={1.8} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-body-sm font-semibold text-text">Photo</span>

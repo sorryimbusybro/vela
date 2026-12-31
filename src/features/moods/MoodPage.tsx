@@ -55,16 +55,16 @@ export function MoodPage() {
     <div className="mx-auto w-full max-w-[600px] pb-6">
       <header className="flex flex-col items-center px-4 pt-5 text-center">
         <span aria-hidden="true" className="grid size-[72px] place-items-center rounded-full border border-line bg-surface-2 text-accent">
-          <Icon size={30} strokeWidth={1.75} />
+          <Icon size={22} strokeWidth={1.8} />
         </span>
-        <h1 className="mt-3 text-title-2 text-text">{meta.label}</h1>
+        <h1 className="mt-3 text-title-1 text-text md:text-display">{meta.label}</h1>
         <p className="mt-0.5 max-w-[320px] text-body-sm text-text-2">{MOOD_COPY[meta.id]}</p>
         <p className="mt-1 text-meta tabular-nums text-text-2">
           {feed.length} {feed.length === 1 ? 'item' : 'items'}
         </p>
       </header>
 
-      <div className="mt-4 border-y border-line py-1">
+      <div className="mt-3 border-y border-line py-1">
         <MoodTabs active={meta.id} hrefFor={(next) => (next ? `/mood/${next}` : '/')} />
       </div>
 

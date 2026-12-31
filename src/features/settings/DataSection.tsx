@@ -64,9 +64,9 @@ function ActionRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+      className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-[120ms] ease-out hover:bg-surface-2"
     >
-      <Icon size={19} strokeWidth={1.75} aria-hidden="true" className={cn('shrink-0', danger ? 'text-danger' : 'text-text-2')} />
+      <Icon size={19} strokeWidth={1.8} aria-hidden="true" className={cn('shrink-0', danger ? 'text-danger' : 'text-text-2')} />
       <span className="min-w-0 flex-1">
         <span className={cn('block text-body', danger ? 'text-danger' : 'text-text')}>{label}</span>
         <span className="mt-0.5 block text-meta text-text-2">{description}</span>
@@ -154,19 +154,19 @@ export function DataSection() {
   return (
     <>
       <SettingsCard>
-        <div className="flex flex-col gap-1 px-4 py-3.5">
+        <div className="flex flex-col gap-1 px-4 py-2.5">
           <p className="text-body text-text">Export your data</p>
           <p className="text-meta text-text-2">
             Get one JSON file with your likes, saves, follows, comments, uploads, chats, watch history and settings from this
             device. It is built in the browser and saved straight to your device.
           </p>
         </div>
-        <div className="flex flex-col gap-2.5 px-4 py-3.5">
+        <div className="flex flex-col gap-2 px-4 py-2.5">
           <div>
             <Button
               variant="secondary"
               onClick={runExport}
-              icon={<Download size={18} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Download size={18} strokeWidth={1.8} aria-hidden="true" />}
               className="rounded-sm"
             >
               {exported ? 'Download again' : 'Download JSON'}
@@ -190,7 +190,7 @@ export function DataSection() {
       </SettingsCard>
 
       <SettingsCard>
-        <div className="flex flex-col gap-1 px-4 py-3.5">
+        <div className="flex flex-col gap-1 px-4 py-2.5">
           <p className="text-body text-text">Storage used</p>
           <p className="text-meta text-text-2">
             About {formatBytes(localBytes)} of app data in this browser

@@ -682,11 +682,11 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
           onClick={togglePlay}
           aria-label="Play video"
           className={cn(
-            'absolute left-1/2 top-1/2 z-10 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-scrim-strong/80 text-on-accent',
+            'absolute left-1/2 top-1/2 z-10 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-scrim-strong/80 text-on-accent',
             !reducedMotion && 'transition-transform duration-150 hover:scale-105',
           )}
         >
-          <Play size={30} fill="currentColor" className="translate-x-0.5" aria-hidden="true" />
+          <Play size={22} fill="currentColor" className="translate-x-0.5" aria-hidden="true" />
         </button>
       ) : null}
 
@@ -702,9 +702,9 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
           <button
             type="button"
             onClick={replay}
-            className="flex shrink-0 flex-col items-center gap-2 rounded-lg p-2 transition-colors duration-[120ms] hover:bg-on-accent/10 focus-visible:outline-2 focus-visible:outline-on-accent"
+            className="flex shrink-0 flex-col items-center gap-2 rounded-[10px] p-2 transition-colors duration-[120ms] hover:bg-on-accent/10 focus-visible:outline-2 focus-visible:outline-on-accent"
           >
-            <span className="grid size-12 place-items-center rounded-full border border-on-accent/60 bg-scrim-strong/70 sm:size-14">
+            <span className="grid size-9 place-items-center rounded-full border border-on-accent/60 bg-scrim-strong/70 sm:size-10">
               <RotateCcw size={22} aria-hidden="true" />
             </span>
             <span className="text-meta font-medium">Replay</span>

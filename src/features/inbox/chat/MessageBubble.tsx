@@ -330,7 +330,7 @@ export function MessageBubble({
     )
   } else if (kind === 'voice') {
     body = (
-      <div className={cn(shape, skin, 'px-2.5 py-2 text-[15px] leading-5')}>
+      <div className={cn(shape, skin, 'px-2.5 py-2 text-[14px] leading-5')}>
         {quoteBlock(true)}
         <VoiceNote message={message} mine={mine} />
       </div>
@@ -344,7 +344,7 @@ export function MessageBubble({
     )
   } else {
     body = (
-      <div className={cn(shape, skin, 'px-3.5 py-2 text-[15px] leading-5')}>
+      <div className={cn(shape, skin, 'px-3.5 py-2 text-[14px] leading-5')}>
         {quoteBlock(true)}
         <p className="whitespace-pre-wrap break-words">{message.text}</p>
       </div>

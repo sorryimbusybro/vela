@@ -16,6 +16,7 @@ import {
   Share2,
   ThumbsDown,
   ThumbsUp,
+  Check,
 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -29,6 +30,7 @@ import { SoundCredit } from '../../components/ui/SoundCredit'
 import { Switch } from '../../components/ui/Switch'
 import { TimeLimitBlock } from '../../components/ui/TimeLimitBlock'
 import { useToast } from '../../components/ui/Toast'
+import { useFollowAction } from '../../hooks/useFollowAction'
 import { SOUNDS_BY_ID } from '../../data/seed/sounds'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
@@ -104,9 +106,9 @@ function likeTotal(comment: Comment): number {
  * small gap for Share, Save, Remix and more. Each capsule is 36px tall with a 13px label,
  * the same weight and shape across the row, so Save reads as a real YouTube Save pill.
  */
-const CAPSULE_GROUP = 'inline-flex h-9 shrink-0 items-center rounded-full bg-surface-2'
+const CAPSULE_GROUP = 'inline-flex h-9 shrink-0 items-center rounded-sm bg-surface-2'
 const CAPSULE =
-  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-[13px] font-medium leading-none text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3 sm:px-3'
+  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-sm bg-surface-2 px-2.5 text-[13px] font-medium leading-none text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3 sm:px-3'
 const CAPSULE_HALF =
   'inline-flex h-9 items-center gap-1.5 px-2.5 text-[13px] font-medium leading-none text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3 sm:px-3'
 const CAPSULE_DIVIDER = 'h-5 w-px shrink-0 bg-line'
@@ -119,7 +121,7 @@ function UpNextCard({ video, listId }: { video: ContentItem; listId?: string }) 
   const to = listId ? `/watch/${video.id}?list=${listId}` : `/watch/${video.id}`
   return (
     <li>
-      <Link to={to} className="group -mx-1.5 flex gap-2.5 rounded-lg p-1.5 transition-colors duration-[120ms] hover:bg-surface-2">
+      <Link to={to} className="group -mx-1.5 flex gap-2.5 rounded-[10px] p-1.5 transition-colors duration-[120ms] hover:bg-surface-2">
         <div className="relative aspect-video w-[148px] shrink-0 overflow-hidden rounded-md bg-surface-2 xl:w-[168px]">
           <img src={media.posterUrl ?? media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
           {video.durationSec ? (
@@ -151,6 +153,7 @@ export function WatchPage() {
   const navigate = useNavigate()
   const state = useAppState()
   const toast = useToast()
+  const followAction = useFollowAction()
   const me = getSessionUser(state)
   const [shelfOpen, setShelfOpen] = useState(false)
   const [playlistOpen, setPlaylistOpen] = useState(false)
@@ -263,10 +266,8 @@ export function WatchPage() {
       : `${upNext.length} ${upNext.length === 1 ? 'video' : 'videos'} in queue`
 
   const toggleFollow = () => {
-    const next = actions.toggleFollow(author.id)
-    toast.show(next ? `Following ${author.name}` : `Unfollowed ${author.name}`, {
-      tone: next ? 'success' : 'default',
-    })
+    const next = followAction(author)
+    if (!next) return
   }
 
   const toggleBell = () => {
@@ -328,18 +329,18 @@ export function WatchPage() {
             </p>
           ) : null}
 
-          <div className="px-4 pt-3 lg:px-0 lg:pt-4">
+          <div className="px-4 pt-3 lg:px-0 lg:pt-3">
             {inPlaylist && playlist ? (
               <Link
                 to={`/playlists/${playlist.id}`}
                 className="mb-1.5 inline-flex items-center gap-1.5 rounded-sm text-meta font-medium text-accent hover:underline"
               >
-                <ListVideo size={15} strokeWidth={1.75} aria-hidden="true" />
+                <ListVideo size={15} strokeWidth={1.8} aria-hidden="true" />
                 Playing from {playlist.title} · {positionInPlaylist} of {inPlaylistCount}
               </Link>
             ) : null}
 
-            <h1 className="break-words text-[20px] font-semibold leading-[26px] tracking-[-0.005em] text-text">
+            <h1 className="break-words text-title-1 text-text md:text-display">
               {video.title ?? video.caption}
             </h1>
 
@@ -393,9 +394,9 @@ export function WatchPage() {
                   {video.duetOfId || video.stitchOfId ? (
                     <Link
                       to={sourceItem ? contentPath(sourceItem) : '#'}
-                      className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-accent-soft px-3 text-meta font-semibold text-accent hover:underline"
+                      className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-sm bg-accent-soft px-3 text-meta font-semibold text-accent hover:underline"
                     >
-                      {video.duetOfId ? <Columns2 size={14} strokeWidth={1.75} aria-hidden="true" /> : <Scissors size={14} strokeWidth={1.75} aria-hidden="true" />}
+                      {video.duetOfId ? <Columns2 size={14} strokeWidth={1.8} aria-hidden="true" /> : <Scissors size={14} strokeWidth={1.8} aria-hidden="true" />}
                       <span className="truncate">
                         {video.duetOfId ? 'Duet' : 'Stitch'} with @{sourceAuthorItem?.handle ?? 'creator'} · view source
                       </span>
@@ -407,9 +408,9 @@ export function WatchPage() {
                       <Link
                         key={entry.id}
                         to={contentPath(entry)}
-                        className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-surface-2 px-3 text-meta font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+                        className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-sm bg-surface-2 px-3 text-meta font-medium text-text-2 hover:bg-surface-3 hover:text-text"
                       >
-                        {entry.duetOfId ? <Columns2 size={14} strokeWidth={1.75} aria-hidden="true" /> : <Scissors size={14} strokeWidth={1.75} aria-hidden="true" />}
+                        {entry.duetOfId ? <Columns2 size={14} strokeWidth={1.8} aria-hidden="true" /> : <Scissors size={14} strokeWidth={1.8} aria-hidden="true" />}
                         <span className="truncate">
                           {entry.duetOfId ? 'Duet' : 'Stitch'} · @{relativeAuthor?.handle ?? 'someone'}
                         </span>
@@ -448,7 +449,14 @@ export function WatchPage() {
                     onClick={toggleFollow}
                     className="h-9 shrink-0 px-4"
                   >
-                    {following ? 'Followed' : 'Follow'}
+                    {following ? (
+                      <>
+                        <Check size={14} strokeWidth={2} aria-hidden="true" />
+                        Followed
+                      </>
+                    ) : (
+                      'Follow'
+                    )}
                   </Button>
                   {following ? (
                     <IconButton
@@ -459,9 +467,9 @@ export function WatchPage() {
                       className="-mr-1"
                     >
                       {notifying ? (
-                        <Bell size={17} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+                        <Bell size={17} strokeWidth={1.8} fill="currentColor" aria-hidden="true" />
                       ) : (
-                        <BellOff size={17} strokeWidth={1.75} aria-hidden="true" />
+                        <BellOff size={17} strokeWidth={1.8} aria-hidden="true" />
                       )}
                     </IconButton>
                   ) : null}
@@ -481,10 +489,10 @@ export function WatchPage() {
                   aria-pressed={liked}
                   aria-label={liked ? `Unlike video, ${formatCount(likeCount)} likes` : `Like video, ${formatCount(likeCount)} likes`}
                   onClick={() => actions.toggleLike(video.id)}
-                  className={cn(CAPSULE_HALF, 'rounded-l-full', liked && 'text-accent hover:text-accent')}
+                  className={cn(CAPSULE_HALF, 'rounded-l-sm', liked && 'text-accent hover:text-accent')}
                 >
                   <ThumbsUp size={18} strokeWidth={1.8} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
-                  <span className="tabular-nums" aria-live="polite">
+                  <span key={likeCount} className="count-roll tabular-nums" aria-live="polite">
                     {formatCount(likeCount)}
                   </span>
                 </button>
@@ -494,7 +502,7 @@ export function WatchPage() {
                   aria-pressed={disliked}
                   aria-label={disliked ? 'Remove dislike' : 'Dislike video'}
                   onClick={toggleDislike}
-                  className={cn(CAPSULE_HALF, 'rounded-r-full pr-3 sm:pr-3.5', disliked && 'text-accent hover:text-accent')}
+                  className={cn(CAPSULE_HALF, 'rounded-r-sm pr-3 sm:pr-3.5', disliked && 'text-accent hover:text-accent')}
                 >
                   <ThumbsDown size={18} strokeWidth={1.8} fill={disliked ? 'currentColor' : 'none'} aria-hidden="true" />
                 </button>
@@ -542,9 +550,9 @@ export function WatchPage() {
             </div>
 
             {/* Comments preview card: count, sort, composer entry and the top comments. */}
-            <section aria-labelledby="watch-comments-heading" className="mt-4 rounded-md border border-line bg-surface">
-              <div className="flex items-center justify-between gap-3 px-3.5 pt-3">
-                <h2 id="watch-comments-heading" className="flex items-baseline gap-1.5 text-body-strong text-text">
+            <section aria-labelledby="watch-comments-heading" className="comments-surface mt-2 border-y border-line">
+              <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-2.5">
+                <h2 id="watch-comments-heading" className="flex items-baseline gap-1.5 text-body font-semibold text-text">
                   Comments
                   <span className="text-meta font-normal tabular-nums text-text-2" aria-live="polite">
                     {commentCount}
@@ -553,7 +561,7 @@ export function WatchPage() {
                 <CommentSortCapsule value={previewSort} onChange={setPreviewSort} />
               </div>
 
-              <div className="flex items-center gap-2.5 px-3.5 py-3">
+              <div className="flex items-center gap-2.5 px-4 py-2.5">
                 <Avatar name={me.name} src={me.avatarUrl} size={32} alt="" />
                 <button
                   type="button"
@@ -563,14 +571,14 @@ export function WatchPage() {
                     setAnchorComment(null)
                     setCommentsOpen(true)
                   }}
-                  className="h-9 min-w-0 flex-1 truncate rounded-full border border-line bg-surface-2 px-3.5 text-left text-body-sm text-text-3 transition-colors duration-[120ms] hover:bg-surface-3 hover:text-text-2"
+                  className="h-10 min-w-0 flex-1 truncate rounded-[8px] border border-line bg-transparent px-3 text-left text-body text-text-3 transition-colors duration-[150ms] hover:bg-surface-2 hover:text-text-2"
                 >
                   Comment…
                 </button>
               </div>
 
               {previewComments.length === 0 ? (
-                <p className="border-t border-line px-3.5 py-3 text-body-sm text-text-2">
+                <p className="border-t border-line px-4 py-3 text-body-sm text-text-2">
                   No comments yet. Start the conversation.
                 </p>
               ) : (
@@ -585,11 +593,11 @@ export function WatchPage() {
                         <button
                           type="button"
                           onClick={() => openComment(comment.id)}
-                          className="flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors duration-[120ms] hover:bg-surface-2"
+                          className="flex w-full items-start gap-2.5 px-4 py-2.5 text-left transition-colors duration-[150ms] hover:bg-surface-2"
                         >
                           <Avatar name={commentAuthor.name} src={commentAuthor.avatarUrl} size={32} alt="" />
                           <span className="min-w-0 flex-1">
-                            <span className="flex flex-wrap items-center gap-x-1.5 text-meta text-text-2">
+                            <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] leading-[18px] text-meta text-text-2">
                               <span className="font-semibold text-text">{commentAuthor.name}</span>
                               {comment.authorId === video.authorId ? (
                                 <span className="rounded-xs bg-accent-soft px-1 py-px text-[10px] font-semibold uppercase leading-3 tracking-wide text-accent">
@@ -605,7 +613,7 @@ export function WatchPage() {
                                 </>
                               ) : null}
                             </span>
-                            <span className="mt-0.5 line-clamp-3 block whitespace-pre-wrap break-words text-body-sm leading-5 text-text">
+                            <span className="mt-0.5 line-clamp-3 block whitespace-pre-wrap break-words text-body leading-5 text-text">
                               {comment.text}
                             </span>
                             <span className="mt-1 flex flex-wrap items-center gap-x-2 text-meta text-text-2">
@@ -640,7 +648,7 @@ export function WatchPage() {
                     setAnchorComment(null)
                     setCommentsOpen(true)
                   }}
-                  className="flex w-full items-center justify-between gap-2 border-t border-line px-3.5 py-2.5 text-left text-body-sm font-semibold text-accent transition-colors duration-[120ms] hover:bg-surface-2"
+                  className="flex w-full items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-left text-body-sm font-semibold text-accent transition-colors duration-[150ms] hover:bg-surface-2"
                 >
                   View all {commentCount} {commentCount === 1 ? 'comment' : 'comments'}
                   <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
@@ -673,12 +681,12 @@ export function WatchPage() {
               to={`/playlists/${playlist.id}`}
               className="mb-2 inline-flex items-center gap-1.5 text-meta font-medium text-accent hover:underline"
             >
-              <ListVideo size={15} strokeWidth={1.75} aria-hidden="true" />
+              <ListVideo size={15} strokeWidth={1.8} aria-hidden="true" />
               Open {playlist.title}
             </Link>
           ) : null}
           {inPlaylist && isLastInPlaylist ? (
-            <div className="rounded-md border border-line bg-surface px-4 py-4">
+            <div className="rounded-md border border-line bg-surface px-4 py-3">
               <p className="text-body-sm font-medium text-text">End of playlist</p>
               <p className="mt-0.5 text-meta text-text-2">That was the last video in {playlist?.title}.</p>
               <Link
@@ -760,11 +768,11 @@ export function WatchPage() {
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} title="Video options" description={video.title ?? undefined}>
         <div role="menu" aria-label="Video options" className="flex flex-col pb-1">
           <button type="button" role="menuitem" onClick={toggleNotInterested} className={SHEET_ROW}>
-            <Flag size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Flag size={18} strokeWidth={1.8} aria-hidden="true" />
             {notInterested ? 'Undo "Not interested"' : 'Not interested'}
           </button>
           <button type="button" role="menuitem" onClick={() => void copyVideoLink()} className={SHEET_ROW}>
-            <Link2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Link2 size={18} strokeWidth={1.8} aria-hidden="true" />
             Copy link
           </button>
           <button
@@ -776,7 +784,7 @@ export function WatchPage() {
             }}
             className={SHEET_ROW}
           >
-            <Columns2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Columns2 size={18} strokeWidth={1.8} aria-hidden="true" />
             Duet with this video
           </button>
           <button
@@ -788,7 +796,7 @@ export function WatchPage() {
             }}
             className={SHEET_ROW}
           >
-            <Scissors size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Scissors size={18} strokeWidth={1.8} aria-hidden="true" />
             Stitch this video
           </button>
           <button
@@ -800,15 +808,15 @@ export function WatchPage() {
             }}
             className={SHEET_ROW}
           >
-            <ListPlus size={18} strokeWidth={1.75} aria-hidden="true" />
+            <ListPlus size={18} strokeWidth={1.8} aria-hidden="true" />
             Save to playlist
           </button>
           <Link to={`/u/${author.handle}`} onClick={() => setMoreOpen(false)} role="menuitem" className={SHEET_ROW}>
-            <BadgeCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+            <BadgeCheck size={18} strokeWidth={1.8} aria-hidden="true" />
             Open channel
           </Link>
           <button type="button" role="menuitem" onClick={reportVideo} className={SHEET_ROW}>
-            <Flag size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Flag size={18} strokeWidth={1.8} aria-hidden="true" />
             Report video
           </button>
         </div>

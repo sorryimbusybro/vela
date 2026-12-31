@@ -52,7 +52,7 @@ export function NotInterestedSheet({
               toast.show(reasonToast(reason.id, authorName, item.topic), { tone: 'success' })
             }}
           >
-            <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-text-2" />
+            <EyeOff size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-text-2" />
             <span className="min-w-0">
               <span className="block font-medium">{reason.label}</span>
               <span className="block text-meta text-text-2">{reason.help}</span>
@@ -87,21 +87,21 @@ export function WhyThisSheet({
   const topic = item.topic
   return (
     <Sheet open={open} onClose={onClose} title="Why am I seeing this?" description={item.title ?? item.caption.slice(0, 80)}>
-      <div className="flex flex-col gap-4 px-2 pb-2 pt-1">
+      <div className="flex flex-col gap-3 px-2 pb-2 pt-1">
         <p className="flex items-start gap-2.5 text-body text-text">
-          <HelpCircle size={18} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
+          <HelpCircle size={18} strokeWidth={1.8} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
           <span>{line}</span>
         </p>
         <button
           type="button"
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-line bg-surface-2 px-4 text-body-sm font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3"
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-line bg-surface-2 px-4 text-body-sm font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3"
           onClick={() => {
             actions.showFewerLikeThis(item.id, topic)
             onClose()
             toast.show(topic ? `You'll see fewer ${topic} posts.` : "You'll see fewer posts like this.", { tone: 'success' })
           }}
         >
-          <ThumbsDown size={18} strokeWidth={1.75} aria-hidden="true" />
+          <ThumbsDown size={18} strokeWidth={1.8} aria-hidden="true" />
           Show fewer like this
         </button>
         <p className="text-meta text-text-2">

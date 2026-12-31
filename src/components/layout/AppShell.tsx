@@ -48,13 +48,13 @@ export function AppShell() {
         Skip to content
       </a>
       <SideRail />
-      <div className="flex min-h-dvh flex-col md:pl-[76px] xl:pl-[232px]">
+      <div className="flex min-h-dvh flex-col md:pl-[68px] xl:pl-[216px]">
         <TopBar />
         <OfflineBar />
         <InstallBar aboveBottomBar={!hideBottomBar} />
         <main
           id="main"
-          className={hideBottomBar ? 'flex-1' : 'flex-1 pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0'}
+          className={hideBottomBar ? 'flex-1' : 'flex-1 pb-[calc(48px+env(safe-area-inset-bottom))] md:pb-0'}
         >
           {/* The shell and top bar stay instant; only the route body waits for its chunk. */}
           <Suspense fallback={<RouteSkeleton />}>

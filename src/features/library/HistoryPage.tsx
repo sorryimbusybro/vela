@@ -21,7 +21,7 @@ import {
 } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 
-const CARD = 'rounded-lg border border-line bg-surface'
+const CARD = 'rounded-[10px] border border-line bg-surface'
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -41,7 +41,7 @@ function HistoryRow({ item, position, duration, completed, updatedAt }: { item: 
         to={contentPath(item)}
         className="flex items-center gap-3 rounded-sm px-2 py-3 transition-colors duration-[120ms] ease-out hover:bg-surface-2"
       >
-        <span className="relative block h-14 w-24 shrink-0 overflow-hidden rounded-sm border border-line bg-surface-2">
+        <span className="relative block h-10 w-20 shrink-0 overflow-hidden rounded-sm border border-line bg-surface-2">
           {media ? (
             <img src={media.posterUrl ?? media.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
           ) : null}
@@ -87,7 +87,7 @@ export function HistoryPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[680px] px-4 pb-12 pt-4 md:px-0">
+    <div className="mx-auto w-full max-w-[680px] px-4 pb-12 pt-3 md:px-0">
       <h1 className="sr-only">Watch history</h1>
 
       <section aria-labelledby="history-list-heading" className="flex flex-col gap-3">
@@ -100,19 +100,19 @@ export function HistoryPage() {
           </div>
           {history.length > 0 ? (
             <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmClear(true)}>
-              <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
+              <Trash2 size={16} strokeWidth={1.8} aria-hidden="true" />
               Clear
             </Button>
           ) : null}
         </div>
 
-        <div className={cn(CARD, 'flex items-center justify-between gap-4 px-4 py-3.5')}>
+        <div className={cn(CARD, 'flex items-center justify-between gap-3 px-4 py-3.5')}>
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-body text-text">
               {paused ? (
-                <Pause size={16} strokeWidth={1.75} aria-hidden="true" className="text-text-2" />
+                <Pause size={16} strokeWidth={1.8} aria-hidden="true" className="text-text-2" />
               ) : (
-                <History size={16} strokeWidth={1.75} aria-hidden="true" className="text-text-2" />
+                <History size={16} strokeWidth={1.8} aria-hidden="true" className="text-text-2" />
               )}
               Pause history
             </p>
@@ -168,7 +168,7 @@ export function HistoryPage() {
           </h2>
           <p className="mt-0.5 text-body-sm text-text-2">Your daily recap from real activity. It starts again at midnight.</p>
         </div>
-        <div className={cn(CARD, 'px-4 py-4')}>
+        <div className={cn(CARD, 'px-4 py-3')}>
           {recap.seconds === 0 && recap.items.length === 0 && recap.likes + recap.comments + recap.saves === 0 ? (
             <p className="text-body-sm text-text-2">Nothing yet today. Watch a video or like a post and your recap fills in.</p>
           ) : (
@@ -182,7 +182,7 @@ export function HistoryPage() {
                 <Stat value={String(recap.saves)} label="Saves" />
               </div>
               <p className="mt-3 flex items-start gap-1.5 text-meta text-text-2">
-                <Clock size={14} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0" />
+                <Clock size={14} strokeWidth={1.8} aria-hidden="true" className="mt-0.5 shrink-0" />
                 {recap.seconds >= 60
                   ? `You have watched ${Math.round(recap.seconds / 60)} ${Math.round(recap.seconds / 60) === 1 ? 'minute' : 'minutes'} today.`
                   : 'Your watch time today is under a minute.'}{' '}
@@ -200,17 +200,17 @@ export function HistoryPage() {
           </h2>
           <p className="mt-0.5 text-body-sm text-text-2">A day counts when you watch for one minute. Two freeze days protect a missed day.</p>
         </div>
-        <div className={cn(CARD, 'px-4 py-4')}>
-          <div className="flex items-center gap-4">
+        <div className={cn(CARD, 'px-4 py-3')}>
+          <div className="flex items-center gap-3">
             <span
               key={streak.current}
               aria-hidden="true"
               className={cn(
-                'gentle-pop grid size-14 shrink-0 place-items-center rounded-full',
+                'gentle-pop grid size-10 shrink-0 place-items-center rounded-full',
                 streak.current > 0 ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-text-3',
               )}
             >
-              <Flame size={26} strokeWidth={1.75} />
+              <Flame size={20} strokeWidth={1.8} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-title-2 tabular-nums text-text">
@@ -228,7 +228,7 @@ export function HistoryPage() {
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between gap-3">
+          <div className="mt-3 flex items-center justify-between gap-3">
             <ol className="flex flex-1 items-center justify-between gap-1" aria-label="Last 7 days">
               {streak.days.map((day) => {
                 const when = new Date(`${day.day}T12:00:00`)
@@ -292,7 +292,7 @@ export function HistoryPage() {
                   badge.earned ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-text-3',
                 )}
               >
-                <Award size={18} strokeWidth={1.75} />
+                <Award size={18} strokeWidth={1.8} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className={cn('block text-body-sm font-semibold', badge.earned ? 'text-text' : 'text-text-2')}>
@@ -316,7 +316,7 @@ export function HistoryPage() {
           <p className="mt-0.5 text-body-sm text-text-2">Videos you watched on this date in an earlier year.</p>
         </div>
         {memories.length === 0 ? (
-          <div className={cn(CARD, 'px-4 py-4')}>
+          <div className={cn(CARD, 'px-4 py-3')}>
             <p className="text-body-sm text-text-2">
               No memories from this day yet. They appear here when you have watch history from an earlier year. Nothing is shown from
               anyone else.
@@ -334,7 +334,7 @@ export function HistoryPage() {
                         to={contentPath(item)}
                         className="flex items-center gap-3 rounded-sm px-2 py-2.5 transition-colors duration-[120ms] ease-out hover:bg-surface-2"
                       >
-                        <span className="block h-11 w-16 shrink-0 overflow-hidden rounded-sm border border-line bg-surface-2">
+                        <span className="block h-10 w-16 shrink-0 overflow-hidden rounded-sm border border-line bg-surface-2">
                           {item.media[0] ? (
                             <img
                               src={item.media[0].posterUrl ?? item.media[0].url}
@@ -357,7 +357,7 @@ export function HistoryPage() {
       </section>
 
       <Sheet open={confirmClear} onClose={() => setConfirmClear(false)} title="Clear watch history?" className="md:max-w-[440px]">
-        <div className="flex flex-col gap-4 px-2 pb-2">
+        <div className="flex flex-col gap-3 px-2 pb-2">
           <p className="text-body-sm text-text-2">
             This removes every video in your watch history and your saved playback positions. Your likes, saves, badges and screen-time
             totals stay.
@@ -367,7 +367,7 @@ export function HistoryPage() {
               Keep history
             </Button>
             <Button type="button" variant="primary" size="sm" onClick={clearHistory}>
-              <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+              <RotateCcw size={16} strokeWidth={1.8} aria-hidden="true" />
               Clear watch history
             </Button>
           </div>

@@ -472,3 +472,87 @@ See `PLAN.md` for the route list. Rules:
 4. Do not show both a rail and a bottom bar.
 5. Do not add a gesture without a visible button twin.
 6. Do not fill space with fake data or lorem ipsum.
+## 14. Compact pass (piece 27)
+
+Source: research sheet `vela-research-compact-ui.md` (2026-12-30) plus the Gen Z add-on of the same day. The numbers from Instagram, YouTube, X and TikTok below are estimates from screenshots and teardowns. Treat them as targets, not facts.
+
+### 14.1 Research numbers and Vela values
+
+| Item | Instagram | YouTube | X | TikTok | Vela (piece 27) |
+|---|---|---|---|---|---|
+| Top bar | ~48 | ~56 | 52-56 | 48-56 | 48 + 1px line (49 measured) |
+| Tabs / mood row | ~44 | ~48 | ~44 | 44-48 | 44 home tabs, 32 mood chips |
+| Bottom bar | ~49 | ~56 | 49-52 | 49-56 | 48 + 1px line (49 measured) |
+| Body text | 14 | 14-16 | 15 | 14-16 | 14 |
+| Secondary text | 12-13 | 12-13 | 13 | 12-13 | 12 (meta), 13 (body-sm) |
+| Caption | 13-14 | 12 | 13 | 14 | 14 (posts), 13 (cards) |
+| Chips | 28-32 | 32 | 30-32 | 28-32 | 32 (trending chips 32, sort pills 30) |
+| Buttons | 32-36 | 36-40 | 32-36 | 40-44 | 32 small, 36 medium (primary), 40 large |
+| Radius (controls) | 8 | 8-12 | 8 | 4-8 | 8 (rows, fields, chips, buttons), 10 (sheets, media) |
+| Icons | 20-24 | 24 | 18-20 | 24-28 | 20 (nav 22), 1.8 stroke |
+| Avatar (feed) | 32 | 32-40 | 40-48 | 48-56 | 32 |
+| Gutter | 12-16 | 12-16 | 12-16 | 12-16 | 16 (14 at 320) |
+| Row padding | 10-14 | 8-12 | ~12 | 8-12 | 10-12 |
+| Page title | - | - | - | - | 16 phone, 20 at 768+ |
+| Section heading | - | - | - | - | 16 |
+
+### 14.2 Rules from this pass
+
+- **One accent.** Burgundy `#7E1F31` in light and dark (dark text accent `#B84A5E`). No second accent colour.
+- **No capsule buttons.** Controls use 6 to 10px corners. Avatars stay round. Pills as long rounded rows are gone.
+- **Type.** Body 14, secondary 12 to 13, page titles 16 on phone and 20 at 768px, section headings 16, card titles 13 to 14. No 18px body.
+- **Lines, not boxes.** 1px neutral lines, no card shadows, no gradients, no glass. Home cards and list rows sit on the page.
+- **Inputs never glow.** A text field never shows a ring on tap or focus. The 2px accent ring shows for keyboard focus only (`:focus-visible`).
+- **Top bar is fixed in place.** It stays at the top at every scroll position, no hide, no animation. It has the Grand Hotel "Vela" wordmark, search and messages, and no app icon.
+- **Gutter.** One 16px page gutter on every screen, 14px on 320 wide phones. Every card, heading and divider starts on that line.
+- **Tap targets.** Every icon button keeps a 44px invisible tap area even when the glyph is 20 to 22px.
+- **Motion.** 160 to 300ms. Every animation turns off under reduced motion. No tap sounds.
+
+### 14.3 Gen Z's five choices
+
+1. Hashtags stay inline inside the 2-line caption clamp.
+2. The sound disc shows on phones only and is hidden at 768px and up.
+3. Following is the last mood chip and filters Home to accounts you follow (Home still opens on For you).
+4. The search field has 6px corners.
+5. Explore and Trending headings are 16px on phones and 20px on desktop.
+
+### 14.4 Home "You might like" (add-on)
+
+The grey 3-column card is gone. After the 12th Mix card a plain row shows three 3:4 thumbs in a tight grid, one 13px title line each, a 13px "You might like" heading and the quiet "Not for me" action. No card box, no "Because" line per item, no cut off column. Measured height dropped from 443px to 330px at 390 wide.
+
+### 14.5 Comments (add-on)
+
+- Background is pure white (`#FFFFFF`) in light and pure black (`#000000`) in dark, like X and YouTube. The sheet uses the same surface as the comment list, with one 1px top line and no rounded grey box.
+- Row: 32px avatar, 13px bold name, 14px comment under the name, 12px time and Reply inline, 18px heart on the right with a 12px count. Long press or right click opens the actions menu. Tap does nothing loud.
+- Sort: plain "Top" and "Newest" pills, 30px high, 6px corners, no track.
+- Composer: 40px field, 14px text, 1px line, transparent fill, no glow. Send 36px.
+- Replies indent 36px with a thin left thread line.
+- Watch preview and the Post inline comments use the same surface and row.
+
+### 14.6 Quiet dopamine
+
+- Double tap heart pops at the tap point for about 220ms (small burst 700ms, no confetti, no sound).
+- Counts roll 200ms when they change. K and M numbers.
+- Like, save and follow icons spring 1 to 1.18 to 1 in 220ms, burgundy.
+- `navigator.vibrate(8)` on Android for like, save and follow (silent where unsupported).
+- Follow flips to Followed with a check. A 3.5s toast says "You will see more from @handle" with Undo.
+- Red dot badges are 16px and still, with a 1s bounce only when the count goes up.
+- New items get a small burgundy "New" dot; a "New posts" chip slides in (200ms) and scrolls back to the top.
+- Posting shows the success check and "Posted", then opens the new post. Saving to a shelf keeps the Saved state.
+- Empty states are one small icon, a 14px title, one 13px line and a 32px button. Skeletons keep the card shape.
+
+### 14.7 Security items
+
+- `index.html` carries a Content Security Policy meta tag (`default-src 'self'`, self scripts and styles with inline styles allowed for the theme script, images and media from self, data and blob, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`).
+- Every `target="_blank"` link has `rel="noopener noreferrer"` (and `nofollow ugc` on the profile link).
+- Every text field has a `maxLength` cap: shared `Input` defaults to 200, display name 40, handle 25, bio 150, link 200, search 100, sound search 60, quote 500, comment 500, chat and captions keep their own limits.
+- Saved state reads (`vela:v2` in `src/lib/storage.ts` and the inline theme script) are wrapped in try/catch and validate the envelope version and shape, so corrupt data falls back to the seed instead of blanking the app.
+
+### 14.8 Measured values (dev build, 2026-12-31)
+
+- Top bar 49px on Home, Watch, Explore, Inbox, Profile and Settings at 390 and 1440. Bottom bar 49px where shown.
+- Page titles: 16px on phones, 20px at 768px and up (Watch, Explore, Trending, Profile, Mood, Tag). Home tabs 44px, mood chips 32px, trend chips 32px, sort pills 30px.
+- Primary and follow buttons 36px, small chips 32px, search field 40px with 6px corners, comment composer 40px.
+- Body 14px, secondary 12 to 13px, meta 11 to 12px on every screen.
+- Gutter 16px at 390, 768 and 1440, 14px at 320. Horizontal overflow 0 at 320, 390, 768 and 1440 on Home, Watch, Shorts, Explore, Inbox, Profile and Settings.
+- Console errors 0 in all screenshot and measurement runs.

@@ -59,7 +59,7 @@ export function AddToPlaylistSheet({ item, open, onClose }: AddToPlaylistSheetPr
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggle(playlist.id, playlist.title)}
-                  className="flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+                  className="flex h-10 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
                 >
                   <span className="min-w-0 flex-1 truncate">{playlist.title}</span>
                   <span className="text-meta tabular-nums text-text-2">
@@ -105,9 +105,9 @@ export function AddToPlaylistSheet({ item, open, onClose }: AddToPlaylistSheetPr
         <button
           type="button"
           onClick={() => setCreating(true)}
-          className="mt-1 flex h-12 w-full items-center gap-3 rounded-sm border-t border-line px-2 text-left text-body font-medium text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+          className="mt-1 flex h-10 w-full items-center gap-3 rounded-sm border-t border-line px-2 text-left text-body font-medium text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2"
         >
-          <Plus size={20} strokeWidth={1.75} aria-hidden="true" />
+          <Plus size={20} strokeWidth={1.8} aria-hidden="true" />
           New playlist
         </button>
       )}

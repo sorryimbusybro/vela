@@ -7,7 +7,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'dan
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const BASE =
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-[transform,background-color,color,border-color,opacity] duration-[120ms] ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-[0.38] aria-disabled:pointer-events-none aria-disabled:opacity-[0.38]'
+  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm font-semibold transition-[transform,background-color,color,border-color,opacity] duration-[120ms] ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-[0.38] aria-disabled:pointer-events-none aria-disabled:opacity-[0.38]'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-accent-fill text-on-accent hover:bg-accent-fill-hover active:bg-accent-fill-press',
@@ -18,9 +18,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
 }
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: 'h-8 rounded-full px-3.5 text-meta font-semibold',
-  md: 'h-11 px-5 text-body-strong md:h-10',
-  lg: 'h-12 px-6 text-body-strong',
+  sm: 'h-8 px-3 text-meta font-semibold',
+  md: 'h-9 px-3.5 text-body-sm font-semibold',
+  lg: 'h-10 px-4 text-body-sm font-semibold',
 }
 
 export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', className?: string): string {

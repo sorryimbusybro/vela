@@ -62,19 +62,19 @@ export function PostPage() {
 
   return (
     <div className="min-h-dvh bg-bg text-text">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-line bg-bg px-2">
+      <header className="sticky top-0 z-30 flex h-10 items-center gap-1 border-b border-line bg-bg px-2">
         <button
           type="button"
           onClick={goBack}
           aria-label="Go back"
-          className="grid size-11 place-items-center rounded-full text-text transition-colors duration-[120ms] hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          className="grid size-9 place-items-center rounded-sm text-text transition-colors duration-[120ms] hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         >
-          <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </button>
-        <h1 className="text-[16px] font-semibold leading-6 text-text">Post</h1>
+        <h1 className="truncate text-title-1 text-text md:text-display">Post</h1>
       </header>
 
-      <div className="mx-auto w-full max-w-[600px] pb-[calc(16px+env(safe-area-inset-bottom))] md:px-4 md:pt-4">
+      <div className="mx-auto w-full max-w-[600px] pb-[calc(16px+env(safe-area-inset-bottom))] md:px-4 md:pt-3">
         <PostCard
           item={item}
           eager

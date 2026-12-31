@@ -21,7 +21,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-[120ms] ease-out disabled:pointer-events-none disabled:opacity-[0.38]',
+        'relative inline-flex h-6 w-10 shrink-0 items-center rounded-sm border transition-colors duration-[120ms] ease-out disabled:pointer-events-none disabled:opacity-[0.38]',
         checked ? 'border-accent-fill bg-accent-fill' : 'border-line-strong bg-surface-3',
       )}
     >

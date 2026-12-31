@@ -163,10 +163,10 @@ function QuietHoursBlock({ paused }: { paused: boolean }) {
     'h-10 rounded-sm border border-line bg-surface-2 px-2.5 text-body-sm tabular-nums text-text'
   return (
     <div className="flex flex-col gap-3 px-4 py-3.5" data-setting="quietHours">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-body text-text">
-            <Moon size={16} strokeWidth={1.75} aria-hidden="true" className="text-text-2" />
+            <Moon size={16} strokeWidth={1.8} aria-hidden="true" className="text-text-2" />
             Quiet hours
           </p>
           <p className="mt-0.5 text-meta text-text-2">

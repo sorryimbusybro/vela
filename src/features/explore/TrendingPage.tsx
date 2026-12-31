@@ -47,7 +47,7 @@ function TrendThumb({ entry }: { entry: TrendEntry }) {
   }
   return (
     <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-text-2">
-      <Icon size={18} strokeWidth={1.75} />
+      <Icon size={18} strokeWidth={1.8} />
     </span>
   )
 }
@@ -72,7 +72,7 @@ function TrendRow({ entry, rank }: { entry: TrendEntry; rank: number }) {
           <span className="block truncate text-meta text-text-3">{entry.sub}</span>
           <span className="mt-0.5 block text-meta text-text-2">{entry.why}</span>
         </span>
-        <ChevronRight size={18} strokeWidth={1.75} className="shrink-0 text-text-3" aria-hidden="true" />
+        <ChevronRight size={18} strokeWidth={1.8} className="shrink-0 text-text-3" aria-hidden="true" />
       </Link>
     </li>
   )
@@ -125,7 +125,7 @@ export function TrendingPage() {
     <div className="mx-auto w-full max-w-[760px] pb-16">
       <header className="px-4 pt-3 md:px-4">
         <div className="flex items-baseline gap-2">
-          <h1 className="text-[16px] font-semibold leading-6 text-text">Trending</h1>
+          <h1 className="text-title-1 text-text md:text-display">Trending</h1>
           <span className="text-meta tabular-nums text-text-3">{board.posts.length} posts</span>
         </div>
         <p role="status" aria-live="polite" className="mt-0.5 text-meta text-text-3">
@@ -134,7 +134,7 @@ export function TrendingPage() {
       </header>
 
       {/* Window switch: plain text with an underline, like the Home Mix row. */}
-      <nav aria-label="Trending window" className="no-scrollbar mt-2 flex h-11 items-stretch overflow-x-auto border-b border-line px-4 md:px-4">
+      <nav aria-label="Trending window" className="no-scrollbar mt-2 flex h-10 items-stretch overflow-x-auto border-b border-line px-4 md:px-4">
         {WINDOWS.map((entry) => {
           const selected = entry.id === win
           return (
@@ -150,7 +150,7 @@ export function TrendingPage() {
                   : 'font-medium text-text-2 hover:text-text',
               )}
             >
-              {entry.id === 'rising' ? <TrendingUp size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
+              {entry.id === 'rising' ? <TrendingUp size={14} strokeWidth={1.8} aria-hidden="true" /> : null}
               {entry.label}
             </button>
           )
@@ -187,7 +187,7 @@ export function TrendingPage() {
           return (
             <section key={group.key} aria-label={`${group.title} trending`} className="mt-3">
               <h2 className="flex items-center gap-1.5 border-b border-line px-4 pb-1.5 pt-2 text-body-sm font-semibold text-text md:px-4">
-                <group.icon size={15} strokeWidth={1.75} className="text-text-3" aria-hidden="true" />
+                <group.icon size={15} strokeWidth={1.8} className="text-text-3" aria-hidden="true" />
                 {group.title}
                 <span className="text-meta font-normal tabular-nums text-text-3">{entries.length}</span>
               </h2>
@@ -205,7 +205,7 @@ export function TrendingPage() {
         })
       )}
 
-      <p className="mt-6 border-t border-line px-4 pt-4 text-meta text-text-3 md:px-4">
+      <p className="mt-6 border-t border-line px-4 pt-3 text-meta text-text-3 md:px-4">
         Why these numbers: views are the bundled demo views plus views on this device, and likes work the same way. “Posts” counts posts, shorts and
         videos created in the window. Change compares the window with the same length right before it; “new” means nothing matched in that earlier
         window. Rising lists entries that are up at least 10% or are new with real posts. Nothing here is estimated.

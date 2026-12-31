@@ -51,7 +51,7 @@ function Caption({ text }: { text: string }) {
 // The comment sheet is its own chunk and lives on the full screen post page.
 
 const MENU_ROW =
-  'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
+  'flex h-10 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
 
 function PostMedia({
   item,
@@ -187,7 +187,7 @@ function PostMedia({
             aria-label={`Previous photo, ${authorName}`}
             onClick={() => goTo(index - 1)}
             disabled={index === 0}
-            className="absolute left-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-bg text-text transition-opacity duration-150 hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-0 md:grid"
+            className="absolute left-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-sm border border-line bg-bg text-text transition-opacity duration-150 hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-0 md:grid"
           >
             <ChevronLeft size={20} aria-hidden="true" />
           </button>
@@ -196,7 +196,7 @@ function PostMedia({
             aria-label={`Next photo, ${authorName}`}
             onClick={() => goTo(index + 1)}
             disabled={index === media.length - 1}
-            className="absolute right-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-bg text-text transition-opacity duration-150 hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-0 md:grid"
+            className="absolute right-2 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-sm border border-line bg-bg text-text transition-opacity duration-150 hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-0 md:grid"
           >
             <ChevronRight size={20} aria-hidden="true" />
           </button>
@@ -259,7 +259,7 @@ function QuotedCard({ quotedId }: { quotedId: string }) {
           height={48}
           loading="lazy"
           decoding="async"
-          className="size-12 shrink-0 rounded-sm object-cover"
+          className="size-9 shrink-0 rounded-sm object-cover"
         />
       ) : null}
     </Link>
@@ -271,10 +271,13 @@ export function PostCard({
   eager = false,
   detail = false,
   onComments,
+  isNew = false,
 }: {
   item: ContentItem
   eager?: boolean
   detail?: boolean
+  /** Arrived after the feed first opened: show a small New dot next to the time. */
+  isNew?: boolean
   /** On the full screen post page the comments sit below the post; the button scrolls to them. */
   onComments?: () => void
 }) {
@@ -371,6 +374,12 @@ export function PostCard({
           </div>
           <p className="truncate text-meta text-text-2">
             @{author.handle} · <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
+            {isNew ? (
+              <span className="ml-1.5 inline-flex items-center gap-1 align-middle text-meta font-semibold text-accent">
+                <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+                New
+              </span>
+            ) : null}
           </p>
         </div>
         <IconButton
@@ -380,7 +389,7 @@ export function PostCard({
           onClick={() => setMenuOpen(true)}
           className="-mr-1.5 text-text-2"
         >
-          <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
+          <MoreHorizontal size={20} strokeWidth={1.8} aria-hidden="true" />
         </IconButton>
       </header>
 
@@ -411,13 +420,13 @@ export function PostCard({
           className={actionClass(liked)}
         >
           <Heart
-            size={22}
-            strokeWidth={1.75}
+            size={20}
+            strokeWidth={1.8}
             fill={liked ? 'currentColor' : 'none'}
             aria-hidden="true"
             className={cn(likePop && 'like-pop')}
           />
-          <span className="text-meta font-medium tabular-nums" aria-live="polite">
+          <span key={likeCount} className="count-roll text-meta font-medium tabular-nums" aria-live="polite">
             {formatCount(likeCount)}
           </span>
         </button>
@@ -432,8 +441,8 @@ export function PostCard({
           }}
           className={actionClass(false)}
         >
-          <MessageCircle size={22} strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-meta font-medium tabular-nums">{formatCount(comments.length)}</span>
+          <MessageCircle size={20} strokeWidth={1.8} aria-hidden="true" />
+          <span key={comments.length} className="count-roll text-meta font-medium tabular-nums">{formatCount(comments.length)}</span>
         </button>
         <button
           type="button"
@@ -442,7 +451,7 @@ export function PostCard({
           onClick={toggleRepost}
           className={actionClass(reposted)}
         >
-          <Repeat2 size={22} strokeWidth={1.75} aria-hidden="true" />
+          <Repeat2 size={20} strokeWidth={1.8} aria-hidden="true" />
           <span className="text-meta font-medium tabular-nums">{formatCount(repostCount)}</span>
         </button>
         <button
@@ -452,7 +461,7 @@ export function PostCard({
           onClick={() => setShareOpen(true)}
           className={actionClass(false)}
         >
-          <Share2 size={21} strokeWidth={1.75} aria-hidden="true" />
+          <Share2 size={20} strokeWidth={1.8} aria-hidden="true" />
           <span className={cn('text-meta font-medium', ACTION_LABEL)}>Share</span>
         </button>
         <button
@@ -462,7 +471,7 @@ export function PostCard({
           onClick={() => setShelfOpen(true)}
           className={cn(actionClass(saved), 'ml-auto')}
         >
-          <Bookmark size={22} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+          <Bookmark size={20} strokeWidth={1.8} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
           <span className={cn('text-meta font-medium', ACTION_LABEL)}>{saved ? 'Saved' : 'Save'}</span>
         </button>
       </div>
@@ -484,7 +493,7 @@ export function PostCard({
               setWhyOpen(true)
             }}
           >
-            <HelpCircle size={18} strokeWidth={1.75} aria-hidden="true" />
+            <HelpCircle size={18} strokeWidth={1.8} aria-hidden="true" />
             Why am I seeing this?
           </button>
           <button
@@ -495,7 +504,7 @@ export function PostCard({
               hidePost()
             }}
           >
-            <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
+            <EyeOff size={18} strokeWidth={1.8} aria-hidden="true" />
             {hidden ? 'Undo not interested' : 'Not interested'}
           </button>
           <button
@@ -506,7 +515,7 @@ export function PostCard({
               void copyLink()
             }}
           >
-            <Link2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Link2 size={18} strokeWidth={1.8} aria-hidden="true" />
             Copy link
           </button>
         </div>

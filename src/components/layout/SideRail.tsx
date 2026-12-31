@@ -35,12 +35,12 @@ function RailItem({ to, icon: Icon, label, active, badge = 0 }: RailItemProps) {
       aria-current={active ? 'page' : undefined}
       className={cn(
         'flex w-full items-center text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text active:bg-surface-3',
-        'flex-col justify-center gap-1 rounded-[10px] px-1 py-2 text-[10px] font-medium leading-[14px]',
-        'xl:h-10 xl:flex-row xl:justify-start xl:gap-3 xl:rounded-[10px] xl:px-3 xl:py-0 xl:text-body-sm',
+        'flex-col justify-center gap-1 rounded-[8px] px-1 py-1.5 text-[10px] font-medium leading-[14px]',
+        'xl:h-9 xl:flex-row xl:justify-start xl:gap-2.5 xl:rounded-[8px] xl:px-2.5 xl:py-0 xl:text-body-sm',
         active && 'bg-accent-soft font-semibold text-accent hover:bg-accent-soft hover:text-accent active:bg-accent-soft xl:font-semibold',
       )}
     >
-      <Icon size={20} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" className="size-6 shrink-0 xl:size-5" />
+      <Icon size={20} strokeWidth={active ? 2 : 1.8} aria-hidden="true" className="size-5 shrink-0" />
       <span className="min-w-0 flex-1 truncate text-center xl:text-left">{label}</span>
       {badge > 0 ? (
         <Badge variant="count" count={badge} label={`${badge} unread`} className="hidden xl:inline-flex" />
@@ -50,7 +50,7 @@ function RailItem({ to, icon: Icon, label, active, badge = 0 }: RailItemProps) {
 }
 
 function GroupLabel({ children }: { children: string }) {
-  return <p className="hidden px-3 pb-1 pt-2 text-[12px] font-medium leading-4 text-text-3 xl:block">{children}</p>
+  return <p className="hidden px-2.5 pb-0.5 pt-1.5 text-[11px] font-medium leading-4 text-text-3 xl:block">{children}</p>
 }
 
 export function SideRail() {
@@ -63,17 +63,17 @@ export function SideRail() {
   const youActive = ['/profile', `/u/${me.handle}`, `/u/${me.id}`, `/@${me.handle}`, `/@${me.id}`].includes(pathname)
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[76px] flex-col gap-2 overflow-y-auto border-r border-line bg-bg px-2 pb-4 md:flex xl:w-[232px] xl:px-3">
-      <Link to="/" aria-label="Vela home" className="flex h-16 shrink-0 items-center justify-center xl:justify-start xl:px-2">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[68px] flex-col gap-1.5 overflow-y-auto border-r border-line bg-bg px-2 pb-3 md:flex xl:w-[216px] xl:px-2.5">
+      <Link to="/" aria-label="Vela home" className="flex h-12 shrink-0 items-center justify-center xl:justify-start xl:px-2">
         <span className="xl:hidden">
-          <SailMark size={28} />
+          <SailMark size={24} />
         </span>
         <span className="hidden xl:inline-flex">
           <Logo />
         </span>
       </Link>
 
-      <nav aria-label="Primary" className="flex flex-col gap-2">
+      <nav aria-label="Primary" className="flex flex-col gap-1">
         <RailItem to="/" icon={House} label="Home" active={pathname === '/'} />
         <RailItem to="/shorts" icon={Clapperboard} label="Shorts" active={pathname.startsWith('/shorts')} />
         <RailItem to="/upload" icon={Plus} label="Create" active={pathname === '/upload'} />
@@ -87,7 +87,7 @@ export function SideRail() {
         <RailItem to="/profile" icon={CircleUserRound} label="You" active={youActive} />
       </nav>
 
-      <nav aria-label="Library" className="flex flex-col gap-2">
+      <nav aria-label="Library" className="flex flex-col gap-1">
         <GroupLabel>Library</GroupLabel>
         <RailItem to="/shelf" icon={Bookmark} label="Library" active={pathname === '/shelf'} />
         <RailItem
@@ -116,7 +116,7 @@ export function SideRail() {
         />
       </nav>
 
-      <nav aria-label="Moods" className="flex flex-col gap-2">
+      <nav aria-label="Moods" className="flex flex-col gap-1">
         <GroupLabel>Moods</GroupLabel>
         {MOODS.map((mood) => (
           <RailItem

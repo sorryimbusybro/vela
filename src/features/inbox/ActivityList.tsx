@@ -246,7 +246,7 @@ export function ActivityList() {
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
-            <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
+            <MoreHorizontal size={20} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
           {menuOpen ? (
             <>
@@ -269,7 +269,7 @@ export function ActivityList() {
                   onClick={markAllRead}
                   className="flex h-10 w-full items-center gap-2 rounded-sm px-2.5 text-left text-body-sm text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-[0.38]"
                 >
-                  <CheckCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <CheckCheck size={18} strokeWidth={1.8} aria-hidden="true" />
                   Mark all as read
                 </button>
               </div>
@@ -355,14 +355,14 @@ export function ActivityList() {
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        className="size-11 shrink-0 rounded-sm border border-line object-cover"
+                        className="size-9 shrink-0 rounded-sm border border-line object-cover"
                       />
                     ) : null}
                     {unread ? <span className="size-2 shrink-0 rounded-full bg-accent" role="img" aria-label="Unread" /> : null}
                   </>
                 )
                 const rowClass =
-                  'flex w-full items-center gap-3 rounded-sm py-3 text-left transition-colors duration-[120ms] ease-out hover:bg-surface-2'
+                  'flex w-full items-center gap-2.5 rounded-sm py-2.5 text-left transition-colors duration-[120ms] ease-out hover:bg-surface-2'
                 const markGroup = () => actions.markNotificationsRead(group.items.map((entry) => entry.id))
                 const ariaLabel = grouped ? `${actors.map((entry) => `@${entry.handle}`).join(', ')} liked your ${word}${unread ? ', unread' : ''}` : undefined
                 return (

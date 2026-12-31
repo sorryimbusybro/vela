@@ -1,4 +1,4 @@
-import { BadgeCheck, ChevronRight, Hash, Pause, Play, SlidersHorizontal } from 'lucide-react'
+import { BadgeCheck, Check, ChevronRight, Hash, Pause, Play, SlidersHorizontal } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { MissingMedia } from '../../components/ui/MissingMedia'
@@ -7,6 +7,7 @@ import { contentPath } from '../../lib/links'
 import { isMediaMissing } from '../../lib/mediaState'
 import { toggleSound, usePlayingSoundId } from '../../lib/soundPlayer'
 import { actions, useAppState } from '../../store/appStore'
+import { useFollowAction } from '../../hooks/useFollowAction'
 import { followerCountWithLocal, getAllContent, getUser, getViewCount, isFollowing } from '../../store/selectors'
 import type { ContentItem, Sound, User } from '../../types/models'
 
@@ -129,8 +130,8 @@ export function TagRow({ tag, count, onOpen }: { tag: string; count: number; onO
         onClick={onOpen}
         className="flex items-center gap-3 px-4 py-2.5 transition-colors duration-[120ms] ease-out hover:bg-surface-2 md:px-3"
       >
-        <span className="grid size-11 shrink-0 place-items-center rounded-sm border border-line bg-surface-2 text-text">
-          <Hash size={20} strokeWidth={1.75} aria-hidden="true" />
+        <span className="grid size-9 shrink-0 place-items-center rounded-sm border border-line bg-surface-2 text-text">
+          <Hash size={20} strokeWidth={1.8} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body-sm font-semibold text-text">#{tag}</span>
@@ -138,7 +139,7 @@ export function TagRow({ tag, count, onOpen }: { tag: string; count: number; onO
             {count} {count === 1 ? 'post' : 'posts'}
           </span>
         </span>
-        <ChevronRight size={18} strokeWidth={1.75} className="shrink-0 text-text-3" aria-hidden="true" />
+        <ChevronRight size={18} strokeWidth={1.8} className="shrink-0 text-text-3" aria-hidden="true" />
       </Link>
     </li>
   )
@@ -154,7 +155,7 @@ export function SoundRow({ sound, localCount }: { sound: Sound; localCount?: num
     <li className="px-4 py-2.5 md:px-3">
       <div className="flex items-center gap-3">
         <Link to={`/sound/${sound.id}`} className="-mx-1 flex min-w-0 flex-1 items-center gap-3 rounded-sm px-1 py-1 transition-colors duration-[120ms] ease-out hover:bg-surface-2">
-          <img src={sound.coverUrl} alt="" loading="lazy" decoding="async" className="size-11 shrink-0 rounded-sm border border-line object-cover" />
+          <img src={sound.coverUrl} alt="" loading="lazy" decoding="async" className="size-9 shrink-0 rounded-sm border border-line object-cover" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body-sm font-semibold text-text">{sound.title}</span>
             <span className="block truncate text-meta text-text-2">
@@ -178,7 +179,7 @@ export function SoundRow({ sound, localCount }: { sound: Sound; localCount?: num
           to={`/upload?sound=${sound.id}`}
           className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 text-meta font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />
+          <SlidersHorizontal size={14} strokeWidth={1.8} aria-hidden="true" />
           Use sound
         </Link>
         <Link
@@ -226,6 +227,7 @@ function WorkThumbs({ works }: { works: ContentItem[] }) {
 export function PersonResult({ user, works }: { user: User; works: ContentItem[] }) {
   const state = useAppState()
   const following = isFollowing(state, user.id)
+  const followAction = useFollowAction()
   const self = user.id === state.sessionUserId
   return (
     <li className="px-4 py-3 md:px-3">
@@ -247,14 +249,21 @@ export function PersonResult({ user, works }: { user: User; works: ContentItem[]
             type="button"
             aria-pressed={following}
             aria-label={following ? `Unfollow ${user.name}` : `Follow ${user.name}`}
-            onClick={() => actions.toggleFollow(user.id)}
+            onClick={() => followAction(user)}
             className={
               following
                 ? 'h-8 shrink-0 rounded-sm border border-line bg-surface px-3 text-meta font-semibold text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
                 : 'h-8 shrink-0 rounded-sm border border-line-strong bg-surface px-3 text-meta font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
             }
           >
-            {following ? 'Followed' : 'Follow'}
+            {following ? (
+              <>
+                <Check size={13} strokeWidth={2} aria-hidden="true" />
+                Followed
+              </>
+            ) : (
+              'Follow'
+            )}
           </button>
         ) : null}
       </div>
@@ -277,7 +286,7 @@ export function HashtagCard({ tag, items, totalCount }: { tag: string; items: Co
       <div className="flex items-center gap-3">
         <Link to={`/tag/${encodeURIComponent(tag)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-sm py-1 hover:bg-surface-2">
           <span className="grid size-10 shrink-0 place-items-center rounded-sm border border-line bg-surface-2 text-text">
-            <Hash size={19} strokeWidth={1.75} aria-hidden="true" />
+            <Hash size={19} strokeWidth={1.8} aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body-sm font-semibold text-text">#{tag}</span>

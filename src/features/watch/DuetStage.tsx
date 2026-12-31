@@ -207,18 +207,18 @@ export function DuetStage({ video }: { video: ContentItem }) {
             aria-label={isDuet ? 'Play duet' : 'Play stitch'}
             className="absolute inset-0 z-10 grid place-items-center bg-scrim-strong/35 text-on-accent"
           >
-            <span className="grid size-14 place-items-center rounded-full bg-scrim-strong/70">
-              <CirclePlay size={32} strokeWidth={1.6} aria-hidden="true" />
+            <span className="grid size-10 place-items-center rounded-full bg-scrim-strong/70">
+              <CirclePlay size={22} strokeWidth={1.6} aria-hidden="true" />
             </span>
           </button>
         ) : null}
 
         <div className="absolute bottom-2 left-2 right-2 z-10 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-scrim-strong/80 px-2.5 py-1 text-[11px] font-semibold text-on-accent">
+          <span className="inline-flex items-center gap-1 rounded-sm bg-scrim-strong/80 px-2.5 py-1 text-[11px] font-semibold text-on-accent">
             {isDuet ? <Users size={12} strokeWidth={2} aria-hidden="true" /> : <Scissors size={12} strokeWidth={2} aria-hidden="true" />}
             {isDuet ? 'Duet' : phase === 'source' ? `Stitch · source ${Math.round(segmentStart)}s–${Math.round(segmentEnd)}s` : 'Stitch · your clip'}
           </span>
-          <span className="inline-flex min-w-0 items-center gap-1 truncate rounded-full bg-scrim-strong/80 px-2.5 py-1 text-[11px] font-medium text-on-accent">
+          <span className="inline-flex min-w-0 items-center gap-1 truncate rounded-sm bg-scrim-strong/80 px-2.5 py-1 text-[11px] font-medium text-on-accent">
             {isDuet ? null : (
               <Link to={source ? contentPath(source) : '#'} className="truncate hover:underline">
                 @{sourceAuthor?.handle ?? 'source'}
@@ -246,7 +246,7 @@ export function DuetStage({ video }: { video: ContentItem }) {
             <button
               type="button"
               onClick={restart}
-              className="h-10 rounded-full bg-scrim-strong/80 px-3 text-meta font-semibold text-on-accent hover:bg-scrim-strong"
+              className="h-10 rounded-sm bg-scrim-strong/80 px-3 text-meta font-semibold text-on-accent hover:bg-scrim-strong"
             >
               Replay
             </button>

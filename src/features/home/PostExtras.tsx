@@ -56,9 +56,9 @@ export function PostExtras({ item }: { item: ContentItem }) {
       {item.duetOfId || item.stitchOfId ? (
         <Link
           to={source ? contentPath(source) : '#'}
-          className="inline-flex w-fit max-w-full items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-meta font-semibold text-text-2 hover:text-text"
+          className="inline-flex w-fit max-w-full items-center gap-1.5 rounded-sm bg-surface-2 px-3 py-1.5 text-meta font-semibold text-text-2 hover:text-text"
         >
-          {item.duetOfId ? <Columns2 size={15} strokeWidth={1.75} aria-hidden="true" /> : <Scissors size={15} strokeWidth={1.75} aria-hidden="true" />}
+          {item.duetOfId ? <Columns2 size={15} strokeWidth={1.8} aria-hidden="true" /> : <Scissors size={15} strokeWidth={1.8} aria-hidden="true" />}
           <span className="truncate">
             {item.duetOfId ? 'Duet' : 'Stitch'} with @{source ? (getUser(state, source.authorId)?.handle ?? 'creator') : 'creator'}
             {source ? ` · ${source.title ?? (source.caption.split('\n')[0] || 'Watch the source')}` : ' · source'}
@@ -91,7 +91,7 @@ export function PostExtras({ item }: { item: ContentItem }) {
                   onClick={() => {
                     if (actions.votePoll(item.id, option.id)) toast.show('Vote counted on this device', { tone: 'success' })
                   }}
-                  className="h-11 w-full rounded-sm border border-line bg-surface-2 px-3 text-left text-body-sm font-medium text-text transition-colors duration-[120ms] hover:border-line-strong hover:bg-surface-3"
+                  className="h-10 w-full rounded-sm border border-line bg-surface-2 px-3 text-left text-body-sm font-medium text-text transition-colors duration-[120ms] hover:border-line-strong hover:bg-surface-3"
                 >
                   {option.label}
                 </button>
@@ -107,7 +107,7 @@ export function PostExtras({ item }: { item: ContentItem }) {
       {qa ? (
         <section aria-label="Q&A" className="rounded-md border border-line bg-surface p-3">
           <p className="flex items-center gap-1.5 text-meta font-medium text-text-2">
-            <MessageCircleQuestion size={15} strokeWidth={1.75} aria-hidden="true" />
+            <MessageCircleQuestion size={15} strokeWidth={1.8} aria-hidden="true" />
             Q&amp;A
           </p>
           {qa.prompt ? <p className="mt-0.5 text-body-sm text-text">{qa.prompt}</p> : null}
@@ -128,22 +128,22 @@ export function PostExtras({ item }: { item: ContentItem }) {
               maxLength={280}
               placeholder="Type your question…"
               aria-label="Ask a question"
-              className="h-11 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+              className="h-10 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
             />
             <button
               type="submit"
               disabled={!question.trim()}
               aria-label="Send question"
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-colors duration-[120ms] hover:bg-accent-fill-hover disabled:opacity-40"
+              className="grid size-9 shrink-0 place-items-center rounded-sm bg-accent-fill text-on-accent transition-colors duration-[120ms] hover:bg-accent-fill-hover disabled:opacity-40"
             >
-              <Send size={17} strokeWidth={1.75} aria-hidden="true" />
+              <Send size={17} strokeWidth={1.8} aria-hidden="true" />
             </button>
           </form>
           {questions.length > 0 ? (
             <ul className="mt-2 flex flex-col gap-1.5 border-t border-line pt-2">
               {questions.slice(-3).map((entry) => (
                 <li key={entry.id} className="flex items-start gap-1.5 text-body-sm text-text-2">
-                  <PenLine size={14} strokeWidth={1.75} aria-hidden="true" className="mt-1 shrink-0 text-text-3" />
+                  <PenLine size={14} strokeWidth={1.8} aria-hidden="true" className="mt-1 shrink-0 text-text-3" />
                   <span className="min-w-0 break-words">
                     <span className="font-medium text-text">{getUser(state, entry.authorId)?.handle ? `@${getUser(state, entry.authorId)?.handle}` : 'Someone'}:</span> {entry.text}
                   </span>

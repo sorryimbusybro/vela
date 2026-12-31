@@ -80,7 +80,7 @@ const TEXT_ACTION =
 
 function SectionRow({ title, count, action }: { title: string; count?: number; action?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-4 md:px-0">
+    <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3 md:px-0">
       <h2 className="text-body-sm font-semibold text-text">
         {title}
         {count !== undefined ? <span className="ml-1.5 text-meta font-normal tabular-nums text-text-3">{count}</span> : null}
@@ -360,10 +360,10 @@ export function SearchPage() {
           onClick={goBack}
           className={iconButtonClass('ghost', 'md', 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent')}
         >
-          <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+          <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </button>
         <form role="search" onSubmit={onSubmit} className="relative min-w-0 flex-1">
-          <Search size={17} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-3" />
+          <Search size={17} strokeWidth={1.8} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-3" />
           <input
             ref={inputRef}
             type="search"
@@ -387,12 +387,13 @@ export function SearchPage() {
             aria-autocomplete="list"
             aria-activedescendant={active >= 0 ? `search-suggestion-${active}` : undefined}
             enterKeyHint="search"
+            maxLength={100}
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
             className={cn(
-              'h-10 w-full rounded-sm border border-line bg-surface pl-9 pr-10 text-body-sm text-text placeholder:text-text-3 outline-none transition-colors duration-[120ms] focus:border-line-strong [&::-webkit-search-cancel-button]:hidden',
+              'h-10 w-full rounded-[6px] border border-line bg-surface pl-9 pr-10 text-body text-text placeholder:text-text-3 outline-none transition-colors duration-[150ms] focus:border-line-strong [&::-webkit-search-cancel-button]:hidden',
               // Tap: no ring at all. Keyboard: the 2px accent ring (see .search-keyboard-ring in
               // index.css, which has to out-rank the global "inputs never show a ring" rule).
               !tapFocus && 'search-keyboard-ring',
@@ -405,12 +406,12 @@ export function SearchPage() {
               onClick={clearInput}
               className="absolute right-0.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-text-3 transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <X size={17} strokeWidth={1.75} aria-hidden="true" />
+              <X size={17} strokeWidth={1.8} aria-hidden="true" />
             </button>
           ) : null}
         </form>
         <IconLink to="/explore" label="Explore" variant="tonal" className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <Compass size={20} strokeWidth={1.75} aria-hidden="true" />
+          <Compass size={20} strokeWidth={1.8} aria-hidden="true" />
         </IconLink>
       </div>
 
@@ -436,15 +437,15 @@ export function SearchPage() {
                     <Avatar name={suggestion.label.replace(/^@/, '')} src={suggestion.avatarUrl} size={28} alt="" />
                   ) : suggestion.kind === 'tag' ? (
                     <span className="grid size-7 place-items-center rounded-sm border border-line bg-surface-2 text-text">
-                      <Hash size={15} strokeWidth={1.75} aria-hidden="true" />
+                      <Hash size={15} strokeWidth={1.8} aria-hidden="true" />
                     </span>
                   ) : suggestion.kind === 'sound' ? (
                     <span className="grid size-7 place-items-center rounded-sm border border-line bg-surface-2 text-text">
-                      <Music2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                      <Music2 size={15} strokeWidth={1.8} aria-hidden="true" />
                     </span>
                   ) : (
                     <span className="grid size-7 place-items-center rounded-full bg-surface-2 text-text-2">
-                      <Search size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <Search size={14} strokeWidth={1.8} aria-hidden="true" />
                     </span>
                   )
                 const body = (
@@ -499,7 +500,7 @@ export function SearchPage() {
             />
           </div>
         ) : (
-          <section className="px-4 pt-4 md:px-4" aria-label="Search start">
+          <section className="px-4 pt-3 md:px-4" aria-label="Search start">
             {state.recentSearches.length > 0 ? (
               <>
                 <div className="flex items-center justify-between gap-2">
@@ -516,7 +517,7 @@ export function SearchPage() {
                         onClick={() => submit(entry.query)}
                         className="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-sm pl-2.5 pr-1 text-meta font-medium text-text hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       >
-                        <Clock size={14} strokeWidth={1.75} className="shrink-0 text-text-3" aria-hidden="true" />
+                        <Clock size={14} strokeWidth={1.8} className="shrink-0 text-text-3" aria-hidden="true" />
                         <span className="max-w-[190px] truncate">{entry.query}</span>
                       </button>
                       <button
@@ -525,7 +526,7 @@ export function SearchPage() {
                         onClick={() => actions.removeRecentSearch(entry.query)}
                         className="grid size-7 shrink-0 place-items-center rounded-sm text-text-3 transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       >
-                        <X size={13} strokeWidth={1.75} aria-hidden="true" />
+                        <X size={13} strokeWidth={1.8} aria-hidden="true" />
                       </button>
                     </li>
                   ))}
@@ -534,7 +535,7 @@ export function SearchPage() {
             ) : null}
 
             <h2 className={cn('flex items-center gap-1.5 text-body-sm font-semibold text-text', state.recentSearches.length > 0 && 'mt-5')}>
-              <TrendingUp size={16} strokeWidth={1.75} className="text-accent" aria-hidden="true" />
+              <TrendingUp size={16} strokeWidth={1.8} className="text-accent" aria-hidden="true" />
               Trending searches
             </h2>
             <ul className="mt-2 flex flex-wrap gap-2">
@@ -579,7 +580,7 @@ export function SearchPage() {
 
       <div className="pt-3">
         {/* Tabs like the Home Mix row: plain text with a short underline under the active one. */}
-        <nav aria-label="Result types" className="no-scrollbar flex h-11 items-stretch overflow-x-auto border-b border-line px-4 md:px-4">
+        <nav aria-label="Result types" className="no-scrollbar flex h-10 items-stretch overflow-x-auto border-b border-line px-4 md:px-4">
           {TABS.map((entry) => {
             const selected = entry.id === tab
             const count = counts[entry.id]
@@ -773,7 +774,7 @@ export function SearchPage() {
                   </section>
                 ) : null}
 
-                <p className="px-4 pb-4 pt-5 text-meta text-text-3 md:px-4">
+                <p className="px-4 pb-3 pt-5 text-meta text-text-3 md:px-4">
                   Ranked by text match first (tag and handle hits beat body text), then likes, saves, views, watch time from your history and how new the post is.
                 </p>
               </>

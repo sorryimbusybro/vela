@@ -258,7 +258,7 @@ export function ChatComposer({ name, replyTo, onCancelReply, onSend, onError, fo
         <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2 px-3 md:px-4">
           {replyTo ? (
             <div className="flex items-center gap-2 rounded-[16px] border border-line bg-surface-2 px-3 py-2">
-              <span className="h-8 w-0.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+              <span className="h-8 w-0.5 shrink-0 rounded-sm bg-accent" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-semibold leading-4 text-accent">Replying to {replyTo.name}</p>
                 <p className="truncate text-meta text-text-2">{replyTo.preview}</p>
@@ -303,7 +303,7 @@ export function ChatComposer({ name, replyTo, onCancelReply, onSend, onError, fo
                 onClick={() => stopRecorder(true)}
                 className="grid size-10 shrink-0 place-items-center rounded-full text-danger transition-colors duration-100 hover:bg-surface-2 active:scale-95"
               >
-                <Trash2 size={20} strokeWidth={1.75} aria-hidden="true" />
+                <Trash2 size={20} strokeWidth={1.8} aria-hidden="true" />
               </button>
               <div
                 role="status"
@@ -332,7 +332,7 @@ export function ChatComposer({ name, replyTo, onCancelReply, onSend, onError, fo
                 onClick={() => setEmojiOpen((value) => !value)}
                 className={cn('size-10 text-text', emojiOpen && 'bg-surface-2')}
               >
-                <Smile size={24} strokeWidth={1.75} aria-hidden="true" />
+                <Smile size={20} strokeWidth={1.8} aria-hidden="true" />
               </IconButton>
 
               <div className="flex min-h-10 min-w-0 flex-1 items-center rounded-[22px] border border-line bg-surface-2 pl-4 pr-0.5">
@@ -347,7 +347,7 @@ export function ChatComposer({ name, replyTo, onCancelReply, onSend, onError, fo
                   maxLength={CHAT_MAX}
                   enterKeyHint="send"
                   autoComplete="off"
-                  className="max-h-[96px] min-h-[38px] min-w-0 flex-1 resize-none bg-transparent py-[9px] text-[15px] leading-5 text-text outline-none placeholder:text-text-3"
+                  className="max-h-[96px] min-h-[38px] min-w-0 flex-1 resize-none bg-transparent py-[9px] text-[14px] leading-5 text-text outline-none placeholder:text-text-3"
                 />
                 <IconButton
                   type="button"
@@ -356,7 +356,7 @@ export function ChatComposer({ name, replyTo, onCancelReply, onSend, onError, fo
                   onClick={() => setAttachOpen(true)}
                   className="size-9 text-text"
                 >
-                  <ImagePlus size={22} strokeWidth={1.75} aria-hidden="true" />
+                  <ImagePlus size={22} strokeWidth={1.8} aria-hidden="true" />
                 </IconButton>
               </div>
 
@@ -376,7 +376,7 @@ export function ChatComposer({ name, replyTo, onCancelReply, onSend, onError, fo
                   onClick={() => void startRecording()}
                   className="size-10 text-text"
                 >
-                  <Mic size={24} strokeWidth={1.75} aria-hidden="true" />
+                  <Mic size={20} strokeWidth={1.8} aria-hidden="true" />
                 </IconButton>
               )}
             </div>

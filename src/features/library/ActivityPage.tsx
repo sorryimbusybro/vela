@@ -54,7 +54,7 @@ function DraftRow({ draft }: { draft: Draft }) {
   const resumeInStudio = !!draft.edit?.edited
   return (
     <li className="flex items-center gap-3 py-3">
-      <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface-2 text-text-3">
+      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface-2 text-text-3">
         {showPreview && draft.posterDataUrl ? (
           <img
             src={draft.posterDataUrl}
@@ -65,7 +65,7 @@ function DraftRow({ draft }: { draft: Draft }) {
             className="size-full object-cover"
           />
         ) : (
-          <FileText size={20} strokeWidth={1.75} aria-hidden="true" />
+          <FileText size={20} strokeWidth={1.8} aria-hidden="true" />
         )}
       </span>
       <div className="min-w-0 flex-1">
@@ -85,7 +85,7 @@ function DraftRow({ draft }: { draft: Draft }) {
         {resumeInStudio ? 'Edit' : 'Open'}
       </Button>
       <IconButton label="Delete draft" className="shrink-0" onClick={() => setConfirmOpen(true)}>
-        <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+        <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
       </IconButton>
       <Sheet
         open={confirmOpen}
@@ -129,7 +129,7 @@ function CommentRow({ children, item, onOpenPost }: { children: ReactNode; item:
           height={44}
           loading="lazy"
           decoding="async"
-          className="size-11 shrink-0 rounded-sm border border-line object-cover"
+          className="size-9 shrink-0 rounded-sm border border-line object-cover"
         />
       ) : null}
     </>
@@ -186,7 +186,7 @@ export function ActivityPage() {
     <div className="mx-auto w-full max-w-[1280px] pb-10">
       {view === null ? (
         <>
-          <p className="mx-auto w-full max-w-[680px] px-4 pb-1 pt-4 text-body-sm text-text-2 md:px-0">
+          <p className="mx-auto w-full max-w-[680px] px-4 pb-1 pt-3 text-body-sm text-text-2 md:px-0">
             Everything you posted, saved and watched on this device.
           </p>
           <ul className="mx-auto w-full max-w-[680px] px-4 pt-2 md:px-0">
@@ -196,14 +196,14 @@ export function ActivityPage() {
                 <li key={entry.id} className="border-b border-line last:border-b-0">
                   <Link
                     to={entry.id === 'history' ? '/history' : `/activity?view=${entry.id}`}
-                    className="flex h-14 items-center gap-3 rounded-sm px-2 text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+                    className="flex h-10 items-center gap-3 rounded-sm px-2 text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
                   >
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
-                      <Icon size={18} strokeWidth={1.75} />
+                      <Icon size={18} strokeWidth={1.8} />
                     </span>
                     <span className="min-w-0 flex-1 text-body font-medium">{entry.label}</span>
                     <span className="text-body-sm tabular-nums text-text-2">{formatCount(counts[entry.id])}</span>
-                    <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" className="text-text-3" />
+                    <ChevronRight size={18} strokeWidth={1.8} aria-hidden="true" className="text-text-3" />
                   </Link>
                 </li>
               )

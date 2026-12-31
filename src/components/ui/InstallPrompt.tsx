@@ -42,7 +42,7 @@ export function InstallBar({ aboveBottomBar = true }: { aboveBottomBar?: boolean
         aria-label="Install Vela"
         className={
           aboveBottomBar
-            ? 'fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 flex h-11 items-center gap-2.5 border-t border-line bg-surface pl-4 pr-2 md:hidden'
+            ? 'fixed inset-x-0 bottom-[calc(48px+env(safe-area-inset-bottom))] z-30 flex h-11 items-center gap-2.5 border-t border-line bg-surface pl-4 pr-2 md:hidden'
             : 'fixed inset-x-0 bottom-0 z-30 flex h-11 items-center gap-2.5 border-t border-line bg-surface pl-4 pr-2 md:hidden'
         }
       >

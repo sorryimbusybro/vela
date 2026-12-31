@@ -1,4 +1,4 @@
-import { BadgeCheck, Bookmark, FastForward, Heart, MessageCircle, Music, Play, Share2 } from 'lucide-react'
+import { BadgeCheck, Bookmark, Check, FastForward, Heart, MessageCircle, Music, Play, Share2 } from 'lucide-react'
 import {
   lazy,
   Suspense,
@@ -13,7 +13,7 @@ import {
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { SOUNDS_BY_ID } from '../../data/seed/sounds'
-import { useToast } from '../../components/ui/Toast'
+import { useFollowAction } from '../../hooks/useFollowAction'
 import { useWatchTimer } from '../../hooks/useWatchTimer'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDuration } from '../../lib/format'
@@ -39,7 +39,7 @@ const HOLD_MS = 280
 const TAP_MS = 450
 const MOVE_PX = 10
 
-const CAPTION_CLASS = 'text-[15px] leading-[22px] font-normal text-on-accent'
+const CAPTION_CLASS = 'text-[14px] leading-[22px] font-normal text-on-accent'
 
 /** Splits a caption into plain words and trailing #hashtags, the way TikTok shows them. */
 function splitShortCaption(caption: string) {
@@ -139,7 +139,7 @@ function ShortCaption({ caption }: { caption: string }) {
 
 function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortItemProps) {
   const state = useAppState()
-  const toast = useToast()
+  const followAction = useFollowAction()
   const me = getSessionUser(state)
   const author = getUser(state, short.authorId)
   const media = short.media[0]
@@ -323,8 +323,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
 
   const toggleFollow = () => {
     if (!author) return
-    const next = actions.toggleFollow(author.id)
-    toast.show(next ? `Following ${author.name}` : `Unfollowed ${author.name}`, { tone: next ? 'success' : 'default' })
+    followAction(author)
   }
 
   // Tap toggles play/pause after a short press; holding reaches 2x speed until release.
@@ -487,25 +486,25 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
           {paused && !holding ? (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-1/2 z-10 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-scrim-strong/80 text-on-accent"
+              className="pointer-events-none absolute left-1/2 top-1/2 z-10 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-scrim-strong/80 text-on-accent"
             >
-              <Play size={30} fill="currentColor" className="translate-x-0.5" />
+              <Play size={22} fill="currentColor" className="translate-x-0.5" />
             </span>
           ) : null}
 
           {glyph === 'play' && !paused ? (
             <span
               aria-hidden="true"
-              className="shorts-glyph pointer-events-none absolute left-1/2 top-1/2 z-10 grid size-16 place-items-center rounded-full bg-scrim-strong/80 text-on-accent"
+              className="shorts-glyph pointer-events-none absolute left-1/2 top-1/2 z-10 grid size-10 place-items-center rounded-full bg-scrim-strong/80 text-on-accent"
             >
-              <Play size={30} fill="currentColor" className="translate-x-0.5" />
+              <Play size={22} fill="currentColor" className="translate-x-0.5" />
             </span>
           ) : null}
 
           {holding ? (
             <span
               role="status"
-              className="pointer-events-none absolute left-1/2 top-[calc(env(safe-area-inset-top)+72px)] z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-scrim-strong/85 px-3 py-1.5 text-meta font-semibold text-on-accent"
+              className="pointer-events-none absolute left-1/2 top-[calc(env(safe-area-inset-top)+72px)] z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-sm bg-scrim-strong/85 px-3 py-1.5 text-meta font-semibold text-on-accent"
             >
               <FastForward size={15} fill="currentColor" aria-hidden="true" />
               2x speed
@@ -526,23 +525,23 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                 actions.toggleLike(short.id)
                 popLike()
               }}
-              className="flex flex-col items-center gap-1 rounded-lg text-on-accent"
+              className="flex flex-col items-center gap-1 rounded-[10px] text-on-accent"
             >
               <span
                 className={cn(
-                  'grid size-11 place-items-center rounded-full bg-scrim-strong/70 transition-[background-color,transform,color] duration-[120ms] hover:bg-scrim-strong active:scale-95',
+                  'grid size-9 place-items-center rounded-[10px] bg-scrim-strong/70 transition-[background-color,transform,color] duration-[120ms] hover:bg-scrim-strong active:scale-95',
                   liked && 'text-accent',
                 )}
               >
                 <Heart
-                  size={24}
-                  strokeWidth={1.75}
+                  size={20}
+                  strokeWidth={1.8}
                   fill={liked ? 'currentColor' : 'none'}
                   aria-hidden="true"
                   className={cn(likePop && 'like-pop')}
                 />
               </span>
-              <span className="text-meta font-medium tabular-nums" aria-live="polite">
+              <span key={likeCount} className="count-roll text-meta font-medium tabular-nums" aria-live="polite">
                 {formatCount(likeCount)}
               </span>
             </button>
@@ -551,12 +550,12 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
               type="button"
               aria-label={`Comment on short by ${author.name}, ${comments.length} comments`}
               onClick={() => setCommentsOpen(true)}
-              className="flex flex-col items-center gap-1 rounded-lg text-on-accent"
+              className="flex flex-col items-center gap-1 rounded-[10px] text-on-accent"
             >
-              <span className="grid size-11 place-items-center rounded-full bg-scrim-strong/70 transition-[background-color,transform] duration-[120ms] hover:bg-scrim-strong active:scale-95">
-                <MessageCircle size={24} strokeWidth={1.75} aria-hidden="true" />
+              <span className="grid size-9 place-items-center rounded-[10px] bg-scrim-strong/70 transition-[background-color,transform] duration-[120ms] hover:bg-scrim-strong active:scale-95">
+                <MessageCircle size={20} strokeWidth={1.8} aria-hidden="true" />
               </span>
-              <span className="text-meta font-medium tabular-nums">{formatCount(comments.length)}</span>
+              <span key={comments.length} className="count-roll text-meta font-medium tabular-nums">{formatCount(comments.length)}</span>
             </button>
 
             <button
@@ -564,15 +563,15 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
               aria-haspopup="dialog"
               aria-label={saved ? `Save short by ${author.name} to a shelf, saved now` : `Save short by ${author.name} to a shelf`}
               onClick={() => setShelfOpen(true)}
-              className="flex flex-col items-center gap-1 rounded-lg text-on-accent"
+              className="flex flex-col items-center gap-1 rounded-[10px] text-on-accent"
             >
               <span
                 className={cn(
-                  'grid size-11 place-items-center rounded-full bg-scrim-strong/70 transition-[background-color,transform,color] duration-[120ms] hover:bg-scrim-strong active:scale-95',
+                  'grid size-9 place-items-center rounded-[10px] bg-scrim-strong/70 transition-[background-color,transform,color] duration-[120ms] hover:bg-scrim-strong active:scale-95',
                   saved && 'text-accent',
                 )}
               >
-                <Bookmark size={24} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+                <Bookmark size={20} strokeWidth={1.8} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
               </span>
               <span className="text-meta font-medium">{saved ? 'Saved' : 'Save'}</span>
             </button>
@@ -581,10 +580,10 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
               type="button"
               aria-label={`Share short by ${author.name}`}
               onClick={share}
-              className="flex flex-col items-center gap-1 rounded-lg text-on-accent"
+              className="flex flex-col items-center gap-1 rounded-[10px] text-on-accent"
             >
-              <span className="grid size-11 place-items-center rounded-full bg-scrim-strong/70 transition-[background-color,transform] duration-[120ms] hover:bg-scrim-strong active:scale-95">
-                <Share2 size={24} strokeWidth={1.75} aria-hidden="true" />
+              <span className="grid size-9 place-items-center rounded-[10px] bg-scrim-strong/70 transition-[background-color,transform] duration-[120ms] hover:bg-scrim-strong active:scale-95">
+                <Share2 size={20} strokeWidth={1.8} aria-hidden="true" />
               </span>
               <span className="text-meta font-medium">Share</span>
             </button>
@@ -600,7 +599,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                 <Link
                   to={`/u/${author.handle}`}
                   aria-label={`${author.name} profile, @${author.handle}`}
-                  className="min-w-0 truncate text-[15px] font-semibold leading-5 text-white hover:underline"
+                  className="min-w-0 truncate text-[14px] font-semibold leading-5 text-white hover:underline"
                 >
                   @{author.handle}
                 </Link>
@@ -614,7 +613,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                     aria-label={following ? `Unfollow ${author.name}` : `Follow ${author.name}`}
                     onClick={toggleFollow}
                     className={cn(
-                      'inline-flex h-8 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
+                      'inline-flex h-8 shrink-0 items-center rounded-sm px-3 text-[12px] font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
                       // Over a video the fill is always white or dark scrim, in both themes.
                       // So the text is fixed: black on white, white on dark.
                       following
@@ -622,7 +621,14 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                         : 'bg-white text-[#0f0f11]',
                     )}
                   >
-                    {following ? 'Followed' : 'Follow'}
+                    {following ? (
+                      <>
+                        <Check size={13} strokeWidth={2} aria-hidden="true" />
+                        Followed
+                      </>
+                    ) : (
+                      'Follow'
+                    )}
                   </button>
                 ) : null}
               </div>
@@ -634,13 +640,13 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                   {short.duetOfId || short.stitchOfId ? (
                     <Link
                       to={`/watch/${short.duetOfId ?? short.stitchOfId}`}
-                      className="inline-flex h-8 items-center rounded-full bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-white"
+                      className="inline-flex h-8 items-center rounded-sm bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-white"
                     >
                       {short.duetOfId ? 'Duet' : 'Stitch'} · view source
                     </Link>
                   ) : null}
                   {short.replyToCommentId ? (
-                    <span className="inline-flex h-8 items-center rounded-full bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-white">
+                    <span className="inline-flex h-8 items-center rounded-sm bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-white">
                       Video reply
                     </span>
                   ) : null}
@@ -655,7 +661,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
             <Link
               to={`/sound/${sound.id}`}
               aria-label={`Sound ${sound.title} by ${sound.artist}. Open sound page`}
-              className="absolute bottom-[calc(env(safe-area-inset-bottom)+24px+var(--install-lift,0px))] right-2 z-20 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:bottom-6"
+              className="absolute bottom-[calc(env(safe-area-inset-bottom)+24px+var(--install-lift,0px))] right-2 z-20 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:hidden"
             >
               <span className="grid size-11 place-items-center rounded-full border border-white/60 bg-black/45 p-[3px]">
                 <span className="block size-full overflow-hidden rounded-full">
@@ -670,7 +676,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                       className={cn('sound-disc block size-full rounded-full object-cover', paused && 'sound-disc-paused')}
                     />
                   ) : (
-                    <Music size={16} strokeWidth={1.75} aria-hidden="true" className="m-auto text-white" />
+                    <Music size={16} strokeWidth={1.8} aria-hidden="true" className="m-auto text-white" />
                   )}
                 </span>
               </span>
@@ -678,7 +684,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
           ) : (
             <span
               aria-hidden="true"
-              className="absolute bottom-[calc(env(safe-area-inset-bottom)+24px+var(--install-lift,0px))] right-2 z-20 grid size-11 place-items-center rounded-full border border-white/60 bg-black/45 md:bottom-6"
+              className="absolute bottom-[calc(env(safe-area-inset-bottom)+24px+var(--install-lift,0px))] right-2 z-20 grid size-11 place-items-center rounded-full border border-white/60 bg-black/45 md:hidden"
             >
               <span className="block size-full overflow-hidden rounded-full">
                 <img

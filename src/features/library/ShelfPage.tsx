@@ -168,15 +168,15 @@ export function ShelfPage() {
   return (
     <div className="mx-auto w-full max-w-[1280px] pb-6">
       <header className="sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
-        <div className="flex h-14 items-center gap-1 px-4 md:px-6 xl:px-8">
-          <h1 className="min-w-0 flex-1 truncate text-[20px] font-semibold leading-6 tracking-[-0.01em] text-text">Your library</h1>
+        <div className="flex h-10 items-center gap-1 px-4 md:px-6 xl:px-8">
+          <h1 className="min-w-0 flex-1 truncate text-title-1 text-text md:text-display">Your library</h1>
           <Link
             to="/activity"
             aria-label="Your activity"
             title="Your activity"
             className="inline-flex size-10 items-center justify-center rounded-full text-text-2 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text"
           >
-            <History size={22} strokeWidth={1.75} aria-hidden="true" />
+            <History size={22} strokeWidth={1.8} aria-hidden="true" />
           </Link>
           <button
             type="button"
@@ -224,7 +224,7 @@ export function ShelfPage() {
                 }}
                 className={TOOL_BUTTON}
               >
-                <Pencil size={15} strokeWidth={1.75} aria-hidden="true" />
+                <Pencil size={15} strokeWidth={1.8} aria-hidden="true" />
                 Rename shelf
               </button>
               {activeShelf && !activeShelf.isSystem ? (
@@ -236,7 +236,7 @@ export function ShelfPage() {
                   }}
                   className={TOOL_BUTTON}
                 >
-                  <Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <Trash2 size={15} strokeWidth={1.8} aria-hidden="true" />
                   Delete shelf
                 </button>
               ) : null}
@@ -266,7 +266,7 @@ export function ShelfPage() {
                       <img src={cover.posterUrl ?? cover.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                     ) : (
                       <span className="grid size-full place-items-center text-text-3" aria-hidden="true">
-                        <Bookmark size={22} strokeWidth={1.75} />
+                        <Bookmark size={22} strokeWidth={1.8} />
                       </span>
                     )}
                   </div>
@@ -287,7 +287,7 @@ export function ShelfPage() {
               </Link>
             </p>
           ) : (
-            <ul className="mt-4 grid grid-cols-3 gap-[2px] md:grid-cols-5">
+            <ul className="mt-3 grid grid-cols-3 gap-[2px] md:grid-cols-5">
               {items.map((item) => {
                 const media = item.media[0]
                 if (!media) return null
@@ -350,7 +350,7 @@ export function ShelfPage() {
           )}
 
           {editing ? (
-            <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-20 mt-4 px-4 md:bottom-4 md:px-6 xl:px-8">
+            <div className="sticky bottom-[calc(48px+env(safe-area-inset-bottom))] z-20 mt-3 px-4 md:bottom-4 md:px-6 xl:px-8">
               <div className="flex items-center gap-2 rounded-md border border-line bg-surface p-2">
                 <span className="min-w-0 flex-1 px-1 text-meta tabular-nums text-text-2" aria-live="polite">
                   {selected.length} selected
@@ -360,7 +360,7 @@ export function ShelfPage() {
                   size="md"
                   disabled={selected.length === 0 || moveTargets.length === 0}
                   onClick={() => setSheet('move')}
-                  icon={<ArrowRightLeft size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  icon={<ArrowRightLeft size={16} strokeWidth={1.8} aria-hidden="true" />}
                   className="h-9 px-3 text-body-sm"
                 >
                   Move
@@ -370,7 +370,7 @@ export function ShelfPage() {
                   size="md"
                   disabled={selected.length === 0}
                   onClick={removeSelected}
-                  icon={<Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  icon={<Trash2 size={16} strokeWidth={1.8} aria-hidden="true" />}
                   className="h-9 px-3 text-body-sm"
                 >
                   Remove
@@ -441,7 +441,7 @@ export function ShelfPage() {
             <button
               type="button"
               onClick={deleteShelf}
-              className="flex h-11 w-full items-center justify-center rounded-md bg-danger px-4 text-body-strong font-semibold text-on-accent transition-[filter] duration-[120ms] hover:brightness-95"
+              className="flex h-10 w-full items-center justify-center rounded-md bg-danger px-4 text-body-strong font-semibold text-on-accent transition-[filter] duration-[120ms] hover:brightness-95"
             >
               Yes, delete “{shelfName}”
             </button>
@@ -453,9 +453,9 @@ export function ShelfPage() {
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-body-strong font-semibold text-danger transition-colors duration-[120ms] hover:bg-surface-2"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-body-strong font-semibold text-danger transition-colors duration-[120ms] hover:bg-surface-2"
           >
-            <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
             Delete shelf
           </button>
         )}
@@ -468,7 +468,7 @@ export function ShelfPage() {
               <button
                 type="button"
                 onClick={() => moveSelectedTo(collection.id, collection.name)}
-                className="flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+                className="flex h-10 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
               >
                 <span className="min-w-0 flex-1 truncate">{collection.name}</span>
                 <span className="text-meta tabular-nums text-text-2">{counts[collection.id] ?? 0}</span>

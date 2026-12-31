@@ -22,7 +22,7 @@ function VideoRow({ item }: { item: ContentItem }) {
     <li>
       <Link
         to={`/watch/${item.id}`}
-        className="group -mx-1.5 flex gap-3 rounded-lg p-1.5 transition-colors duration-[120ms] hover:bg-surface-2"
+        className="group -mx-1.5 flex gap-3 rounded-[10px] p-1.5 transition-colors duration-[120ms] hover:bg-surface-2"
       >
         <span className="relative block aspect-video w-[148px] shrink-0 overflow-hidden rounded-md bg-surface-2">
           <img src={media.posterUrl ?? media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
@@ -86,8 +86,8 @@ export function SoundPage() {
   const posts = uses.filter((item) => hasShape(item, 'post'))
 
   return (
-    <div className="mx-auto w-full max-w-[760px] px-4 pb-12 pt-4 md:px-6 md:pt-6">
-      <div className="flex items-start gap-4">
+    <div className="mx-auto w-full max-w-[760px] px-4 pb-12 pt-3 md:px-6 md:pt-6">
+      <div className="flex items-start gap-3">
         <div className="relative size-28 shrink-0 rounded-full border border-line bg-surface-2 md:size-36">
           <img
             src={sound.coverUrl}
@@ -102,7 +102,7 @@ export function SoundPage() {
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-meta font-medium uppercase text-text-3">Sound</p>
-          <h1 className="mt-0.5 break-words text-title-2 text-text md:text-title-1">{sound.title}</h1>
+          <h1 className="mt-0.5 break-words text-title-1 text-text md:text-display">{sound.title}</h1>
           <p className="mt-0.5 text-body-sm text-text-2">{sound.artist}</p>
           <p className="mt-1.5 text-meta text-text-2">
             <span className="tabular-nums">{formatCount(useCount)}</span> posts use this sound · {formatDuration(sound.durationSec)}

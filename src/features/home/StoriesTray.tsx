@@ -17,7 +17,7 @@ export function StoriesTray({ stories, onOpen }: { stories: ContentItem[]; onOpe
 
   return (
     <section aria-label="Stories" className="border-b border-line">
-      <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 py-3 md:px-0">
+      <div className="no-scrollbar flex gap-1 overflow-x-auto px-3 py-2.5 md:px-0">
         {stories.map((story, index) => {
           const author = repository.getUser(story.authorId)
           if (!author) return null
@@ -32,9 +32,9 @@ export function StoriesTray({ stories, onOpen }: { stories: ContentItem[]; onOpe
                 onOpen(index)
               }}
               aria-label={`${own ? 'Your story' : `${author.name}'s story`}${seen ? ', seen' : ', new'}`}
-              className="flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-lg px-0.5 py-1 transition-opacity duration-[120ms] hover:opacity-85 active:scale-[0.97]"
+              className="flex w-[68px] shrink-0 flex-col items-center gap-1 rounded-[10px] px-0.5 py-1 transition-opacity duration-[120ms] hover:opacity-85 active:scale-[0.97]"
             >
-              <StoryRing name={author.name} src={author.avatarUrl} size={64} seen={seen} own={own} />
+              <StoryRing name={author.name} src={author.avatarUrl} size={56} seen={seen} own={own} />
               <span className="w-full truncate text-center text-[12px] leading-4 text-text-2">{own ? 'Your story' : author.name.split(' ')[0]}</span>
             </button>
           )
@@ -43,10 +43,10 @@ export function StoriesTray({ stories, onOpen }: { stories: ContentItem[]; onOpe
           type="button"
           onClick={() => navigate('/studio/story')}
           aria-label="New story"
-          className="flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-lg px-0.5 py-1 transition-opacity duration-[120ms] hover:opacity-85 active:scale-[0.97]"
+          className="flex w-[68px] shrink-0 flex-col items-center gap-1 rounded-[10px] px-0.5 py-1 transition-opacity duration-[120ms] hover:opacity-85 active:scale-[0.97]"
         >
-          <span className="grid size-16 place-items-center rounded-full border border-dashed border-line-strong bg-surface-2 text-text-2" aria-hidden="true">
-            <Plus size={22} strokeWidth={1.75} />
+          <span className="grid size-9 place-items-center rounded-full border border-dashed border-line-strong bg-surface-2 text-text-2" aria-hidden="true">
+            <Plus size={18} strokeWidth={1.8} />
           </span>
           <span className="w-full truncate text-center text-[12px] leading-4 text-text-2">New story</span>
         </button>

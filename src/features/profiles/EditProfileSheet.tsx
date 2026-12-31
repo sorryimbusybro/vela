@@ -47,7 +47,7 @@ export function EditProfileSheet({ open, onClose, user }: EditProfileSheetProps)
         </div>
       }
     >
-      <form id="edit-profile-form" onSubmit={submit} className="flex flex-col gap-4 pt-1">
+      <form id="edit-profile-form" onSubmit={submit} className="flex flex-col gap-3 pt-1">
         <Input
           label="Display name"
           value={name}

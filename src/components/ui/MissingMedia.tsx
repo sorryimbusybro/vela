@@ -15,7 +15,7 @@ export function MissingMedia({ type = 'video', className, compact = false }: { t
         role="status"
         className={cn('flex size-full flex-col items-center justify-center gap-0.5 rounded-[inherit] border border-dashed border-line bg-surface-2 px-1 text-center', className)}
       >
-        <Icon size={18} strokeWidth={1.75} aria-hidden="true" className="text-text-2" />
+        <Icon size={18} strokeWidth={1.8} aria-hidden="true" className="text-text-2" />
         <span className="text-[10px] font-semibold leading-3 text-text">Media missing</span>
         <span className="sr-only">{type === 'image' ? 'This photo' : 'This clip'} is no longer in local storage on this device.</span>
       </div>
@@ -25,12 +25,12 @@ export function MissingMedia({ type = 'video', className, compact = false }: { t
     <div
       role="status"
       className={cn(
-        'flex size-full flex-col items-center justify-center gap-1.5 rounded-[inherit] border border-dashed border-line bg-surface-2 px-5 py-6 text-center',
+        'flex size-full flex-col items-center justify-center gap-1.5 rounded-[inherit] border border-dashed border-line bg-surface-2 px-4 py-6 text-center',
         className,
       )}
     >
-      <span aria-hidden="true" className="mb-0.5 grid size-11 place-items-center rounded-full border border-line bg-surface text-text-2">
-        <Icon size={20} strokeWidth={1.75} />
+      <span aria-hidden="true" className="mb-0.5 grid size-9 place-items-center rounded-full border border-line bg-surface text-text-2">
+        <Icon size={20} strokeWidth={1.8} />
       </span>
       <p className="text-body-sm font-semibold text-text">Media missing on this device</p>
       <p className="max-w-[260px] text-meta text-text-2">

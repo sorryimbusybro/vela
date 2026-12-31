@@ -8,7 +8,7 @@ export function RouteSkeleton() {
   return (
     <div aria-hidden="true" className="mx-auto w-full max-w-[600px]">
       {Array.from({ length: 2 }).map((_, index) => (
-        <div key={index} className="border-b border-line pb-4">
+        <div key={index} className="border-b border-line pb-3">
           <div className="flex items-center gap-2.5 px-4 py-3 md:px-0">
             <SkeletonCircle size={36} />
             <div className="flex flex-1 flex-col gap-1.5">
@@ -18,9 +18,9 @@ export function RouteSkeleton() {
           </div>
           <div className="aspect-[4/5] w-full bg-surface-2" />
           <div className="flex items-center gap-3 px-4 pt-3 md:px-0">
-            <SkeletonCircle size={28} />
-            <SkeletonCircle size={28} />
-            <SkeletonCircle size={28} />
+            <SkeletonCircle size={22} />
+            <SkeletonCircle size={22} />
+            <SkeletonCircle size={22} />
           </div>
           <div className="px-4 pt-3 md:px-0">
             <SkeletonText lines={2} />

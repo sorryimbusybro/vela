@@ -150,11 +150,11 @@ function ToolButton({ active, label, icon: Icon, onClick }: { active: boolean; l
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'flex h-12 min-w-[50px] flex-1 shrink-0 flex-col items-center justify-center gap-0.5 rounded-sm px-1 text-[11px] font-medium leading-3 transition-colors duration-[120ms]',
+        'flex h-10 min-w-[50px] flex-1 shrink-0 flex-col items-center justify-center gap-0.5 rounded-sm px-1 text-[11px] font-medium leading-3 transition-colors duration-[120ms]',
         active ? 'bg-accent-soft text-accent' : 'text-text-2 hover:bg-surface-2 hover:text-text',
       )}
     >
-      <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
+      <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
       {label}
     </button>
   )
@@ -708,11 +708,11 @@ export function StudioPage() {
   return (
     <div className="min-h-dvh bg-bg">
       <header className="sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto grid h-14 w-full max-w-[980px] grid-cols-[44px_1fr_auto] items-center px-2 md:px-6">
+        <div className="mx-auto grid h-10 w-full max-w-[980px] grid-cols-[44px_1fr_auto] items-center px-2 md:px-6">
           <IconButton label={dirty ? 'Close editor and discard or keep changes' : 'Close editor'} onClick={close} className="text-text">
-            <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
+            <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
-          <h1 className="truncate text-center text-[16px] font-semibold leading-6 text-text">Edit</h1>
+          <h1 className="truncate text-center text-title-1 text-text md:text-display">Edit</h1>
           <div className="flex items-center justify-end gap-1">
             {dirty ? (
               <span className="hidden text-meta text-text-3 sm:inline">Unsaved</span>
@@ -720,7 +720,7 @@ export function StudioPage() {
             <button
               type="button"
               onClick={() => save('back')}
-              className="inline-flex h-11 min-w-[52px] items-center justify-center rounded-sm px-2 text-body-strong font-semibold text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+              className="inline-flex h-10 min-w-[52px] items-center justify-center rounded-sm px-2 text-body-strong font-semibold text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2"
             >
               Done
             </button>
@@ -807,8 +807,8 @@ export function StudioPage() {
                     )}
                   >
                     {!playing ? (
-                      <span className="grid size-14 place-items-center rounded-full bg-scrim-strong/70">
-                        <CirclePlay size={32} strokeWidth={1.6} aria-hidden="true" />
+                      <span className="grid size-10 place-items-center rounded-full bg-scrim-strong/70">
+                        <CirclePlay size={22} strokeWidth={1.6} aria-hidden="true" />
                       </span>
                     ) : null}
                   </button>
@@ -847,7 +847,7 @@ export function StudioPage() {
                     <>
                       <div
                         ref={stripRef}
-                        className="relative h-16 w-full touch-none select-none rounded-sm bg-surface-2"
+                        className="relative h-10 w-full touch-none select-none rounded-sm bg-surface-2"
                         onPointerDown={(event) => {
                           if ((event.target as HTMLElement).closest('button')) return
                           scrubTo(event.clientX)
@@ -892,7 +892,7 @@ export function StudioPage() {
                               className="absolute inset-y-0 z-10 grid w-9 -translate-x-1/2 cursor-ew-resize touch-none place-items-center focus-visible:outline-none"
                               style={{ left: `clamp(18px, ${startPct}%, calc(100% - 18px))` }}
                             >
-                              <span aria-hidden="true" className="pointer-events-none grid h-11 w-2.5 place-items-center rounded-full border border-line-strong bg-bg">
+                              <span aria-hidden="true" className="pointer-events-none grid h-10 w-2.5 place-items-center rounded-sm border border-line-strong bg-bg">
                                 <span className="h-4 w-0.5 rounded-full bg-text-3" />
                               </span>
                             </button>
@@ -911,7 +911,7 @@ export function StudioPage() {
                               className="absolute inset-y-0 z-10 grid w-9 -translate-x-1/2 cursor-ew-resize touch-none place-items-center focus-visible:outline-none"
                               style={{ left: `clamp(18px, ${endPct}%, calc(100% - 18px))` }}
                             >
-                              <span aria-hidden="true" className="pointer-events-none grid h-11 w-2.5 place-items-center rounded-full border border-line-strong bg-bg">
+                              <span aria-hidden="true" className="pointer-events-none grid h-10 w-2.5 place-items-center rounded-sm border border-line-strong bg-bg">
                                 <span className="h-4 w-0.5 rounded-full bg-text-3" />
                               </span>
                             </button>
@@ -932,7 +932,7 @@ export function StudioPage() {
                       <p className="mt-1.5 text-meta text-text-3">Drag the two handles, or tap the strip to move the playhead. The cut is applied on export.</p>
                     </>
                   ) : (
-                    <p className="py-4 text-meta text-text-2">Loading preview…</p>
+                    <p className="py-3 text-meta text-text-2">Loading preview…</p>
                   )}
                 </div>
               ) : null}
@@ -947,7 +947,7 @@ export function StudioPage() {
                         aria-pressed={speed === entry}
                         onClick={() => applySpeed(entry)}
                         className={cn(
-                          'inline-flex h-11 min-w-[72px] items-center justify-center rounded-full px-4 text-[13px] font-medium transition-colors duration-[120ms]',
+                          'inline-flex h-10 min-w-[72px] items-center justify-center rounded-sm px-4 text-[13px] font-medium transition-colors duration-[120ms]',
                           speed === entry ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text',
                         )}
                       >
@@ -975,7 +975,7 @@ export function StudioPage() {
                         <span
                           aria-hidden="true"
                           className={cn(
-                            'block h-16 w-16 overflow-hidden rounded-sm border-2 bg-surface-2',
+                            'block h-10 w-16 overflow-hidden rounded-sm border-2 bg-surface-2',
                             edit.filter === entry.id ? 'border-accent' : 'border-transparent',
                           )}
                         >
@@ -1030,7 +1030,7 @@ export function StudioPage() {
                             aria-pressed={selectedOverlay === overlay.id}
                             onClick={() => setSelectedOverlay(overlay.id)}
                             className={cn(
-                              'inline-flex h-10 max-w-[160px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium',
+                              'inline-flex h-10 max-w-[160px] shrink-0 items-center gap-1.5 rounded-sm px-3 text-[13px] font-medium',
                               selectedOverlay === overlay.id ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text-2 hover:text-text',
                             )}
                           >
@@ -1064,7 +1064,7 @@ export function StudioPage() {
                                   aria-pressed={activeOverlay.color === entry.value}
                                   onClick={() => patchOverlay(activeOverlay.id, { color: entry.value })}
                                   className={cn(
-                                    'grid size-11 place-items-center rounded-full border-2 transition-transform active:scale-95',
+                                    'grid size-9 place-items-center rounded-full border-2 transition-transform active:scale-95',
                                     activeOverlay.color === entry.value ? 'border-accent' : 'border-line',
                                   )}
                                 >
@@ -1073,7 +1073,7 @@ export function StudioPage() {
                               ))}
                             </div>
                           </div>
-                          <div className="flex flex-wrap items-end gap-4">
+                          <div className="flex flex-wrap items-end gap-3">
                             <div>
                               <p className="mb-1.5 text-meta text-text-2">Align</p>
                               <div role="group" aria-label="Text alignment" className="inline-flex items-center rounded-full bg-surface-2 p-[3px]">
@@ -1092,7 +1092,7 @@ export function StudioPage() {
                                     onClick={() => patchOverlay(activeOverlay.id, { align: value })}
                                     className={cn('grid size-10 place-items-center rounded-full', activeOverlay.align === value ? 'bg-bg text-text' : 'text-text-2 hover:text-text')}
                                   >
-                                    <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                                    <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
                                   </button>
                                 ))}
                               </div>
@@ -1102,12 +1102,12 @@ export function StudioPage() {
                               role="switch"
                               aria-checked={activeOverlay.chip}
                               onClick={() => patchOverlay(activeOverlay.id, { chip: !activeOverlay.chip })}
-                              className="inline-flex h-11 items-center gap-2 rounded-full px-1 text-[13px] font-medium text-text-2 hover:text-text"
+                              className="inline-flex h-10 items-center gap-2 rounded-sm px-1 text-[13px] font-medium text-text-2 hover:text-text"
                             >
                               <span
                                 aria-hidden="true"
                                 className={cn(
-                                  'relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-[120ms]',
+                                  'relative h-6 w-10 shrink-0 rounded-sm border transition-colors duration-[120ms]',
                                   activeOverlay.chip ? 'border-accent-fill bg-accent-fill' : 'border-line-strong bg-surface-2',
                                 )}
                               >
@@ -1123,7 +1123,7 @@ export function StudioPage() {
                             <button
                               type="button"
                               onClick={() => removeOverlay(activeOverlay.id)}
-                              className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-danger hover:bg-surface-2"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-sm px-3 text-[13px] font-medium text-danger hover:bg-surface-2"
                             >
                               <Trash2 size={16} aria-hidden="true" />
                               Remove
@@ -1146,7 +1146,7 @@ export function StudioPage() {
                                     key={`${pos.x}_${pos.y}_${index}`}
                                     type="button"
                                     onClick={() => patchOverlay(activeOverlay.id, { x: pos.x, y: pos.y })}
-                                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[13px] font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+                                    className="inline-flex h-10 items-center gap-1.5 rounded-sm bg-surface-2 px-3 text-[13px] font-medium text-text-2 hover:bg-surface-3 hover:text-text"
                                   >
                                     Position {index + 1}
                                     <span className="text-[11px] text-text-3">
@@ -1197,7 +1197,7 @@ export function StudioPage() {
                       <img src={edit.coverDataUrl} alt="Chosen cover" decoding="async" className="size-full object-cover" />
                     ) : (
                       <span className="grid size-full place-items-center text-text-3" aria-hidden="true">
-                        <ImageIcon size={20} strokeWidth={1.75} />
+                        <ImageIcon size={20} strokeWidth={1.8} />
                       </span>
                     )}
                   </span>
@@ -1235,7 +1235,7 @@ export function StudioPage() {
                       <img src={sound.coverUrl} alt="" width={36} height={36} loading="lazy" decoding="async" className="size-9 shrink-0 rounded-xs border border-line object-cover" />
                     ) : (
                       <span className="grid size-9 shrink-0 place-items-center rounded-xs border border-line bg-surface-2 text-text-2" aria-hidden="true">
-                        <Music size={16} strokeWidth={1.75} />
+                        <Music size={16} strokeWidth={1.8} />
                       </span>
                     )}
                     <span className="min-w-0 flex-1 truncate text-body-sm text-text">{sound ? `${sound.title} · ${sound.artist}` : 'Original sound (from the clip)'}</span>
@@ -1322,10 +1322,10 @@ export function StudioPage() {
               ))}
           </div>
           <div className="mt-1.5 flex gap-2">
-            <Button variant="outline" className="h-11 min-w-0 flex-1" onClick={() => save('back')}>
+            <Button variant="outline" className="h-10 min-w-0 flex-1" onClick={() => save('back')}>
               Save edit
             </Button>
-            <Button variant="primary" className="h-11 min-w-0 flex-1" onClick={() => save('back')}>
+            <Button variant="primary" className="h-10 min-w-0 flex-1" onClick={() => save('back')}>
               Done
             </Button>
           </div>

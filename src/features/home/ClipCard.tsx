@@ -1,4 +1,4 @@
-import { BadgeCheck, Bookmark, EyeOff, Heart, HelpCircle, ListPlus, MessageCircle, MoreHorizontal, Play, Share2 } from 'lucide-react'
+import { BadgeCheck, Bookmark, Check, EyeOff, Heart, HelpCircle, ListPlus, MessageCircle, MoreHorizontal, Play, Share2 } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
@@ -10,6 +10,7 @@ import { MoodTags } from '../../components/ui/MoodTags'
 import { Sheet } from '../../components/ui/Sheet'
 import { SoundCredit } from '../../components/ui/SoundCredit'
 import { useToast } from '../../components/ui/Toast'
+import { useFollowAction } from '../../hooks/useFollowAction'
 import { cn } from '../../lib/cn'
 import { formatCount, formatDuration, relativeTime } from '../../lib/format'
 import { seedLikeCount } from '../../lib/rank'
@@ -26,15 +27,16 @@ import { ACTION_LABEL, actionClass } from './cardAction'
 const CommentsSheet = lazy(() => import('./CommentsSheet').then((module) => ({ default: module.CommentsSheet })))
 
 const MENU_ROW =
-  'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
+  'flex h-10 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
 
 /**
  * Compact card for shorts and long videos inside the Mix, Posts, Videos, Shorts and Following feeds.
  * Same reading order as a post card: header, caption, mood tags, media, action row, sound.
  */
-export function ClipCard({ item, shape, eager = false }: { item: ContentItem; shape?: ContentShape; eager?: boolean }) {
+export function ClipCard({ item, shape, eager = false, isNew = false }: { item: ContentItem; shape?: ContentShape; eager?: boolean; isNew?: boolean }) {
   const state = useAppState()
   const toast = useToast()
+  const followAction = useFollowAction()
   const [menuOpen, setMenuOpen] = useState(false)
   const [playlistOpen, setPlaylistOpen] = useState(false)
   const [shelfOpen, setShelfOpen] = useState(false)
@@ -64,8 +66,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
   const following = isFollowing(state, author.id)
 
   const toggleFollow = () => {
-    const next = actions.toggleFollow(author.id)
-    toast.show(next ? `Following ${author.name}` : `Unfollowed ${author.name}`, { tone: next ? 'success' : 'default' })
+    followAction(author)
   }
 
   const toggleLike = () => {
@@ -90,6 +91,12 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
           </div>
           <p className="truncate text-meta text-text-2">
             @{author.handle} · <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
+            {isNew ? (
+              <span className="ml-1.5 inline-flex items-center gap-1 align-middle text-meta font-semibold text-accent">
+                <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+                New
+              </span>
+            ) : null}
           </p>
         </div>
         {isShort ? (
@@ -100,11 +107,18 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
               aria-label={following ? `Unfollow ${author.name}` : `Follow ${author.name}`}
               onClick={toggleFollow}
               className={cn(
-                'inline-flex h-7 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
+                'inline-flex h-7 shrink-0 items-center rounded-sm px-3 text-[12px] font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
                 following ? 'border border-line bg-surface-2 text-text hover:bg-surface-3' : 'bg-accent-fill text-on-accent hover:opacity-90',
               )}
             >
-              {following ? 'Followed' : 'Follow'}
+              {following ? (
+                <>
+                  <Check size={13} strokeWidth={2} aria-hidden="true" />
+                  Followed
+                </>
+              ) : (
+                'Follow'
+              )}
             </button>
           ) : null
         ) : (
@@ -117,7 +131,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
           onClick={() => setMenuOpen(true)}
           className="-mr-1.5 text-text-2"
         >
-          <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
+          <MoreHorizontal size={20} strokeWidth={1.8} aria-hidden="true" />
         </IconButton>
       </header>
 
@@ -133,17 +147,17 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
           {item.duetOfId || item.stitchOfId ? (
             <Link
               to={`/watch/${item.duetOfId ?? item.stitchOfId}`}
-              className="inline-flex h-7 items-center rounded-full bg-surface-2 px-2.5 text-meta font-semibold text-text-2 hover:text-text"
+              className="inline-flex h-7 items-center rounded-sm bg-surface-2 px-2.5 text-meta font-semibold text-text-2 hover:text-text"
             >
               {item.duetOfId ? 'Duet' : 'Stitch'} with @{getUser(state, getContentById(state, (item.duetOfId ?? item.stitchOfId) as string)?.authorId ?? '')?.handle ?? 'creator'}
             </Link>
           ) : null}
           {item.replyToCommentId ? (
-            <span className="inline-flex h-7 items-center rounded-full bg-surface-2 px-2.5 text-meta font-semibold text-text-2">Video reply</span>
+            <span className="inline-flex h-7 items-center rounded-sm bg-surface-2 px-2.5 text-meta font-semibold text-text-2">Video reply</span>
           ) : null}
-          {item.poll ? <span className="inline-flex h-7 items-center rounded-full bg-surface-2 px-2.5 text-meta font-semibold text-text-2">Poll</span> : null}
+          {item.poll ? <span className="inline-flex h-7 items-center rounded-sm bg-surface-2 px-2.5 text-meta font-semibold text-text-2">Poll</span> : null}
           {item.qa ? (
-            <span className="inline-flex h-7 items-center rounded-full bg-surface-2 px-2.5 text-meta font-semibold text-text-2">Q&amp;A</span>
+            <span className="inline-flex h-7 items-center rounded-sm bg-surface-2 px-2.5 text-meta font-semibold text-text-2">Q&amp;A</span>
           ) : null}
         </div>
       ) : null}
@@ -168,7 +182,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
         {isMediaMissing(media) ? null : (
           <span
             aria-hidden="true"
-            className="absolute left-1/2 top-1/2 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-scrim-strong text-on-accent transition-transform duration-150 group-hover:scale-105"
+            className="absolute left-1/2 top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-scrim-strong text-on-accent transition-transform duration-150 group-hover:scale-105"
           >
             <Play size={22} fill="currentColor" />
           </span>
@@ -190,12 +204,12 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
         >
           <Heart
             size={22}
-            strokeWidth={1.75}
+            strokeWidth={1.8}
             fill={liked ? 'currentColor' : 'none'}
             aria-hidden="true"
             className={cn(likePop && 'like-pop')}
           />
-          <span className="text-meta font-medium tabular-nums" aria-live="polite">
+          <span key={likeCount} className="count-roll text-meta font-medium tabular-nums" aria-live="polite">
             {formatCount(likeCount)}
           </span>
         </button>
@@ -205,8 +219,8 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
           onClick={() => setCommentsOpen(true)}
           className={actionClass(false)}
         >
-          <MessageCircle size={22} strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-meta font-medium tabular-nums">{formatCount(comments.length)}</span>
+          <MessageCircle size={22} strokeWidth={1.8} aria-hidden="true" />
+          <span key={comments.length} className="count-roll text-meta font-medium tabular-nums">{formatCount(comments.length)}</span>
         </button>
         <button
           type="button"
@@ -215,7 +229,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
           onClick={() => setShareOpen(true)}
           className={actionClass(false)}
         >
-          <Share2 size={21} strokeWidth={1.75} aria-hidden="true" />
+          <Share2 size={21} strokeWidth={1.8} aria-hidden="true" />
           <span className={cn('text-meta font-medium', ACTION_LABEL)}>Share</span>
         </button>
         <button
@@ -225,7 +239,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
           onClick={() => setShelfOpen(true)}
           className={cn(actionClass(saved), 'ml-auto')}
         >
-          <Bookmark size={22} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+          <Bookmark size={22} strokeWidth={1.8} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
           <span className={cn('text-meta font-medium', ACTION_LABEL)}>{saved ? 'Saved' : 'Save'}</span>
         </button>
       </div>
@@ -247,7 +261,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
               setWhyOpen(true)
             }}
           >
-            <HelpCircle size={18} strokeWidth={1.75} aria-hidden="true" />
+            <HelpCircle size={18} strokeWidth={1.8} aria-hidden="true" />
             Why am I seeing this?
           </button>
           <button
@@ -263,7 +277,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
               }
             }}
           >
-            <EyeOff size={18} strokeWidth={1.75} aria-hidden="true" />
+            <EyeOff size={18} strokeWidth={1.8} aria-hidden="true" />
             {hidden ? 'Undo not interested' : 'Not interested'}
           </button>
           <button
@@ -274,7 +288,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
               setPlaylistOpen(true)
             }}
           >
-            <ListPlus size={18} strokeWidth={1.75} aria-hidden="true" />
+            <ListPlus size={18} strokeWidth={1.8} aria-hidden="true" />
             Add to playlist
           </button>
           <button
@@ -285,7 +299,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
               setShelfOpen(true)
             }}
           >
-            <Bookmark size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Bookmark size={18} strokeWidth={1.8} aria-hidden="true" />
             Save to shelf
           </button>
           <button
@@ -296,7 +310,7 @@ export function ClipCard({ item, shape, eager = false }: { item: ContentItem; sh
               setShareOpen(true)
             }}
           >
-            <Share2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Share2 size={18} strokeWidth={1.8} aria-hidden="true" />
             Share
           </button>
         </div>

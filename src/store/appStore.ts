@@ -3,6 +3,7 @@ import { repository } from '../data/repository'
 import { ME_ID } from '../data/seed'
 import { deleteLocalFile, getLocalFile, MISSING_MEDIA_URL } from '../lib/localMedia'
 import { writeStoredState, readStoredState, clearStoredState } from '../lib/storage'
+import { tapHaptic } from '../lib/haptics'
 import { dayKey } from '../lib/time'
 import type { ChatMessageInput, ChatMessageKind, Collection, ContentItem, Draft, NotInterestedReason, Notification, NotificationType, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
 import { safeExternalUrl } from '../lib/links'
@@ -441,6 +442,7 @@ export const actions = {
         notifications: exists ? current.notifications : withLocalNotification(current, { type: 'like', contentId }),
       }
     })
+    if (liked) tapHaptic()
     return liked
   },
 
@@ -476,6 +478,7 @@ export const actions = {
           : withLocalNotification(current, { type: 'save', contentId, detail: shelfName(current, targetShelf) }),
       }
     })
+    if (saved) tapHaptic()
     return saved
   },
 
@@ -736,6 +739,7 @@ export const actions = {
         notifications: withLocalNotification(current, { type: 'follow', targetUserId: targetId }),
       }
     })
+    if (following) tapHaptic()
     return following
   },
 
@@ -947,6 +951,7 @@ export const actions = {
         followedTags: exists ? current.followedTags.filter((entry) => entry !== clean) : [...current.followedTags, clean],
       }
     })
+    if (following) tapHaptic()
     return following
   },
 
@@ -961,6 +966,7 @@ export const actions = {
         savedProfiles: exists ? current.savedProfiles.filter((entry) => entry !== userId) : [...current.savedProfiles, userId],
       }
     })
+    if (saved) tapHaptic()
     return saved
   },
 
@@ -1042,6 +1048,7 @@ export const actions = {
           : [...current.savedPlaylists, playlistId],
       }
     })
+    if (saved) tapHaptic()
     return saved
   },
 

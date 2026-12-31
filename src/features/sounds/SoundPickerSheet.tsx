@@ -45,7 +45,7 @@ export function SoundPickerSheet({ open, onClose, selectedId, onSelect }: SoundP
   return (
     <Sheet open={open} onClose={onClose} title="Add sound" description="Demo tracks bundled with Vela">
       <div className="relative flex items-center">
-        <Search size={18} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute left-3 text-text-3" />
+        <Search size={18} strokeWidth={1.8} aria-hidden="true" className="pointer-events-none absolute left-3 text-text-3" />
         <input
           ref={inputRef}
           type="text"
@@ -53,6 +53,7 @@ export function SoundPickerSheet({ open, onClose, selectedId, onSelect }: SoundP
           enterKeyHint="search"
           autoComplete="off"
           value={query}
+          maxLength={60}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search tracks and artists"
           aria-label="Search sounds"
@@ -68,7 +69,7 @@ export function SoundPickerSheet({ open, onClose, selectedId, onSelect }: SoundP
             aria-label="Clear sound search"
             className="absolute right-1 grid size-8 place-items-center rounded-sm text-text-2 transition-colors duration-[120ms] hover:bg-surface-3 hover:text-text"
           >
-            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            <X size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
         ) : null}
       </div>
@@ -81,8 +82,8 @@ export function SoundPickerSheet({ open, onClose, selectedId, onSelect }: SoundP
             aria-pressed={selectedId === null}
             className="flex min-w-0 flex-1 items-center gap-3 rounded-sm px-1 py-2.5 text-left transition-colors duration-[120ms] hover:bg-surface-2"
           >
-            <span className="grid size-11 shrink-0 place-items-center rounded-sm border border-line bg-surface-2 text-text-2">
-              <Music size={18} strokeWidth={1.75} aria-hidden="true" />
+            <span className="grid size-9 shrink-0 place-items-center rounded-sm border border-line bg-surface-2 text-text-2">
+              <Music size={18} strokeWidth={1.8} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-body-sm font-medium text-text">Original audio</span>
@@ -102,7 +103,7 @@ export function SoundPickerSheet({ open, onClose, selectedId, onSelect }: SoundP
                 aria-pressed={selected}
                 className="flex min-w-0 flex-1 items-center gap-3 rounded-sm px-1 py-2.5 text-left transition-colors duration-[120ms] hover:bg-surface-2"
               >
-                <img src={sound.coverUrl} alt="" width={44} height={44} loading="lazy" decoding="async" className="size-11 shrink-0 rounded-sm border border-line object-cover" />
+                <img src={sound.coverUrl} alt="" width={44} height={44} loading="lazy" decoding="async" className="size-9 shrink-0 rounded-sm border border-line object-cover" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body-sm font-medium text-text">{sound.title}</span>
                   <span className="block truncate text-meta text-text-2">

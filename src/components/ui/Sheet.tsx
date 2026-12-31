@@ -85,14 +85,14 @@ export function Sheet({ open, onClose, title, description, children, footer, cla
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cn(
-          'animate-sheet-in relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-md border-t border-line bg-surface outline-none',
+          'animate-sheet-in relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[10px] border-t border-line bg-surface outline-none',
           'md:max-h-[80dvh] md:max-w-[480px] md:rounded-md md:border',
           className,
         )}
       >
-        <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line-strong md:hidden" />
+        <div aria-hidden="true" className="mx-auto mt-1.5 h-1 w-8 shrink-0 rounded-full bg-line-strong md:hidden" />
         {title ? (
-          <header className="flex h-[52px] shrink-0 items-center gap-3 px-5">
+          <header className="flex h-11 shrink-0 items-center gap-2 px-4">
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="truncate text-title-3 text-text">
                 {title}
@@ -103,20 +103,20 @@ export function Sheet({ open, onClose, title, description, children, footer, cla
                 </p>
               ) : null}
             </div>
-            <IconButton label="Close" onClick={onClose} className="-mr-2 size-10">
-              <X size={20} aria-hidden="true" />
+            <IconButton label="Close" onClick={onClose} className="-mr-2 size-9">
+              <X size={20} strokeWidth={1.8} aria-hidden="true" />
             </IconButton>
           </header>
         ) : (
-          <div className="flex justify-end px-2 pt-2">
-            <IconButton label="Close" onClick={onClose} className="-mr-0 size-10">
-              <X size={20} aria-hidden="true" />
+          <div className="flex justify-end px-2 pt-1.5">
+            <IconButton label="Close" onClick={onClose} className="-mr-0 size-9">
+              <X size={20} strokeWidth={1.8} aria-hidden="true" />
             </IconButton>
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{children}</div>
         {footer ? (
-          <footer className="shrink-0 border-t border-line px-5 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 md:pb-3">
+          <footer className="shrink-0 border-t border-line px-4 pb-[calc(10px+env(safe-area-inset-bottom))] pt-2.5 md:pb-2.5">
             {footer}
           </footer>
         ) : (

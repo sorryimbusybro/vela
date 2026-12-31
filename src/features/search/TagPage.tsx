@@ -66,9 +66,9 @@ export function TagPage() {
     <div className="mx-auto w-full max-w-[720px] pb-10">
       <header className="flex flex-col items-center px-4 pt-5 text-center">
         <span className="grid size-[72px] place-items-center rounded-md border border-line bg-surface-2 text-text">
-          <Hash size={32} strokeWidth={1.75} aria-hidden="true" />
+          <Hash size={22} strokeWidth={1.8} aria-hidden="true" />
         </span>
-        <h1 className="mt-3 text-title-2 text-text">#{tag}</h1>
+        <h1 className="mt-3 text-title-1 text-text md:text-display">#{tag}</h1>
         <p className="mt-0.5 text-body-sm text-text-2">
           {items.length} {items.length === 1 ? 'post' : 'posts'}
         </p>
@@ -76,7 +76,7 @@ export function TagPage() {
           variant={following ? 'secondary' : 'primary'}
           aria-pressed={following}
           onClick={toggleFollow}
-          className="mt-3 h-11 w-[200px] rounded-sm"
+          className="mt-3 h-10 w-[200px] rounded-sm"
         >
           {following ? 'Following' : 'Follow'}
         </Button>
@@ -85,7 +85,7 @@ export function TagPage() {
       {tabs.length === 0 || !activeTab ? (
         <p className="px-4 py-14 text-center text-body-sm text-text-2">No posts with this hashtag yet.</p>
       ) : (
-        <div className="mt-4">
+        <div className="mt-3">
           <ProfileTabBar
             tabs={tabs.map((tab) => ({ id: tab.id, label: tab.label }))}
             active={activeTab.id}

@@ -101,7 +101,7 @@ function ConversationRow({
               {user.name}
             </span>
             {conversation.unread > 0 ? (
-              <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-accent-fill px-1 text-[11px] font-semibold leading-none tabular-nums text-on-accent">
+              <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-sm bg-accent-fill px-1 text-[11px] font-semibold leading-none tabular-nums text-on-accent">
                 {conversation.unread}
                 <span className="sr-only"> unread</span>
               </span>
@@ -131,7 +131,7 @@ function ConversationRow({
             onClick={onMenu}
             className="text-text-2"
           >
-            <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
+            <MoreHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
         </span>
         <Link
@@ -139,7 +139,7 @@ function ConversationRow({
           aria-label={`Send a message to ${user.name}`}
           className="grid size-10 shrink-0 place-items-center rounded-full text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text active:bg-surface-3"
         >
-          <Camera size={22} strokeWidth={1.75} aria-hidden="true" />
+          <Camera size={22} strokeWidth={1.8} aria-hidden="true" />
         </Link>
       </div>
     </li>
@@ -247,7 +247,7 @@ export function MessagesList() {
             >
               Requests
               {requestCount > 0 ? (
-                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-soft px-1 text-[11px] font-semibold leading-none tabular-nums text-accent">
+                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-sm bg-accent-soft px-1 text-[11px] font-semibold leading-none tabular-nums text-accent">
                   {requestCount}
                 </span>
               ) : null}
@@ -263,7 +263,7 @@ export function MessagesList() {
           )}
           {view === 'messages' && audience !== 'nobody' ? (
             <IconButton label="New message" aria-haspopup="dialog" onClick={() => setNewOpen(true)} className="text-text">
-              <SquarePen size={22} strokeWidth={1.75} aria-hidden="true" />
+              <SquarePen size={22} strokeWidth={1.8} aria-hidden="true" />
             </IconButton>
           ) : null}
         </div>
@@ -294,7 +294,7 @@ export function MessagesList() {
                   key={user.id}
                   to={`/stories/${user.handle}`}
                   aria-label={`${own ? 'Your story' : `${user.name}'s story`}: ${story.caption}`}
-                  className="group flex w-[84px] shrink-0 flex-col items-center gap-1.5 rounded-lg px-0.5 pt-0.5 transition-transform duration-[120ms] active:scale-[0.97]"
+                  className="group flex w-[84px] shrink-0 flex-col items-center gap-1.5 rounded-[10px] px-0.5 pt-0.5 transition-transform duration-[120ms] active:scale-[0.97]"
                 >
                   <span className="line-clamp-2 min-h-[34px] w-full rounded-[18px] bg-surface-2 px-2 py-1.5 text-center text-[11px] leading-[14px] text-text-2 transition-colors duration-[120ms] group-hover:bg-surface-3">
                     {story.caption}
@@ -413,15 +413,15 @@ export function MessagesList() {
               }}
               className={cn(ROW_MENU, 'disabled:pointer-events-none disabled:opacity-[0.38]')}
             >
-              <CheckCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+              <CheckCheck size={18} strokeWidth={1.8} aria-hidden="true" />
               {menuConversation.unread > 0 ? `Mark as read (${menuConversation.unread})` : 'Already read'}
             </button>
             <Link to={`/inbox/chat/${menuConversation.user.id}`} role="menuitem" onClick={() => setMenuUserId(null)} className={ROW_MENU}>
-              <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />
+              <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
               Open chat
             </Link>
             <Link to={`/u/${menuConversation.user.handle}`} role="menuitem" onClick={() => setMenuUserId(null)} className={ROW_MENU}>
-              <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />
+              <UserRound size={18} strokeWidth={1.8} aria-hidden="true" />
               View profile
             </Link>
           </div>

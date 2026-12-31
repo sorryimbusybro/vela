@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn'
 
 /** One bordered card per group of settings rows. Hairline dividers, small radius, no shadow. */
 export function SettingsCard({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface', className)}>{children}</div>
+  return <div className={cn('divide-y divide-line overflow-hidden rounded-[10px] border border-line bg-surface', className)}>{children}</div>
 }
 
 export { Switch }
@@ -23,7 +23,7 @@ export function SwitchRow({
   disabled?: boolean
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+    <div className="flex items-center justify-between gap-3 px-4 py-3.5">
       <div className="min-w-0 flex-1">
         <p className="text-body text-text">{label}</p>
         {description ? <p className="mt-0.5 text-meta text-text-2">{description}</p> : null}

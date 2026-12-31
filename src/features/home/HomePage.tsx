@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleAlert, Clapperboard, Image as ImageIcon, Layers, RefreshCw, SquarePlay, TrendingUp, X } from 'lucide-react'
+import { ArrowUp, CheckCircle2, CircleAlert, Clapperboard, Image as ImageIcon, Layers, RefreshCw, SquarePlay, TrendingUp, UsersRound, X } from 'lucide-react'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button, ButtonLink } from '../../components/ui/Button'
@@ -9,14 +9,14 @@ import { Tabs } from '../../components/ui/Tabs'
 import { useToast } from '../../components/ui/Toast'
 import { HOME_TABS, MOODS, type HomeTab, type MoodId } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { topTrendingTags, youMightLike, youMightLikeReason } from '../../lib/homeDiscovery'
+import { topTrendingTags, youMightLike } from '../../lib/homeDiscovery'
 import { contentPath } from '../../lib/links'
 import { isMediaMissing } from '../../lib/mediaState'
 import { MOOD_ICONS } from '../../lib/moodIcons'
 import { getSessionSeed, isFilteredOut, rankForYou, rankPosts, rankVideos } from '../../lib/rank'
 import { hasShape } from '../../lib/shapes'
 import { actions, useAppState } from '../../store/appStore'
-import { getAllContent, getFeedSignals, getSessionUser, getUser, isStoryExpired } from '../../store/selectors'
+import { getAllContent, getFeedSignals, getSessionUser, isStoryExpired } from '../../store/selectors'
 import type { ContentItem, ContentShape, Mood } from '../../types/models'
 import { ClipCard } from './ClipCard'
 import { FeedSkeleton } from './FeedSkeleton'
@@ -53,62 +53,65 @@ function isMood(value: string | null): value is MoodId {
   return MOODS.some((mood) => mood.id === value)
 }
 
-function homeHref(tab: HomeTab, mood: MoodId | null): string {
+function homeHref(tab: HomeTab, mood: MoodId | null, following = false): string {
   const query = new URLSearchParams()
   if (tab !== 'mix') query.set('tab', tab)
   if (mood) query.set('mood', mood)
+  if (following) query.set('following', '1')
   const search = query.toString()
   return search ? `/?${search}` : '/'
 }
 
-function FeedItem({ item, eager, shape }: { item: ContentItem; eager: boolean; shape?: ContentShape }) {
+function FeedItem({ item, eager, shape, isNew = false }: { item: ContentItem; eager: boolean; shape?: ContentShape; isNew?: boolean }) {
   // A cross-posted upload follows the tab it is in: as a post card in Posts, as a clip in Videos or Shorts.
   const shown = shape ?? item.kind
-  if (shown === 'post') return <PostCard item={item} eager={eager} />
-  if (shown === 'short' || shown === 'video') return <ClipCard item={item} shape={shown} eager={eager} />
+  if (shown === 'post') return <PostCard item={item} eager={eager} isNew={isNew} />
+  if (shown === 'short' || shown === 'video') return <ClipCard item={item} shape={shown} eager={eager} isNew={isNew} />
   return null
 }
 
 /**
- * "You might like": a small row after the 12th Mix card, built from tags the person follows or
- * has watched, liked or saved. "Not for me" hides it for a week.
+ * "You might like": a plain, quiet row after the 12th Mix card, built from tags the person
+ * follows or has watched. Three 3:4 thumbs in a tight grid, one 13px title line, no card box.
+ * "Not for me" hides it for a week.
  */
 function YouMightLike({ items, onHide }: { items: ContentItem[]; onHide: () => void }) {
-  const state = useAppState()
   return (
-    <section aria-label="You might like" className="mx-4 my-4 rounded-lg border border-line bg-surface p-3 md:mx-0">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-body-sm font-semibold text-text">You might like</h2>
-          <p className="text-meta text-text-2">From tags you follow or have watched.</p>
-        </div>
+    <section aria-label="You might like" className="my-2 border-y border-line px-4 py-3 md:px-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-body-sm font-semibold text-text">You might like</h2>
         <button
           type="button"
           onClick={onHide}
-          className="-mr-1 inline-flex h-11 shrink-0 items-center rounded-full px-3 text-meta font-semibold text-text-2 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+          className="-mr-1 inline-flex h-7 shrink-0 items-center rounded-sm px-2 text-meta font-medium text-text-2 transition-colors duration-[150ms] hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
         >
           Not for me
         </button>
       </div>
-      <ul className="no-scrollbar mt-2 flex gap-2 overflow-x-auto">
-        {items.map((item) => {
+      <ul className="mt-2 grid grid-cols-3 gap-2">
+        {items.slice(0, 3).map((item) => {
           const media = item.media[0]
           if (!media) return null
-          const author = getUser(state, item.authorId)
           return (
-            <li key={item.id} className="w-[132px] shrink-0">
-              <Link to={contentPath(item)} className="group block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                <span className="relative block aspect-[4/5] overflow-hidden rounded-md bg-surface-2">
+            <li key={item.id} className="min-w-0">
+              <Link
+                to={contentPath(item)}
+                className="group block rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span className="relative block aspect-[3/4] overflow-hidden rounded-[8px] bg-surface-2">
                   {isMediaMissing(media) ? (
                     <MissingMedia type={media.type} compact />
                   ) : (
-                    <img src={media.posterUrl ?? media.url} alt={media.alt} loading="lazy" decoding="async" className="size-full object-cover" />
+                    <img
+                      src={media.posterUrl ?? media.url}
+                      alt={media.alt}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-full object-cover transition-transform duration-[300ms] ease-out group-hover:scale-[1.02]"
+                    />
                   )}
                 </span>
-                <span className="mt-1.5 line-clamp-2 block text-meta font-medium text-text">{item.caption}</span>
-                <span className="mt-0.5 line-clamp-2 block text-micro text-text-3">
-                  @{author?.handle ?? 'vela'} · {youMightLikeReason(item, state)}
-                </span>
+                <span className="mt-1 line-clamp-2 block text-[13px] leading-4 text-text">{item.caption}</span>
               </Link>
             </li>
           )
@@ -173,8 +176,10 @@ export function HomePage() {
   const tab: HomeTab = isHomeTab(params.get('tab')) ? (params.get('tab') as HomeTab) : 'mix'
   const moodParam = params.get('mood')
   const mood: MoodId | null = isMood(moodParam) ? moodParam : null
+  // The "Following" chip at the end of the mood row filters the feed to accounts you follow.
+  const following = params.get('following') === '1'
   const moodMeta = mood ? MOODS.find((item) => item.id === mood) : null
-  const baseKey = `${tab}|${mood ?? ''}`
+  const baseKey = `${tab}|${mood ?? ''}|${following ? 'following' : ''}`
   const uploadsCount = state.uploads.length
   const restored =
     homeMemory && homeMemory.baseKey === baseKey && homeMemory.uploadsCount === uploadsCount ? homeMemory : null
@@ -263,6 +268,7 @@ export function HomePage() {
       // Mix = For you: real signals. A pull to refresh rotates the stable jitter seed, so the order changes.
       fresh = rankForYou(items, signals, selectedMood, seed)
     }
+    if (following) fresh = fresh.filter((item) => followedIds.includes(item.authorId))
     // Same tab, same mood, same uploads and same refresh: keep the order the person left.
     const memory = homeMemory
     if (memory && memory.baseKey === baseKey && memory.uploadsCount === uploadsCount && memory.refreshCount === refreshCount) {
@@ -273,7 +279,7 @@ export function HomePage() {
       return [...added, ...ordered]
     }
     return fresh
-  }, [tab, baseKey, uploadsCount, items, mood, followedIds, ownIds, state.notInterested, signals, refreshCount])
+  }, [tab, baseKey, uploadsCount, items, mood, following, followedIds, ownIds, state.notInterested, signals, refreshCount])
 
   // Start each new tab, mood or refresh at 12 cards, then load more as the feed is scrolled.
   useEffect(() => {
@@ -290,6 +296,24 @@ export function HomePage() {
   }, [loading, baseKey, uploadsCount, refreshCount, feed, visibleCount])
 
   const visibleItems = useMemo(() => feed.slice(0, visibleCount), [feed, visibleCount])
+
+  // Items that arrived after the feed first opened get a small "New" dot. When any exist, a
+  // "New posts" chip sits under the top bar and scrolls straight back up.
+  const knownIdsRef = useRef<Set<string> | null>(null)
+  const [newIds, setNewIds] = useState<Set<string>>(() => new Set())
+  useEffect(() => {
+    if (loading) return
+    const ids = feed.map((item) => item.id)
+    if (knownIdsRef.current === null) {
+      knownIdsRef.current = new Set(ids)
+      return
+    }
+    const known = knownIdsRef.current
+    const fresh = ids.filter((id) => !known.has(id))
+    if (fresh.length === 0) return
+    fresh.forEach((id) => known.add(id))
+    setNewIds((prev) => new Set([...prev, ...fresh]))
+  }, [feed, loading])
 
   // Discovery touches on Mix: 6 trending tags under the mood row, and "You might like" after card 12.
   const trendingTags = useMemo(() => topTrendingTags(items, state, 6), [items, state])
@@ -321,19 +345,31 @@ export function HomePage() {
 
   const pickTab = useCallback(
     (next: HomeTab) => {
-      navigate(homeHref(next, mood))
+      navigate(homeHref(next, mood, following))
     },
-    [mood, navigate],
+    [following, mood, navigate],
   )
 
   const tabs = HOME_TABS.map((item) => ({
     id: item.id,
     label: item.label,
     active: item.id === tab,
-    to: homeHref(item.id, mood),
+    to: homeHref(item.id, mood, following),
   }))
 
   const empty = (() => {
+    if (following && feed.length === 0) {
+      return {
+        icon: UsersRound,
+        title: 'Nothing from people you follow yet',
+        help: 'Follow a few accounts and their posts, shorts and videos will show up here.',
+        action: (
+          <ButtonLink to={homeHref(tab, mood)} variant="secondary" size="sm">
+            Back to For you
+          </ButtonLink>
+        ),
+      }
+    }
     if (moodMeta) {
       const copy: Record<HomeTab, string> = {
         mix: 'Nothing in this mood right now. Try another mood or clear the filter.',
@@ -386,13 +422,20 @@ export function HomePage() {
         <div className="px-2 md:px-0">
           <Tabs items={tabs} label="Home feeds" />
         </div>
-        {/* Row 2 is the mood row: "For you" first as the default chip, then the moods. */}
-        <MoodTabs active={mood} hrefFor={(next) => homeHref(tab, next)} firstLabel="For you" className="pb-1 md:px-0" />
+        {/* Row 2 is the mood row: "For you" first, then the moods, then "Following" as the last chip. */}
+        <MoodTabs
+          active={mood}
+          hrefFor={(next) => homeHref(tab, next)}
+          firstLabel="For you"
+          following={following}
+          followingHref={homeHref(tab, mood, true)}
+          className="pb-1 md:px-0"
+        />
         {tab === 'mix' && !state.trendingStripDismissed && trendingTags.length > 0 ? (
           <div className="border-t border-line px-4 pb-1.5 pt-1 md:px-0">
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-meta font-semibold text-text">
-                <TrendingUp size={14} strokeWidth={1.75} className="text-accent" aria-hidden="true" />
+                <TrendingUp size={14} strokeWidth={1.8} className="text-accent" aria-hidden="true" />
                 Trending now
               </p>
               <button
@@ -402,9 +445,9 @@ export function HomePage() {
                   actions.dismissTrendingStrip()
                   toast.show('Trending now hidden. It will not show again.', { tone: 'success' })
                 }}
-                className="-mr-2.5 grid size-11 place-items-center rounded-full text-text-3 transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+                className="-mr-2.5 grid size-9 place-items-center rounded-sm text-text-3 transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
               >
-                <X size={16} strokeWidth={1.75} aria-hidden="true" />
+                <X size={16} strokeWidth={1.8} aria-hidden="true" />
               </button>
             </div>
             <div className="chip-row -mx-4 px-0 pb-1 md:mx-0" role="group" aria-label="Trending tags">
@@ -412,7 +455,7 @@ export function HomePage() {
                 <Link
                   key={tag}
                   to={`/tag/${encodeURIComponent(tag)}`}
-                  className="inline-flex h-11 shrink-0 snap-chip items-center rounded-full border border-line bg-surface px-4 text-body-sm font-medium text-text transition-colors duration-[120ms] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex h-8 shrink-0 snap-chip items-center rounded-sm border border-line bg-surface px-2.5 text-meta font-medium text-text transition-colors duration-[120ms] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   #{tag}
                 </Link>
@@ -421,6 +464,23 @@ export function HomePage() {
           </div>
         ) : null}
       </header>
+
+      {newIds.size > 0 ? (
+        <div className="pointer-events-none sticky top-12 z-20 flex justify-center md:top-12">
+          <button
+            type="button"
+            onClick={() => {
+              setNewIds(new Set())
+              const reduce = document.documentElement.classList.contains('reduce-motion')
+              window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+            }}
+            className="animate-chip-in pointer-events-auto mt-2 inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-3 text-meta font-semibold text-text"
+          >
+            <ArrowUp size={14} strokeWidth={2} aria-hidden="true" className="text-accent" />
+            New posts
+          </button>
+        </div>
+      ) : null}
 
       <div
         aria-live="polite"
@@ -468,7 +528,7 @@ export function HomePage() {
             <>
               {visibleItems.map((item, index) => (
                 <Fragment key={item.id}>
-                  <FeedItem item={item} eager={index === 0} shape={shapeForTab} />
+                  <FeedItem item={item} eager={index === 0} shape={shapeForTab} isNew={newIds.has(item.id)} />
                   {youMight.length > 0 && index === PAGE_SIZE - 1 ? (
                     <YouMightLike
                       items={youMight}

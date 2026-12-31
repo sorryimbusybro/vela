@@ -1,4 +1,4 @@
-import { Sparkles, type LucideIcon } from 'lucide-react'
+import { Sparkles, UsersRound, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { MOODS, type MoodId } from '../../config'
 import { cn } from '../../lib/cn'
@@ -20,11 +20,11 @@ function MoodLink({
       to={to}
       aria-current={selected ? 'page' : undefined}
       className={cn(
-        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] leading-[18px] transition-colors duration-[120ms] ease-out first:pl-4 last:pr-4',
+        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] leading-[18px] transition-colors duration-[120ms] ease-out first:pl-4 last:pr-4',
         selected ? 'font-semibold text-accent' : 'font-medium text-text-2 hover:text-text',
       )}
     >
-      <Icon size={14} strokeWidth={1.75} aria-hidden="true" className={cn('shrink-0', selected ? 'text-accent' : 'text-text-3')} />
+      <Icon size={14} strokeWidth={1.8} aria-hidden="true" className={cn('shrink-0', selected ? 'text-accent' : 'text-text-3')} />
       {children}
     </Link>
   )
@@ -36,6 +36,9 @@ interface MoodTabsProps {
   label?: string
   /** Label of the first chip that clears the mood. Home calls it "For you". */
   firstLabel?: string
+  /** Home adds a "Following" chip at the end that filters to followed accounts. */
+  following?: boolean
+  followingHref?: string
   className?: string
 }
 
@@ -43,7 +46,7 @@ interface MoodTabsProps {
  * Quiet mood row: text and a small icon, no boxes. The selected mood sits in the accent color,
  * so it reads as a calm second level under the main tabs instead of fighting them.
  */
-export function MoodTabs({ active, hrefFor, label = 'Moods', firstLabel = 'Any mood', className }: MoodTabsProps) {
+export function MoodTabs({ active, hrefFor, label = 'Moods', firstLabel = 'Any mood', following = false, followingHref, className }: MoodTabsProps) {
   return (
     <nav aria-label={label} className={cn('scroll-row flex items-center gap-0.5', className)}>
       <MoodLink to={hrefFor(null)} selected={active === null} icon={Sparkles}>
@@ -54,6 +57,11 @@ export function MoodTabs({ active, hrefFor, label = 'Moods', firstLabel = 'Any m
           {mood.label}
         </MoodLink>
       ))}
+      {followingHref ? (
+        <MoodLink to={followingHref} selected={following} icon={UsersRound}>
+          Following
+        </MoodLink>
+      ) : null}
     </nav>
   )
 }

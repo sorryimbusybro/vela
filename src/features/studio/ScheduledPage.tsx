@@ -72,10 +72,10 @@ export function ScheduledPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[600px] px-4 pb-16 pt-4 md:px-6">
+    <div className="mx-auto w-full max-w-[600px] px-4 pb-16 pt-3 md:px-6">
       <div className="rounded-md border border-line bg-surface-2 px-3.5 py-3">
         <p className="flex items-center gap-2 text-body-sm font-semibold text-text">
-          <CalendarClock size={17} strokeWidth={1.75} aria-hidden="true" />
+          <CalendarClock size={17} strokeWidth={1.8} aria-hidden="true" />
           Local schedule
         </p>
         <p className="mt-1 text-meta text-text-2">
@@ -95,13 +95,13 @@ export function ScheduledPage() {
           }
         />
       ) : (
-        <ul className="mt-4 flex flex-col divide-y divide-line border-y border-line">
+        <ul className="mt-3 flex flex-col divide-y divide-line border-y border-line">
           {scheduled.map((item) => {
             const author = getUser(state, item.authorId)
             const poster = item.media[0]?.posterUrl ?? item.media[0]?.url
             return (
               <li key={item.id} className="flex items-center gap-3 py-3">
-                <span className="block size-14 shrink-0 overflow-hidden rounded-sm border border-line bg-surface-2">
+                <span className="block size-10 shrink-0 overflow-hidden rounded-sm border border-line bg-surface-2">
                   {poster ? <img src={poster} alt="" loading="lazy" decoding="async" className="size-full object-cover" /> : null}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -128,9 +128,9 @@ export function ScheduledPage() {
                     <button
                       type="button"
                       onClick={() => setCancelItem(item)}
-                      className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-body-sm font-medium text-danger hover:bg-surface-2"
+                      className="inline-flex h-9 items-center gap-1 rounded-sm px-3 text-body-sm font-medium text-danger hover:bg-surface-2"
                     >
-                      <Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                      <Trash2 size={15} strokeWidth={1.8} aria-hidden="true" />
                       Cancel
                     </button>
                   </div>
@@ -141,7 +141,7 @@ export function ScheduledPage() {
         </ul>
       )}
 
-      <p className="mt-4 text-meta text-text-3">
+      <p className="mt-3 text-meta text-text-3">
         While a post is scheduled it stays out of every feed. Open it from the feed check later at{' '}
         <Link to="/activity?view=drafts" className="font-medium text-accent hover:underline">
           Drafts
@@ -158,7 +158,7 @@ export function ScheduledPage() {
               value={when}
               onChange={(event) => setWhen(event.target.value)}
               aria-label="New date and time"
-              className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+              className="h-10 w-full rounded-md border border-line bg-surface-2 px-3 text-body text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
             />
           </label>
           <Button type="button" className="w-full" onClick={saveReschedule}>

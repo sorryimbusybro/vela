@@ -50,7 +50,7 @@ export function SoundCredit({ soundId, authorId, tone = 'page', plain = false, c
   if (plain) {
     return (
       <div className={cn('flex min-w-0 items-center gap-1.5', className)}>
-        <Music size={14} strokeWidth={1.75} aria-hidden="true" className={cn('shrink-0', overlay ? 'text-on-accent/80' : 'text-text-3')} />
+        <Music size={14} strokeWidth={1.8} aria-hidden="true" className={cn('shrink-0', overlay ? 'text-on-accent/80' : 'text-text-3')} />
         {sound ? (
           <Link
             to={`/sound/${sound.id}`}
@@ -89,7 +89,7 @@ export function SoundCredit({ soundId, authorId, tone = 'page', plain = false, c
         />
       ) : (
         <span className="grid size-full place-items-center">
-          <Music size={15} strokeWidth={1.75} aria-hidden="true" />
+          <Music size={15} strokeWidth={1.8} aria-hidden="true" />
         </span>
       )}
       {sound ? (

@@ -20,7 +20,7 @@ export function MoodTags({ mood, className }: { mood: string[]; className?: stri
             to={`/mood/${entry.id}`}
             className="inline-flex items-center gap-1 rounded-xs text-meta leading-[18px] text-text-3 transition-colors duration-[120ms] ease-out hover:text-accent"
           >
-            <Icon size={13} strokeWidth={1.75} aria-hidden="true" />
+            <Icon size={13} strokeWidth={1.8} aria-hidden="true" />
             {entry.label}
           </Link>
         )

@@ -40,7 +40,7 @@ function PlaylistCard({ playlist, showOwner }: { playlist: Playlist; showOwner?:
             />
           ) : (
             <span className="grid size-full place-items-center text-text-3" aria-hidden="true">
-              <ListVideo size={26} strokeWidth={1.75} />
+              <ListVideo size={20} strokeWidth={1.8} />
             </span>
           )}
           <span className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-scrim-strong/80 px-2 py-1 text-micro font-medium text-on-accent">
@@ -78,8 +78,8 @@ export function PlaylistsPage() {
   return (
     <div className="mx-auto w-full max-w-[1280px] pb-6">
       <header className="sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
-        <div className="flex h-14 items-center gap-2 px-4 md:px-6 xl:px-8">
-          <h1 className="min-w-0 flex-1 truncate text-[20px] font-semibold leading-6 tracking-[-0.01em] text-text">Playlists</h1>
+        <div className="flex h-10 items-center gap-2 px-4 md:px-6 xl:px-8">
+          <h1 className="min-w-0 flex-1 truncate text-title-1 text-text md:text-display">Playlists</h1>
           <ButtonLink to="/create/playlist" size="sm" icon={<Plus size={16} strokeWidth={2} aria-hidden="true" />}>
             New playlist
           </ButtonLink>

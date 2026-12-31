@@ -82,7 +82,7 @@ export function SettingsPage() {
     return (
       <div className="mx-auto grid w-full max-w-[1080px] grid-cols-[220px_minmax(0,1fr)] gap-8 px-6 pb-14 pt-6 lg:grid-cols-[240px_minmax(0,1fr)] xl:px-8">
         <aside>
-          <nav aria-label="Settings sections" className="sticky top-20 flex flex-col gap-0.5">
+          <nav aria-label="Settings sections" className="sticky top-[60px] flex flex-col gap-0.5">
             {SETTINGS_SECTIONS.map((item) => {
               const isActive = item.id === activeId
               return (
@@ -104,7 +104,7 @@ export function SettingsPage() {
           </nav>
         </aside>
         <div className="min-w-0 max-w-[720px]">
-          <header className="pb-4">
+          <header className="pb-3">
             <h2 className="text-title-2 text-text">{SETTINGS_SECTIONS.find((item) => item.id === activeId)?.label}</h2>
             <p className="mt-1 text-body-sm text-text-2">{SECTION_DESCRIPTIONS[activeId]}</p>
           </header>
@@ -116,7 +116,7 @@ export function SettingsPage() {
 
   const sections = active ? [active] : SETTINGS_SECTIONS
   return (
-    <div className="mx-auto flex w-full max-w-[680px] flex-col gap-8 px-4 pb-12 pt-4">
+    <div className="mx-auto flex w-full max-w-[680px] flex-col gap-8 px-4 pb-12 pt-3">
       {sections.map((item, index) => (
         <section
           key={item.id}

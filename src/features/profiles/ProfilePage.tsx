@@ -5,6 +5,7 @@ import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
+import { useFollowAction } from '../../hooks/useFollowAction'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
 import { formatCount } from '../../lib/format'
@@ -27,7 +28,7 @@ import { ProfileGrid } from './ProfileGrid'
 import { ProfileTabBar } from './ProfileTabBar'
 
 const SQUARE_BUTTON =
-  'grid size-11 shrink-0 place-items-center rounded-sm border border-line bg-surface text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 active:bg-surface-3'
+  'grid size-9 shrink-0 place-items-center rounded-sm border border-line bg-surface text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 active:bg-surface-3'
 
 function linkLabel(url: string): string {
   try {
@@ -58,6 +59,7 @@ export function ProfilePage() {
   const raw = params.handle ?? params.id ?? ''
   const state = useAppState()
   const toast = useToast()
+  const followAction = useFollowAction()
   const me = getSessionUser(state)
   const user = resolveUser(state, raw)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -129,7 +131,7 @@ export function ProfilePage() {
         <p className="mt-1 text-body-sm text-text-2">
           The handle @{decodeURIComponent(raw).replace(/^@/, '')} does not match a creator in Vela.
         </p>
-        <ButtonLink to="/" variant="secondary" className="mt-4 h-10 rounded-sm">
+        <ButtonLink to="/" variant="secondary" className="mt-3 h-10 rounded-sm">
           Go home
         </ButtonLink>
       </div>
@@ -174,7 +176,7 @@ export function ProfilePage() {
     <div className="mx-auto w-full max-w-[720px] pb-10">
       <header className="flex flex-col items-center px-4 pt-5 text-center">
         <Avatar name={user.name} src={user.avatarUrl} size={96} alt="" />
-        <h1 className="mt-3 text-title-2 text-text">{user.name}</h1>
+        <h1 className="mt-3 text-title-1 text-text md:text-display">{user.name}</h1>
         <p className="mt-0.5 flex max-w-full items-center justify-center gap-1 text-body-sm text-text-2">
           <span className="truncate">@{user.handle}</span>
           {user.verified ? (
@@ -184,7 +186,7 @@ export function ProfilePage() {
         {user.bio ? <p className="mt-2 line-clamp-2 max-w-[440px] text-body-sm text-text-2">{user.bio}</p> : null}
         {isOwn && state.settings.privateAccount ? (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface-2 px-2 py-1 text-meta font-medium text-text-2">
-            <Lock size={13} strokeWidth={1.75} aria-hidden="true" />
+            <Lock size={13} strokeWidth={1.8} aria-hidden="true" />
             Private account
           </p>
         ) : null}
@@ -196,57 +198,57 @@ export function ProfilePage() {
             aria-label={`Profile link: ${user.link ?? ''}`}
             className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-sm text-meta font-medium text-accent hover:underline"
           >
-            <Link2 size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+            <Link2 size={16} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
             <span className="truncate">{linkLabel(safeExternalUrl(user.link) ?? '')}</span>
-            <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+            <ExternalLink size={14} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
           </a>
         ) : null}
 
-        <div className="mt-4 grid w-full max-w-[360px] grid-cols-3">
+        <div className="mt-3 grid w-full max-w-[360px] grid-cols-3">
           <Link
             to={`/u/${user.handle}/followers?view=following`}
             className="group flex flex-col items-center gap-0.5 rounded-sm py-1"
           >
-            <span className="text-[18px] font-semibold leading-6 tabular-nums text-text md:text-title-2">
+            <span className="text-[16px] font-semibold leading-6 tabular-nums text-text md:text-title-2">
               {formatCount(followingCount)}
             </span>
             <span className="text-meta text-text-2 group-hover:text-text">Following</span>
           </Link>
           <Link to={`/u/${user.handle}/followers`} className="group flex flex-col items-center gap-0.5 rounded-sm py-1">
-            <span className="text-[18px] font-semibold leading-6 tabular-nums text-text md:text-title-2">
+            <span className="text-[16px] font-semibold leading-6 tabular-nums text-text md:text-title-2">
               {formatCount(followerCount)}
             </span>
             <span className="text-meta text-text-2 group-hover:text-text">Followers</span>
           </Link>
           <div className="flex flex-col items-center gap-0.5 py-1">
-            <span className="text-[18px] font-semibold leading-6 tabular-nums text-text md:text-title-2">
+            <span className="text-[16px] font-semibold leading-6 tabular-nums text-text md:text-title-2">
               {formatCount(likeTotal)}
             </span>
             <span className="text-meta text-text-2">Likes</span>
           </div>
         </div>
 
-        <div className="mt-4 flex w-full max-w-[400px] items-center gap-2">
+        <div className="mt-3 flex w-full max-w-[400px] items-center gap-2">
           {isOwn ? (
             <>
-              <Button onClick={openEdit} className="h-11 min-w-0 flex-1 rounded-sm">
+              <Button onClick={openEdit} className="h-10 min-w-0 flex-1 rounded-sm">
                 Edit profile
               </Button>
               <button type="button" onClick={shareProfile} aria-label="Share profile" title="Share profile" className={SQUARE_BUTTON}>
-                <Share2 size={20} strokeWidth={1.75} aria-hidden="true" />
+                <Share2 size={20} strokeWidth={1.8} aria-hidden="true" />
               </button>
               <Link to="/shelf" aria-label="Saved library" title="Saved library" className={SQUARE_BUTTON}>
-                <Bookmark size={20} strokeWidth={1.75} aria-hidden="true" />
+                <Bookmark size={20} strokeWidth={1.8} aria-hidden="true" />
               </Link>
             </>
           ) : following ? (
             <>
-              <div className="flex h-11 min-w-0 flex-1 items-stretch">
+              <div className="flex h-10 min-w-0 flex-1 items-stretch">
                 <button
                   type="button"
                   aria-pressed={true}
                   onClick={() => actions.toggleFollow(user.id)}
-                  className="flex h-11 min-w-0 flex-1 items-center justify-center rounded-l-sm border border-line bg-surface px-4 text-body-strong text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+                  className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-l-sm border border-line bg-surface px-4 text-body-strong text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
                 >
                   Following
                 </button>
@@ -255,38 +257,39 @@ export function ProfilePage() {
                   onClick={() => setUnfollowOpen(true)}
                   aria-label={`Unfollow options for @${user.handle}`}
                   title="Unfollow options"
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-r-sm border border-l-0 border-line bg-surface text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-r-sm border border-l-0 border-line bg-surface text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
                 >
                   <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
                 </button>
               </div>
               <Link to={`/inbox/chat/${user.id}`} aria-label={`Message ${user.name}`} title={`Message ${user.name}`} className={SQUARE_BUTTON}>
-                <MessageCircle size={20} strokeWidth={1.75} aria-hidden="true" />
+                <MessageCircle size={20} strokeWidth={1.8} aria-hidden="true" />
               </Link>
             </>
           ) : (
             <>
-              <Button onClick={() => actions.toggleFollow(user.id)} className="h-11 min-w-0 flex-1 rounded-sm">
+              <Button onClick={() => followAction(user)} className="h-10 min-w-0 flex-1 rounded-sm">
                 Follow
               </Button>
               <button
                 type="button"
                 onClick={() => {
                   actions.toggleFollow(user.id, true)
-                  toast.show(`Following ${user.name}`, { tone: 'success' })
+                  followAction(user)
+                  actions.toggleFollow(user.id)
                 }}
                 aria-label={`Follow ${user.name} and add to friends`}
                 title="Add to friends"
                 className={SQUARE_BUTTON}
               >
-                <UserPlus size={20} strokeWidth={1.75} aria-hidden="true" />
+                <UserPlus size={20} strokeWidth={1.8} aria-hidden="true" />
               </button>
             </>
           )}
         </div>
       </header>
 
-      <div className="mt-4">
+      <div className="mt-3">
         <ProfileTabBar
           tabs={tabs.map((tab) => ({ id: tab.id, label: tab.label }))}
           active={activeTab.id}
@@ -307,7 +310,7 @@ export function ProfilePage() {
               title="Grid view"
               className={gridIcon(activeTab.id !== 'liked')}
             >
-              <LayoutGrid size={18} strokeWidth={1.75} aria-hidden="true" />
+              <LayoutGrid size={18} strokeWidth={1.8} aria-hidden="true" />
             </button>
             {tabs.some((tab) => tab.id === 'liked') ? (
               <button
@@ -320,7 +323,7 @@ export function ProfilePage() {
               >
                 <Bookmark
                   size={18}
-                  strokeWidth={1.75}
+                  strokeWidth={1.8}
                   fill={activeTab.id === 'liked' ? 'currentColor' : 'none'}
                   aria-hidden="true"
                 />
@@ -339,7 +342,7 @@ export function ProfilePage() {
 
       <Sheet open={unfollowOpen} onClose={closeUnfollow} title={`Unfollow @${user.handle}?`}>
         <p className="text-body-sm text-text-2">Their posts and shorts will stop showing in your Following feed.</p>
-        <div className="mt-4 flex flex-col gap-2">
+        <div className="mt-3 flex flex-col gap-2">
           <Button
             variant="danger"
             onClick={() => {

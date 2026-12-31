@@ -994,7 +994,7 @@ export function UploadPage() {
         actions.removeDraft(draftId)
       }
       if (release.size > 0) await Promise.all([...release].map((key) => deleteLocalFile(key)))
-      const openPath = kind === 'video' ? `/watch/${id}` : kind === 'short' ? `/shorts/${id}` : '/?tab=posts'
+      const openPath = kind === 'video' ? `/watch/${id}` : kind === 'short' ? `/shorts/${id}` : `/p/${id}`
       if (schedDate) {
         toast.show(`Scheduled for ${schedDate.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, {
           tone: 'success',
@@ -1005,9 +1005,8 @@ export function UploadPage() {
         if (encodeFailed && encodeFallbackMessage) toast.show(encodeFallbackMessage, { tone: 'error', durationMs: 6000 })
         toast.show(shapes.length > 1 ? `Posted as ${shapes.map((entry) => SHAPE_LABEL[entry]).join(' + ')}` : 'Posted', {
           tone: 'success',
-          action: { label: 'Open', to: openPath },
         })
-        navigate('/')
+        navigate(openPath)
       }
       setBusy(null)
     } catch (error) {
@@ -1052,16 +1051,16 @@ export function UploadPage() {
   return (
     <div className="min-h-dvh bg-bg">
       <header className="sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto grid h-14 w-full max-w-[760px] grid-cols-[44px_1fr_auto] items-center px-2 md:px-6">
+        <div className="mx-auto grid h-10 w-full max-w-[760px] grid-cols-[44px_1fr_auto] items-center px-2 md:px-6">
           <IconButton label="Close create screen" onClick={close} className="text-text">
-            <X size={24} strokeWidth={1.75} aria-hidden="true" />
+            <X size={20} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
-          <h1 className="truncate text-center text-[16px] font-semibold leading-6 text-text">Create post</h1>
+          <h1 className="truncate text-center text-title-1 text-text md:text-display">Create post</h1>
           <button
             type="button"
             onClick={() => void handlePost()}
             disabled={!canPost}
-            className="inline-flex h-11 min-w-[52px] items-center justify-center rounded-sm px-2 text-body-strong font-semibold text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-10 min-w-[52px] items-center justify-center rounded-sm px-2 text-body-strong font-semibold text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-40"
           >
             {busy === 'post' ? (encodeProgress !== null ? `Encoding ${Math.round(Math.min(99, encodeProgress))}%` : 'Posting…') : 'Post'}
           </button>
@@ -1072,7 +1071,7 @@ export function UploadPage() {
         <div className="mx-auto w-full max-w-[760px] px-4 pt-3 md:px-6">
           <div className="flex items-start gap-2.5 rounded-md border border-line bg-accent-soft px-3.5 py-3">
             <span className="mt-0.5 shrink-0 text-accent" aria-hidden="true">
-              {replyContentId ? <MessageCircleQuestion size={18} strokeWidth={1.75} /> : duetSource ? <Users size={18} strokeWidth={1.75} /> : <Scissors size={18} strokeWidth={1.75} />}
+              {replyContentId ? <MessageCircleQuestion size={18} strokeWidth={1.8} /> : duetSource ? <Users size={18} strokeWidth={1.8} /> : <Scissors size={18} strokeWidth={1.8} />}
             </span>
             <div className="min-w-0 flex-1">
               {replyContentId ? (
@@ -1137,7 +1136,7 @@ export function UploadPage() {
         }}
       />
 
-      <div className="mx-auto w-full max-w-[760px] px-4 pb-32 pt-4 md:px-6 md:pt-6">
+      <div className="mx-auto w-full max-w-[760px] px-4 pb-32 pt-3 md:px-6 md:pt-6">
         {files.length === 0 ? (
           <button
             type="button"
@@ -1161,8 +1160,8 @@ export function UploadPage() {
               dragOver ? 'border-accent bg-accent-soft' : 'border-line-strong bg-surface-2 hover:border-text-3',
             )}
           >
-            <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-accent-soft text-accent">
-              <ImageUp size={24} strokeWidth={1.75} />
+            <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-accent-soft text-accent">
+              <ImageUp size={20} strokeWidth={1.8} />
             </span>
             <span className="text-body-strong font-semibold text-text">Select video or photo</span>
             <span className="max-w-[320px] text-meta text-text-2">
@@ -1196,8 +1195,8 @@ export function UploadPage() {
                 )}
               >
                 {!playing ? (
-                  <span className="grid size-14 place-items-center rounded-full bg-scrim-strong/70">
-                    <CirclePlay size={32} strokeWidth={1.6} aria-hidden="true" />
+                  <span className="grid size-10 place-items-center rounded-full bg-scrim-strong/70">
+                    <CirclePlay size={22} strokeWidth={1.6} aria-hidden="true" />
                   </span>
                 ) : null}
               </button>
@@ -1207,7 +1206,7 @@ export function UploadPage() {
               {duration > 0 ? (
                 <>
                   {/* The strip clips the frames and the shade; the two trim handles sit outside the clip so the full grab area stays visible at 0% and 100%. */}
-                  <div ref={trackRef} className="relative h-14 w-full touch-none select-none rounded-sm bg-surface-2">
+                  <div ref={trackRef} className="relative h-10 w-full touch-none select-none rounded-sm bg-surface-2">
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
                     <div className="absolute inset-0 flex">
                       {frames.map((frame, index) => (
@@ -1249,7 +1248,7 @@ export function UploadPage() {
                           className="absolute inset-y-0 z-10 grid w-7 -translate-x-1/2 cursor-ew-resize touch-none place-items-center focus-visible:outline-none"
                           style={{ left: `${startPct}%` }}
                         >
-                          <span aria-hidden="true" className="pointer-events-none grid h-10 w-2 place-items-center rounded-full border border-line-strong bg-bg">
+                          <span aria-hidden="true" className="pointer-events-none grid h-10 w-2 place-items-center rounded-sm border border-line-strong bg-bg">
                             <span className="h-4 w-0.5 rounded-full bg-text-3" />
                           </span>
                         </button>
@@ -1269,7 +1268,7 @@ export function UploadPage() {
                           className="absolute inset-y-0 z-10 grid w-7 -translate-x-1/2 cursor-ew-resize touch-none place-items-center focus-visible:outline-none"
                           style={{ left: `${endPct}%` }}
                         >
-                          <span aria-hidden="true" className="pointer-events-none grid h-10 w-2 place-items-center rounded-full border border-line-strong bg-bg">
+                          <span aria-hidden="true" className="pointer-events-none grid h-10 w-2 place-items-center rounded-sm border border-line-strong bg-bg">
                             <span className="h-4 w-0.5 rounded-full bg-text-3" />
                           </span>
                         </button>
@@ -1351,7 +1350,7 @@ export function UploadPage() {
         {files.length > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface px-3 py-2.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
-              <Scissors size={17} strokeWidth={1.75} />
+              <Scissors size={17} strokeWidth={1.8} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-body-sm font-semibold text-text">{editState?.edited ? 'Edited in the studio' : 'Edit before posting'}</p>
@@ -1366,7 +1365,7 @@ export function UploadPage() {
 
         {files.length > 0 ? (
           <>
-            <div className="mt-4 flex gap-3">
+            <div className="mt-3 flex gap-3">
               <div className="min-w-0 flex-1">
                 {/* The @ and # list floats over the fields below, so closing it on blur never shifts a chip under a finger. */}
                 <div className="relative">
@@ -1430,7 +1429,7 @@ export function UploadPage() {
                   <img src={coverPreview} alt="" decoding="async" className="size-full object-cover" />
                 ) : (
                   <span className="grid size-full place-items-center text-text-3" aria-hidden="true">
-                    <ImageIcon size={18} strokeWidth={1.75} />
+                    <ImageIcon size={18} strokeWidth={1.8} />
                   </span>
                 )}
                 <span className="absolute inset-x-0 bottom-0 bg-scrim-strong/70 px-1 py-0.5 text-center text-[10px] font-medium leading-4 text-on-accent">
@@ -1476,7 +1475,7 @@ export function UploadPage() {
                     onChange={(event) => setPollQuestion(event.target.value)}
                     maxLength={120}
                     placeholder="e.g. Which one should I post next?"
-                    className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                    className="h-10 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
                   />
                   {pollOptions.map((option, index) => (
                     <div key={index} className="flex items-center gap-2">
@@ -1486,16 +1485,16 @@ export function UploadPage() {
                         maxLength={60}
                         placeholder={`Option ${index + 1}`}
                         aria-label={`Poll option ${index + 1}`}
-                        className="h-11 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                        className="h-10 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
                       />
                       {pollOptions.length > 2 ? (
                         <button
                           type="button"
                           aria-label={`Remove option ${index + 1}`}
                           onClick={() => setPollOptions((previous) => previous.filter((_, entryIndex) => entryIndex !== index))}
-                          className="grid size-11 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text"
+                          className="grid size-9 shrink-0 place-items-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text"
                         >
-                          <X size={17} strokeWidth={1.75} aria-hidden="true" />
+                          <X size={17} strokeWidth={1.8} aria-hidden="true" />
                         </button>
                       ) : null}
                     </div>
@@ -1519,7 +1518,7 @@ export function UploadPage() {
                     onChange={(event) => setQaPrompt(event.target.value)}
                     maxLength={140}
                     placeholder="e.g. Ask me anything about film photography"
-                    className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                    className="h-10 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
                   />
                   <p className="text-meta text-text-2">People type a question in the box on your post. You answer in the comments or with a video reply.</p>
                 </div>
@@ -1572,7 +1571,7 @@ export function UploadPage() {
                   aria-label="Allow comments"
                   onClick={() => setCommentsEnabled((previous) => !previous)}
                   className={cn(
-                    'relative h-6 w-11 shrink-0 rounded-full border transition-colors duration-[120ms] ease-out',
+                    'relative h-6 w-10 shrink-0 rounded-sm border transition-colors duration-[120ms] ease-out',
                     commentsEnabled ? 'border-accent-fill bg-accent-fill' : 'border-line-strong bg-surface-2',
                   )}
                 >
@@ -1593,7 +1592,7 @@ export function UploadPage() {
                   aria-label={scheduledAt ? `Scheduled for ${scheduleLabel}. Change schedule` : 'Schedule post'}
                   className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-sm border border-line bg-surface-2 px-2 text-left transition-colors duration-[120ms] ease-out hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent"
                 >
-                  <CalendarClock size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-text-2" />
+                  <CalendarClock size={16} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-text-2" />
                   <span className="min-w-0 flex-1 truncate text-body-sm text-text">{scheduledAt ? `Goes live ${scheduleLabel}` : 'Post now'}</span>
                   <span className="shrink-0 text-meta font-semibold text-accent">{scheduledAt ? 'Change' : 'Schedule'}</span>
                 </button>
@@ -1618,7 +1617,7 @@ export function UploadPage() {
                     <img src={sound.coverUrl} alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 shrink-0 rounded-xs border border-line object-cover" />
                   ) : (
                     <span className="grid size-7 shrink-0 place-items-center rounded-xs border border-line bg-surface text-text-2" aria-hidden="true">
-                      <Music size={14} strokeWidth={1.75} />
+                      <Music size={14} strokeWidth={1.8} />
                     </span>
                   )}
                   <span className="min-w-0 flex-1 truncate text-body-sm text-text">
@@ -1726,7 +1725,7 @@ export function UploadPage() {
               min={localInputValue(new Date().toISOString())}
               onChange={(event) => setScheduledAt(event.target.value)}
               aria-label="Schedule date and time"
-              className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+              className="h-10 w-full rounded-md border border-line bg-surface-2 px-3 text-body text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
             />
           </label>
           <p className="text-meta text-text-2">Scheduled posts stay out of every feed until then. Edit or cancel them any time in Scheduled posts.</p>

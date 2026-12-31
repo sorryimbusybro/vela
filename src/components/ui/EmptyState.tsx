@@ -9,19 +9,14 @@ interface EmptyStateProps {
   className?: string
 }
 
-/**
- * Compact empty state: 64px tinted circle with a 28px burgundy icon, 16px semibold title,
- * 14px muted body capped at 280px. No giant grey icon.
- */
+/** Compact empty state: one small burgundy icon, 14px title, one 13px line and a 32px action. No big illustration. */
 export function EmptyState({ icon: Icon, title, help, action, className }: EmptyStateProps) {
   return (
-    <div className={className ? `mx-auto flex w-full max-w-[320px] flex-col items-center px-4 py-10 text-center ${className}` : 'mx-auto flex w-full max-w-[320px] flex-col items-center px-4 py-10 text-center'}>
-      <span aria-hidden="true" className="grid size-16 place-items-center rounded-full bg-accent-soft text-accent">
-        <Icon size={28} strokeWidth={1.75} />
-      </span>
-      <h2 className="mt-3 text-[16px] font-semibold leading-6 text-text">{title}</h2>
-      <p className="mt-1 max-w-[280px] text-body-sm text-text-2">{help}</p>
-      {action ? <div className="mt-4 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
+    <div className={className ? `mx-auto flex w-full max-w-[300px] flex-col items-center px-4 py-7 text-center ${className}` : 'mx-auto flex w-full max-w-[300px] flex-col items-center px-4 py-7 text-center'}>
+      <Icon size={22} strokeWidth={1.8} aria-hidden="true" className="text-accent" />
+      <h2 className="mt-2 text-body font-semibold leading-5 text-text">{title}</h2>
+      <p className="mt-1 max-w-[260px] text-body-sm text-text-2">{help}</p>
+      {action ? <div className="mt-3 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
     </div>
   )
 }

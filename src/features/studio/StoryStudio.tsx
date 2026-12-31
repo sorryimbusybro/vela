@@ -196,7 +196,7 @@ export function StoryStudio() {
   return (
     <div className="min-h-dvh bg-bg">
       <header className="sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto grid h-14 w-full max-w-[760px] grid-cols-[44px_1fr_auto] items-center px-2 md:px-6">
+        <div className="mx-auto grid h-10 w-full max-w-[760px] grid-cols-[44px_1fr_auto] items-center px-2 md:px-6">
           <button
             type="button"
             aria-label="Back"
@@ -205,23 +205,23 @@ export function StoryStudio() {
               if (idx > 0) navigate(-1)
               else navigate('/')
             }}
-            className="inline-flex size-11 items-center justify-center rounded-full text-text hover:bg-surface-2"
+            className="inline-flex size-9 items-center justify-center rounded-full text-text hover:bg-surface-2"
           >
-            <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
+            <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
           </button>
-          <h1 className="truncate text-center text-[16px] font-semibold leading-6 text-text">New story</h1>
+          <h1 className="truncate text-center text-title-1 text-text md:text-display">New story</h1>
           <button
             type="button"
             onClick={() => void publish()}
             disabled={busy}
-            className="inline-flex h-11 min-w-[64px] items-center justify-center rounded-sm px-2 text-body-strong font-semibold text-accent hover:bg-surface-2 disabled:opacity-40"
+            className="inline-flex h-10 min-w-[64px] items-center justify-center rounded-sm px-2 text-body-strong font-semibold text-accent hover:bg-surface-2 disabled:opacity-40"
           >
             {busy ? 'Adding…' : 'Add story'}
           </button>
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[980px] gap-5 px-4 pb-16 pt-4 md:grid-cols-[300px_minmax(0,1fr)] md:px-6">
+      <div className="mx-auto grid w-full max-w-[980px] gap-3 px-4 pb-16 pt-3 md:grid-cols-[300px_minmax(0,1fr)] md:px-6">
         {/* Live preview in the story shape. */}
         <div className="mx-auto w-full max-w-[260px]">
           <div
@@ -248,7 +248,7 @@ export function StoryStudio() {
             {sticks.length > 0 ? (
               <div className="absolute inset-x-2 bottom-3 z-10 flex flex-col items-center gap-1.5">
                 {sticks.map((sticker) => (
-                  <span key={sticker.id} className="max-w-full truncate rounded-full bg-scrim-strong/80 px-3 py-1.5 text-[11px] font-semibold text-on-accent">
+                  <span key={sticker.id} className="max-w-full truncate rounded-sm bg-scrim-strong/80 px-3 py-1.5 text-[11px] font-semibold text-on-accent">
                     {sticker.type === 'poll'
                       ? `Poll: ${sticker.question}`
                       : sticker.type === 'countdown'
@@ -263,7 +263,7 @@ export function StoryStudio() {
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-3">
           {promptSticker ? (
             <div className="rounded-md border border-line bg-accent-soft px-3.5 py-3">
               <p className="text-meta font-semibold uppercase tracking-wide text-accent">Add yours</p>
@@ -279,7 +279,7 @@ export function StoryStudio() {
                 aria-pressed={bg === 'burgundy'}
                 onClick={() => setBg('burgundy')}
                 className={cn(
-                  'inline-flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-medium',
+                  'inline-flex h-10 items-center gap-2 rounded-sm px-4 text-[13px] font-medium',
                   bg === 'burgundy' ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text-2 hover:text-text',
                 )}
               >
@@ -291,7 +291,7 @@ export function StoryStudio() {
                 aria-pressed={bg === 'photo'}
                 onClick={() => (photo ? setBg('photo') : fileRef.current?.click())}
                 className={cn(
-                  'inline-flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-medium',
+                  'inline-flex h-10 items-center gap-2 rounded-sm px-4 text-[13px] font-medium',
                   bg === 'photo' ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text-2 hover:text-text',
                 )}
               >
@@ -299,7 +299,7 @@ export function StoryStudio() {
                 {photo ? 'Photo' : 'Pick photo'}
               </button>
               {photo ? (
-                <button type="button" onClick={() => fileRef.current?.click()} className="h-11 rounded-sm px-2 text-[13px] font-semibold text-accent hover:underline">
+                <button type="button" onClick={() => fileRef.current?.click()} className="h-10 rounded-sm px-2 text-[13px] font-semibold text-accent hover:underline">
                   Change photo
                 </button>
               ) : null}
@@ -350,7 +350,7 @@ export function StoryStudio() {
                   aria-pressed={stickerMenu === id}
                   onClick={() => setStickerMenu((prev) => (prev === id ? null : id))}
                   className={cn(
-                    'inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium',
+                    'inline-flex h-10 items-center gap-1.5 rounded-sm px-4 text-[13px] font-medium',
                     stickerMenu === id ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text',
                   )}
                 >
@@ -371,7 +371,7 @@ export function StoryStudio() {
                   maxLength={60}
                   placeholder="Question, e.g. Coffee or tea?"
                   aria-label="Poll question"
-                  className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                  className="h-10 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -380,7 +380,7 @@ export function StoryStudio() {
                     maxLength={24}
                     placeholder="Option A"
                     aria-label="Poll option A"
-                    className="h-11 min-w-0 rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                    className="h-10 min-w-0 rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
                   />
                   <input
                     value={pollB}
@@ -388,7 +388,7 @@ export function StoryStudio() {
                     maxLength={24}
                     placeholder="Option B"
                     aria-label="Poll option B"
-                    className="h-11 min-w-0 rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                    className="h-10 min-w-0 rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
                   />
                 </div>
                 <Button type="button" size="sm" className="h-10 w-fit" onClick={addSticker}>
@@ -405,14 +405,14 @@ export function StoryStudio() {
                   maxLength={40}
                   placeholder="Counting down to…"
                   aria-label="Countdown label"
-                  className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                  className="h-10 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
                 />
                 <input
                   type="datetime-local"
                   value={countdownAt}
                   onChange={(event) => setCountdownAt(event.target.value)}
                   aria-label="Countdown date and time"
-                  className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                  className="h-10 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
                 />
                 <Button type="button" size="sm" className="h-10 w-fit" onClick={addSticker}>
                   Add countdown
@@ -428,7 +428,7 @@ export function StoryStudio() {
                   maxLength={30}
                   placeholder="@handle"
                   aria-label="Mention handle"
-                  className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                  className="h-10 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
                 />
                 <Button type="button" size="sm" className="h-10 w-fit" onClick={addSticker}>
                   Add mention
@@ -444,7 +444,7 @@ export function StoryStudio() {
                   maxLength={70}
                   placeholder="Prompt, e.g. Add your desk setup"
                   aria-label="Add yours prompt"
-                  className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
+                  className="h-10 w-full rounded-md border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus:outline-none"
                 />
                 <Button type="button" size="sm" className="h-10 w-fit" onClick={addSticker}>
                   Add prompt
@@ -469,9 +469,9 @@ export function StoryStudio() {
                       type="button"
                       aria-label="Remove sticker"
                       onClick={() => setSticks((prev) => prev.filter((entry) => entry.id !== sticker.id))}
-                      className="grid size-11 place-items-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text"
+                      className="grid size-9 place-items-center rounded-full text-text-2 hover:bg-surface-2 hover:text-text"
                     >
-                      <Trash2 size={17} strokeWidth={1.75} aria-hidden="true" />
+                      <Trash2 size={17} strokeWidth={1.8} aria-hidden="true" />
                     </button>
                   </li>
                 ))}

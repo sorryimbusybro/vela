@@ -277,9 +277,9 @@ export function ChatPage() {
   if (!conversation) {
     return (
       <div className="flex h-dvh flex-col">
-        <header className="flex h-14 shrink-0 items-center border-b border-line px-2">
+        <header className="flex h-10 shrink-0 items-center border-b border-line px-2">
           <IconButton label="Go back" onClick={goBack}>
-            <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
+            <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
         </header>
         <EmptyState
@@ -410,7 +410,7 @@ export function ChatPage() {
                 setUnreadBoundary(null)
                 toast.show('Marked as read', { tone: 'success' })
               }}
-              className="shrink-0 rounded-full px-2 py-1 text-meta font-medium text-accent transition-colors duration-100 hover:bg-surface-2"
+              className="shrink-0 rounded-sm px-2 py-1 text-meta font-medium text-accent transition-colors duration-100 hover:bg-surface-2"
             >
               New messages · Mark as read
             </button>
@@ -419,7 +419,7 @@ export function ChatPage() {
         ) : null}
         {startsDay ? (
           <div className="mt-3 flex justify-center">
-            <span className="rounded-full bg-surface-2 px-3 py-1 text-[11px] font-medium leading-4 text-text-2">
+            <span className="rounded-sm bg-surface-2 px-3 py-1 text-[11px] font-medium leading-4 text-text-2">
               {dayLabel(message.createdAt)}
             </span>
           </div>
@@ -447,9 +447,9 @@ export function ChatPage() {
   return (
     <div className="flex h-dvh flex-col">
       <header className="shrink-0 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex h-14 w-full max-w-[720px] items-center gap-0.5 px-1 md:gap-1 md:px-3">
+        <div className="mx-auto flex h-10 w-full max-w-[720px] items-center gap-0.5 px-1 md:gap-1 md:px-3">
           <IconButton label="Go back" onClick={goBack} className="size-10 text-text">
-            <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
+            <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
           <Link to={`/u/${other.handle}`} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[14px] py-1 pl-0.5 pr-1">
             <span className="relative shrink-0">
@@ -467,10 +467,10 @@ export function ChatPage() {
             </span>
           </Link>
           <IconButton label={`Call ${other.name}`} size="sm" aria-haspopup="dialog" onClick={() => setCallKind('voice')} className="text-text">
-            <Phone size={20} strokeWidth={1.75} aria-hidden="true" />
+            <Phone size={20} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
           <IconButton label={`Video call ${other.name}`} size="sm" aria-haspopup="dialog" onClick={() => setCallKind('video')} className="text-text">
-            <Video size={21} strokeWidth={1.75} aria-hidden="true" />
+            <Video size={21} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
         </div>
       </header>
@@ -482,16 +482,16 @@ export function ChatPage() {
               <Avatar name={other.name} src={other.avatarUrl} size={96} alt="" />
               <p className="mt-3 text-title-3 text-text">{other.name}</p>
               <p className="text-meta text-text-2">@{other.handle}</p>
-              <p className="mt-4 max-w-[260px] text-body-sm text-text-2">
+              <p className="mt-3 max-w-[260px] text-body-sm text-text-2">
                 No messages yet. Say hi to {firstName}.
               </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
                 {['👋 Hey', 'Hi! How are you?', 'Coffee this week?'].map((idea) => (
                   <button
                     key={idea}
                     type="button"
                     onClick={() => sendPayload({ kind: 'text', text: idea })}
-                    className="rounded-full border border-line bg-surface-2 px-3.5 py-2 text-body-sm text-text transition-colors duration-100 hover:bg-surface-3 active:scale-[0.97]"
+                    className="rounded-sm border border-line bg-surface-2 px-3.5 py-2 text-body-sm text-text transition-colors duration-100 hover:bg-surface-3 active:scale-[0.97]"
                   >
                     {idea}
                   </button>
@@ -552,7 +552,7 @@ export function ChatPage() {
                   aria-pressed={menuMessage.reactionMine === emoji}
                   onClick={() => reactTo(menuMessage, emoji)}
                   className={cn(
-                    'grid size-10 place-items-center rounded-full text-[24px] leading-none transition-[background-color,transform] duration-100 hover:bg-surface-2 active:scale-90',
+                    'grid size-10 place-items-center rounded-full text-[20px] leading-none transition-[background-color,transform] duration-100 hover:bg-surface-2 active:scale-90',
                     menuMessage.reactionMine === emoji && 'bg-accent-soft ring-1 ring-accent/40',
                   )}
                 >
@@ -562,12 +562,12 @@ export function ChatPage() {
             </div>
             <div role="menu" aria-label="Message actions" className="flex flex-col">
               <button type="button" role="menuitem" onClick={() => startReply(menuMessage)} className={MENU_ROW}>
-                <Reply size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Reply size={18} strokeWidth={1.8} aria-hidden="true" />
                 Reply
               </button>
               {isCopyable(menuMessage) ? (
                 <button type="button" role="menuitem" onClick={() => void copyMessage(menuMessage)} className={MENU_ROW}>
-                  <Copy size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <Copy size={18} strokeWidth={1.8} aria-hidden="true" />
                   Copy
                 </button>
               ) : null}
@@ -581,7 +581,7 @@ export function ChatPage() {
                 }}
                 className={MENU_ROW}
               >
-                <Forward size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Forward size={18} strokeWidth={1.8} aria-hidden="true" />
                 Forward
               </button>
               <button
@@ -590,7 +590,7 @@ export function ChatPage() {
                 onClick={() => deleteMessage(menuMessage)}
                 className={cn(MENU_ROW, 'text-danger')}
               >
-                <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
                 Delete
               </button>
             </div>
@@ -633,7 +633,7 @@ export function ChatPage() {
                         <span className="block truncate text-body-sm font-medium text-text">{person.name}</span>
                         <span className="block truncate text-meta text-text-2">@{person.handle}</span>
                       </span>
-                      <Forward size={17} strokeWidth={1.75} className="shrink-0 text-text-2" aria-hidden="true" />
+                      <Forward size={17} strokeWidth={1.8} className="shrink-0 text-text-2" aria-hidden="true" />
                     </button>
                   </li>
                 ))}
@@ -650,8 +650,8 @@ export function ChatPage() {
         description={other.name}
       >
         <div className="flex flex-col items-center gap-3 px-2 pb-2 pt-2 text-center">
-          <span className="grid size-14 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
-            {callKind === 'video' ? <Video size={26} strokeWidth={1.75} /> : <Phone size={24} strokeWidth={1.75} />}
+          <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
+            {callKind === 'video' ? <Video size={20} strokeWidth={1.8} /> : <Phone size={20} strokeWidth={1.8} />}
           </span>
           <p className="max-w-[300px] text-body-sm text-text-2">
             Calls are not in Vela yet. For now, send a message, a voice note, a photo or a clip.

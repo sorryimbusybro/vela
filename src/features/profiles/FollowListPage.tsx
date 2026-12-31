@@ -45,8 +45,8 @@ export function FollowListPage() {
 
   return (
     <div className="mx-auto w-full max-w-[720px] pb-10">
-      <header className="px-4 pb-2 pt-4 md:px-3">
-        <h1 className="text-title-2 text-text">{label}</h1>
+      <header className="px-4 pb-2 pt-3 md:px-3">
+        <h1 className="text-title-1 text-text md:text-display">{label}</h1>
         <p className="mt-0.5 text-meta text-text-2">
           <Link to={`/@${user.handle}`} className="hover:underline">
             @{user.handle}

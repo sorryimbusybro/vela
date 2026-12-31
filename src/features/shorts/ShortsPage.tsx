@@ -127,9 +127,9 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
           <Link
             to="/"
             aria-label="Back to Home"
-            className="inline-flex size-11 items-center justify-center rounded-full text-on-accent transition-colors duration-[120ms] hover:bg-on-accent/15"
+            className="inline-flex size-9 items-center justify-center rounded-sm text-on-accent transition-colors duration-[120ms] hover:bg-on-accent/15"
           >
-            <ArrowLeft size={24} aria-hidden="true" />
+            <ArrowLeft size={20} aria-hidden="true" />
           </Link>
           <nav aria-label="Shorts feeds" className="flex items-center justify-center gap-6">
             {SHORTS_TABS.map((item) => {
@@ -140,7 +140,7 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
                   to={item.id === 'foryou' ? '/shorts' : `/shorts?tab=${item.id}`}
                   aria-current={activeTab ? 'page' : undefined}
                   className={cn(
-                    'relative py-2 text-[15px] leading-5 transition-colors duration-[120ms]',
+                    'relative py-2 text-[14px] leading-5 transition-colors duration-[120ms]',
                     activeTab
                       ? 'font-semibold text-on-accent after:absolute after:bottom-0 after:left-1/2 after:h-0.5 after:w-5 after:-translate-x-1/2 after:rounded-full after:bg-on-accent'
                       : 'font-medium text-on-accent/75 hover:text-on-accent',
@@ -155,7 +155,7 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
             type="button"
             onClick={toggleMute}
             aria-label={muted ? 'Unmute shorts' : 'Mute shorts'}
-            className="inline-flex size-11 items-center justify-center justify-self-end rounded-full text-on-accent transition-colors duration-[120ms] hover:bg-on-accent/15"
+            className="inline-flex size-9 items-center justify-center justify-self-end rounded-sm text-on-accent transition-colors duration-[120ms] hover:bg-on-accent/15"
           >
             {muted ? <VolumeX size={22} aria-hidden="true" /> : <Volume2 size={22} aria-hidden="true" />}
           </button>
@@ -233,7 +233,7 @@ export function ShortsPage() {
           role="status"
           className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+62px)] z-40 flex justify-center"
         >
-          <span className="rounded-full bg-scrim-strong/85 px-3 py-1 text-meta font-medium text-on-accent">
+          <span className="rounded-sm bg-scrim-strong/85 px-3 py-1 text-meta font-medium text-on-accent">
             {leftMinutes} {leftMinutes === 1 ? 'minute' : 'minutes'} left today
           </span>
         </div>

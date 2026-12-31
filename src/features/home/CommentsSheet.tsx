@@ -86,7 +86,7 @@ function RichText({ text, state }: { text: string; state: AppState }) {
 
 function CommentSkeleton() {
   return (
-    <ul className="flex flex-col gap-5 px-4 py-4" role="status" aria-label="Loading comments">
+    <ul className="flex flex-col gap-3 px-4 py-3" role="status" aria-label="Loading comments">
       {[0, 1, 2, 3, 4].map((row) => (
         <li key={row} className="flex items-start gap-2.5">
           <span className="animate-skeleton size-8 shrink-0 rounded-full bg-surface-2" aria-hidden="true" />
@@ -173,12 +173,16 @@ function CommentRow({
   return (
     <li
       id={pending ? undefined : `comment-${comment.id}`}
-      className={cn('comment-row-in flex items-start gap-2.5 scroll-mt-24', reply && 'pl-[42px]', pending && 'opacity-60')}
+      className={cn(
+        'comment-row-in relative flex items-start gap-2.5 scroll-mt-24',
+        reply && 'ml-9 border-l border-line pl-3',
+        pending && 'opacity-60',
+      )}
     >
       <Link to={`/u/${author.handle}`} className="shrink-0 rounded-full" aria-label={`${author.name} profile`}>
         <Avatar name={author.name} src={author.avatarUrl} size={32} alt="" />
       </Link>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 pr-9">
         {!reply && comment.pinned ? (
           <p className="mb-0.5 flex items-center gap-1 text-meta text-text-2">
             <Pin size={12} strokeWidth={2} aria-hidden="true" />
@@ -186,10 +190,7 @@ function CommentRow({
           </p>
         ) : null}
         <div
-          className={cn(
-            '-mx-2 rounded-sm px-2 py-0.5',
-            highlight && 'bg-surface-2',
-          )}
+          className={cn('-mx-1.5 rounded-sm px-1.5 py-0.5', highlight && 'bg-surface-2')}
           onContextMenu={(event) => {
             if (pending) return
             event.preventDefault()
@@ -201,7 +202,7 @@ function CommentRow({
           onPointerCancel={clearPress}
           onPointerLeave={clearPress}
         >
-          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-body-sm leading-5">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-[18px]">
             <Link to={`/u/${author.handle}`} className="font-semibold text-text hover:underline">
               {author.name}
             </Link>
@@ -223,79 +224,38 @@ function CommentRow({
             <span className="text-meta text-text-2">@{author.handle}</span>
             <span className="text-meta text-text-2">· {relativeTime(comment.createdAt)}</span>
             {comment.editedAt ? <span className="text-meta text-text-3">· edited</span> : null}
+            {pending ? (
+              <span className="text-meta text-text-3" role="status">
+                Sending…
+              </span>
+            ) : (
+              <button
+                type="button"
+                aria-label={`Reply to ${author.name}`}
+                onClick={() => onReply(comment)}
+                className="text-meta font-medium text-text-2 transition-colors duration-[150ms] hover:text-text"
+              >
+                Reply
+              </button>
+            )}
           </p>
           {comment.replyToHandle ? (
             <p className="mt-0.5 text-meta text-text-2">
               Replying to <span className="font-medium text-accent">@{comment.replyToHandle}</span>
             </p>
           ) : null}
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-body-sm text-text">
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-body leading-5 text-text">
             <RichText text={comment.text} state={state} />
           </p>
           {videoReply ? (
             <Link
               to={contentPath(videoReply)}
-              className="mt-1 inline-flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 text-meta font-semibold text-accent hover:underline"
+              className="mt-1 inline-flex h-8 items-center gap-1.5 rounded-sm bg-accent-soft px-2.5 text-meta font-semibold text-accent hover:underline"
             >
-              <Video size={14} strokeWidth={1.75} aria-hidden="true" />
+              <Video size={14} strokeWidth={1.8} aria-hidden="true" />
               Watch video reply
             </Link>
           ) : null}
-        </div>
-        <div className="mt-1 flex items-center gap-0.5 text-meta font-medium text-text-2">
-          <button
-            type="button"
-            aria-pressed={liked}
-            disabled={pending}
-            aria-label={
-              liked
-                ? `Unlike comment by ${author.name}, ${formatCount(likeCount)} likes`
-                : `Like comment by ${author.name}, ${formatCount(likeCount)} likes`
-            }
-            onClick={() => {
-              actions.toggleCommentLike(comment.id)
-              onLikePop(comment.id)
-            }}
-            className={cn(
-              'inline-flex h-7 items-center gap-1 rounded-sm px-1.5 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text disabled:pointer-events-none',
-              liked && 'text-accent hover:text-accent',
-            )}
-          >
-            <Heart
-              size={14}
-              strokeWidth={1.75}
-              fill={liked ? 'currentColor' : 'none'}
-              aria-hidden="true"
-              className={cn(popId === comment.id && 'like-pop')}
-            />
-            {likeCount > 0 ? <span className="tabular-nums">{formatCount(likeCount)}</span> : <span>Like</span>}
-          </button>
-          {!pending ? (
-            <button
-              type="button"
-              aria-label={`Reply to ${author.name}`}
-              onClick={() => onReply(comment)}
-              className="inline-flex h-7 items-center gap-1 rounded-sm px-1.5 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text"
-            >
-              <Reply size={14} strokeWidth={1.75} aria-hidden="true" />
-              Reply
-            </button>
-          ) : null}
-          {pending ? (
-            <span className="px-1.5 text-text-3" role="status">
-              Sending…
-            </span>
-          ) : (
-            <button
-              type="button"
-              aria-label={`More actions for comment by ${author.name}`}
-              aria-haspopup="dialog"
-              onClick={() => onMenu(comment)}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-sm transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text"
-            >
-              <MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          )}
         </div>
         {likeCount > 0 && likers.length > 0 && !pending ? (
           <button
@@ -305,6 +265,48 @@ function CommentRow({
           >
             Liked by @{likers[0].handle}
             {likeCount > 1 ? ` and ${formatCount(likeCount - 1)} ${likeCount - 1 === 1 ? 'other' : 'others'}` : ''}
+          </button>
+        ) : null}
+      </div>
+      <div className="absolute right-0 top-0 flex flex-col items-center gap-0.5">
+        <button
+          type="button"
+          aria-pressed={liked}
+          disabled={pending}
+          aria-label={
+            liked
+              ? `Unlike comment by ${author.name}, ${formatCount(likeCount)} likes`
+              : `Like comment by ${author.name}, ${formatCount(likeCount)} likes`
+          }
+          onClick={() => {
+            actions.toggleCommentLike(comment.id)
+            onLikePop(comment.id)
+          }}
+          className={cn(
+            'flex min-w-8 flex-col items-center gap-0.5 rounded-sm px-1 py-0.5 transition-colors duration-[150ms] hover:bg-surface-2 disabled:pointer-events-none',
+            liked ? 'text-accent hover:text-accent' : 'text-text-2 hover:text-text',
+          )}
+        >
+          <Heart
+            size={18}
+            strokeWidth={1.8}
+            fill={liked ? 'currentColor' : 'none'}
+            aria-hidden="true"
+            className={cn(popId === comment.id && 'like-pop')}
+          />
+          <span key={likeCount} className={cn('text-meta leading-4 tabular-nums', likeCount > 0 && 'count-roll')}>
+            {likeCount > 0 ? formatCount(likeCount) : ''}
+          </span>
+        </button>
+        {!pending ? (
+          <button
+            type="button"
+            aria-label={`More actions for comment by ${author.name}`}
+            aria-haspopup="dialog"
+            onClick={() => onMenu(comment)}
+            className="inline-flex size-7 items-center justify-center rounded-sm text-text-2 transition-colors duration-[150ms] hover:bg-surface-2 hover:text-text"
+          >
+            <MoreHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
           </button>
         ) : null}
       </div>
@@ -780,11 +782,11 @@ export function CommentsSheet({
         tabIndex={inline ? undefined : -1}
         className={
           inline
-            ? 'flex flex-col'
-            : 'animate-sheet-in relative flex h-[85dvh] w-full flex-col overflow-hidden rounded-t-md border-t border-line bg-surface outline-none md:h-auto md:max-h-[80dvh] md:w-[560px] md:max-w-[calc(100vw-48px)] md:rounded-md md:border'
+            ? 'comments-surface flex flex-col border-t border-line'
+            : 'comments-surface animate-sheet-in relative flex h-[85dvh] w-full flex-col overflow-hidden rounded-t-[10px] border-t border-line outline-none md:h-auto md:max-h-[80dvh] md:w-[560px] md:max-w-[calc(100vw-48px)] md:rounded-[10px] md:border'
         }
       >
-        <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
+        <header className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
           <h2 id={titleId} className="flex items-baseline gap-2 text-body-strong text-text">
             Comments
             <span className="text-meta font-normal tabular-nums text-text-2" aria-live="polite">
@@ -796,14 +798,14 @@ export function CommentsSheet({
               type="button"
               aria-label="Close comments"
               onClick={() => onCloseRef.current()}
-              className="-mr-2 inline-flex size-10 items-center justify-center rounded-full text-text-2 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text"
+              className="-mr-2 inline-flex size-9 items-center justify-center rounded-sm text-text-2 transition-colors duration-[150ms] hover:bg-surface-2 hover:text-text"
             >
-              <X size={20} aria-hidden="true" />
+              <X size={20} strokeWidth={1.8} aria-hidden="true" />
             </button>
           ) : null}
         </header>
 
-        <div className="flex h-11 shrink-0 items-center border-b border-line px-4">
+        <div className="flex h-9 shrink-0 items-center px-4">
           <CommentSortCapsule value={sort} onChange={setSort} />
         </div>
 
@@ -812,27 +814,23 @@ export function CommentsSheet({
             <CommentSkeleton />
           ) : status === 'error' ? (
             <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center" role="alert">
-              <span className="grid size-12 place-items-center rounded-full bg-surface-2 text-text-2" aria-hidden="true">
-                <CircleAlert size={22} strokeWidth={1.75} />
-              </span>
-              <p className="mt-3 text-[16px] font-semibold text-text">Could not load comments</p>
-              <p className="mt-1 max-w-[280px] text-body-sm text-text-2">Check your connection and try again.</p>
-              <Button type="button" variant="secondary" size="sm" className="mt-4" onClick={() => setReloadToken((token) => token + 1)}>
+              <CircleAlert size={20} strokeWidth={1.8} className="text-text-3" aria-hidden="true" />
+              <p className="mt-2 text-body font-semibold text-text">Could not load comments</p>
+              <p className="mt-0.5 max-w-[280px] text-body-sm text-text-2">Check your connection and try again.</p>
+              <Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => setReloadToken((token) => token + 1)}>
                 Try again
               </Button>
             </div>
           ) : visibleRoots.length === 0 && !pending ? (
             <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
-              <span className="grid size-12 place-items-center rounded-full bg-surface-2 text-text-2" aria-hidden="true">
-                <MessageCircle size={22} strokeWidth={1.75} />
-              </span>
-              <p className="mt-3 text-[16px] font-semibold text-text">No comments yet</p>
-              <p className="mt-1 max-w-[280px] text-body-sm text-text-2">
+              <MessageCircle size={20} strokeWidth={1.8} className="text-text-3" aria-hidden="true" />
+              <p className="mt-2 text-body font-semibold text-text">No comments yet</p>
+              <p className="mt-0.5 max-w-[280px] text-body-sm text-text-2">
                 Start the conversation on this {item.kind === 'short' ? 'short' : item.kind === 'video' ? 'video' : 'post'}.
               </p>
             </div>
           ) : (
-            <ul className="flex flex-col gap-5 px-4 py-4" aria-label={`Comments on ${authorName}'s ${item.kind}`}>
+            <ul className="flex flex-col gap-3 px-4 pb-3 pt-1" aria-label={`Comments on ${authorName}'s ${item.kind}`}>
               {pending && !pending.parentId ? (
                 <CommentRow
                   comment={pending}
@@ -852,7 +850,7 @@ export function CommentsSheet({
                 const isExpanded = expanded.has(root.id)
                 return (
                   <li key={root.id} className="flex flex-col gap-1">
-                    <ul className="flex flex-col gap-4">
+                    <ul className="flex flex-col gap-2.5">
                       <CommentRow
                         comment={root}
                         rootAuthorHandle={postAuthor?.handle}
@@ -887,7 +885,7 @@ export function CommentsSheet({
                         type="button"
                         aria-expanded={isExpanded}
                         onClick={() => toggleExpanded(root.id)}
-                        className="ml-[42px] inline-flex h-8 w-fit items-center gap-1 rounded-sm px-1 text-meta font-medium text-accent transition-colors duration-[120ms] hover:bg-surface-2"
+                        className="ml-9 inline-flex h-8 w-fit items-center gap-1 rounded-sm px-1 text-meta font-medium text-accent transition-colors duration-[150ms] hover:bg-surface-2"
                       >
                         {isExpanded ? (
                           <ChevronUp size={15} strokeWidth={2} aria-hidden="true" />
@@ -906,7 +904,7 @@ export function CommentsSheet({
 
         <footer
           className={cn(
-            'shrink-0 border-t border-line bg-surface px-4 pt-2.5',
+            'comments-surface shrink-0 border-t border-line px-4 pt-2.5',
             inline ? 'sticky bottom-0 z-10 pb-[calc(12px+env(safe-area-inset-bottom))]' : 'pb-[calc(12px+env(safe-area-inset-bottom))] md:pb-3',
           )}
         >
@@ -919,7 +917,7 @@ export function CommentsSheet({
               {editing ? (
                 <div className="mb-2 flex items-center justify-between gap-2 text-meta text-text-2">
                   <span className="flex items-center gap-1.5">
-                    <Pencil size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <Pencil size={13} strokeWidth={1.8} aria-hidden="true" />
                     Editing your comment
                   </span>
                   <button type="button" onClick={cancelEdit} className="rounded-sm px-1 font-medium text-accent hover:underline">
@@ -929,7 +927,7 @@ export function CommentsSheet({
               ) : replyTo ? (
                 <div className="mb-2 flex items-center justify-between gap-2 text-meta text-text-2">
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <Reply size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <Reply size={13} strokeWidth={1.8} aria-hidden="true" />
                     <span className="truncate">
                       Replying to <span className="font-medium text-accent">@{replyTo.handle}</span>
                     </span>
@@ -949,7 +947,7 @@ export function CommentsSheet({
                 <ul
                   role="listbox"
                   aria-label="Mention suggestions"
-                  className="mb-2 max-h-56 overflow-y-auto rounded-md border border-line bg-surface"
+                  className="comments-surface mb-2 max-h-56 overflow-y-auto rounded-[8px] border border-line"
                 >
                   {mentionCandidates.map((user, index) => (
                     <li key={user.id} role="option" aria-selected={index === mentionIndex}>
@@ -975,7 +973,7 @@ export function CommentsSheet({
               ) : null}
 
               {emojiOpen ? (
-                <div className="mb-2 flex items-center gap-0.5 overflow-x-auto rounded-md border border-line bg-surface-2 px-1.5 py-1 no-scrollbar" role="group" aria-label="Emoji">
+                <div className="comments-surface mb-2 flex items-center gap-0.5 overflow-x-auto rounded-[8px] border border-line px-1 py-0.5 no-scrollbar" role="group" aria-label="Emoji">
                   {EMOJIS.map((emoji) => (
                     <button
                       key={emoji}
@@ -1008,7 +1006,7 @@ export function CommentsSheet({
                   aria-label={editing ? 'Edit your comment' : replyTo ? `Reply to @${replyTo.handle}` : 'Add a comment'}
                   autoComplete="off"
                   maxLength={COMMENT_MAX}
-                  className="min-h-[40px] max-h-[120px] min-w-0 flex-1 resize-none rounded-md border border-line bg-surface-2 px-3.5 py-2 text-body text-text placeholder:text-text-3"
+                  className="min-h-[40px] max-h-[120px] min-w-0 flex-1 resize-none rounded-[8px] border border-line bg-transparent px-3 py-2 text-body leading-5 text-text placeholder:text-text-3 focus:outline-none focus-visible:border-accent"
                 />
                 <button
                   type="button"
@@ -1016,13 +1014,13 @@ export function CommentsSheet({
                   aria-expanded={emojiOpen}
                   onClick={() => setEmojiOpen((value) => !value)}
                   className={cn(
-                    'grid size-10 shrink-0 place-items-center rounded-full text-text-2 transition-colors duration-[120ms] hover:bg-surface-2 hover:text-text',
+                    'grid size-9 shrink-0 place-items-center rounded-sm text-text-2 transition-colors duration-[150ms] hover:bg-surface-2 hover:text-text',
                     emojiOpen && 'bg-surface-2 text-text',
                   )}
                 >
-                  <Smile size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <Smile size={20} strokeWidth={1.8} aria-hidden="true" />
                 </button>
-                <Button type="submit" size="md" disabled={!text.trim() || posting || status !== 'ready'} className="h-10 shrink-0 px-4">
+                <Button type="submit" size="md" disabled={!text.trim() || posting || status !== 'ready'} className="h-9 shrink-0 px-3.5">
                   {posting ? 'Posting…' : editing ? 'Save' : 'Post'}
                 </Button>
               </form>
@@ -1068,7 +1066,7 @@ export function CommentsSheet({
               onClick={() => void copyCommentText(menuComment)}
               className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
             >
-              <Copy size={18} strokeWidth={1.75} aria-hidden="true" />
+              <Copy size={18} strokeWidth={1.8} aria-hidden="true" />
               Copy text
             </button>
             <button
@@ -1077,7 +1075,7 @@ export function CommentsSheet({
               onClick={() => void shareComment(menuComment)}
               className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
             >
-              <Link2 size={18} strokeWidth={1.75} aria-hidden="true" />
+              <Link2 size={18} strokeWidth={1.8} aria-hidden="true" />
               Copy link to comment
             </button>
             <button
@@ -1086,7 +1084,7 @@ export function CommentsSheet({
               onClick={() => startVideoReply(menuComment)}
               className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
             >
-              <Video size={18} strokeWidth={1.75} aria-hidden="true" />
+              <Video size={18} strokeWidth={1.8} aria-hidden="true" />
               Reply with video
             </button>
             <button
@@ -1095,7 +1093,7 @@ export function CommentsSheet({
               onClick={() => togglePin(menuComment)}
               className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
             >
-              <Pin size={18} strokeWidth={1.75} aria-hidden="true" />
+              <Pin size={18} strokeWidth={1.8} aria-hidden="true" />
               {menuComment.pinned ? 'Unpin from top' : 'Pin to top'}
             </button>
             {isOwnLocal(menuComment) && canEdit(menuComment) ? (
@@ -1105,7 +1103,7 @@ export function CommentsSheet({
                 onClick={() => startEdit(menuComment)}
                 className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2"
               >
-                <Pencil size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Pencil size={18} strokeWidth={1.8} aria-hidden="true" />
                 Edit comment
               </button>
             ) : null}
@@ -1116,7 +1114,7 @@ export function CommentsSheet({
                 onClick={() => deleteComment(menuComment)}
                 className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-danger transition-colors duration-[120ms] hover:bg-surface-2"
               >
-                <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
                 Delete comment
               </button>
             ) : (
@@ -1127,7 +1125,7 @@ export function CommentsSheet({
                 onClick={() => reportComment(menuComment)}
                 className="flex items-center gap-3 rounded-sm px-2 py-3 text-left text-body text-text transition-colors duration-[120ms] hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-[0.38]"
               >
-                <Flag size={18} strokeWidth={1.75} aria-hidden="true" />
+                <Flag size={18} strokeWidth={1.8} aria-hidden="true" />
                 {reported ? 'Reported' : 'Report comment'}
               </button>
             )}

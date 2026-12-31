@@ -108,7 +108,7 @@ export function AccountSection() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
       <SettingsCard>
-        <div className="flex flex-wrap items-center gap-4 px-4 py-4">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           <span className="size-20 shrink-0 overflow-hidden rounded-md border border-line bg-surface-2">
             <img src={avatar ?? me.avatarUrl} alt="Avatar square crop preview" decoding="async" className="size-full object-cover" />
           </span>
@@ -120,7 +120,7 @@ export function AccountSection() {
                 variant="secondary"
                 size="sm"
                 onClick={() => fileRef.current?.click()}
-                icon={<ImageUp size={15} strokeWidth={1.75} aria-hidden="true" />}
+                icon={<ImageUp size={15} strokeWidth={1.8} aria-hidden="true" />}
               >
                 Upload photo
               </Button>
@@ -129,7 +129,7 @@ export function AccountSection() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setAvatar(null)}
-                  icon={<Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />}
+                  icon={<Trash2 size={15} strokeWidth={1.8} aria-hidden="true" />}
                 >
                   Remove photo
                 </Button>
@@ -167,11 +167,11 @@ export function AccountSection() {
               spellCheck={false}
               aria-invalid={handleError ? true : undefined}
               aria-describedby="account-handle-help"
-              className="h-11 w-full rounded-md border border-line bg-surface-2 pl-8 pr-10 text-body text-text placeholder:text-text-3 aria-[invalid=true]:border-danger"
+              className="h-10 w-full rounded-md border border-line bg-surface-2 pl-8 pr-10 text-body text-text placeholder:text-text-3 aria-[invalid=true]:border-danger"
             />
             <span aria-hidden="true" className="pointer-events-none absolute right-3.5 flex items-center">
               {handleError ? (
-                <CircleAlert size={18} strokeWidth={1.75} className="text-danger" />
+                <CircleAlert size={18} strokeWidth={1.8} className="text-danger" />
               ) : (
                 <Check size={18} strokeWidth={2} className="text-success" />
               )}

@@ -64,9 +64,9 @@ export function CatchUpList() {
         <button
           type="button"
           onClick={markAllRead}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-meta font-semibold text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-meta font-semibold text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2"
         >
-          <CheckCheck size={16} strokeWidth={1.75} aria-hidden="true" />
+          <CheckCheck size={16} strokeWidth={1.8} aria-hidden="true" />
           Mark all as read
         </button>
       </div>
@@ -109,7 +109,7 @@ export function CatchUpList() {
                       alt=""
                       loading="lazy"
                       decoding="async"
-                      className="size-11 shrink-0 rounded-sm border border-line object-cover"
+                      className="size-9 shrink-0 rounded-sm border border-line object-cover"
                     />
                     <span className="size-2 shrink-0 rounded-full bg-accent" role="img" aria-label="Unread" />
                   </Link>

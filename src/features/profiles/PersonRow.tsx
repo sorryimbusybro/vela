@@ -2,7 +2,8 @@ import { BadgeCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { cn } from '../../lib/cn'
-import { actions, useAppState } from '../../store/appStore'
+import { useAppState } from '../../store/appStore'
+import { useFollowAction } from '../../hooks/useFollowAction'
 import { getSessionUser, isFollowing } from '../../store/selectors'
 import type { User } from '../../types/models'
 
@@ -11,6 +12,7 @@ export function PersonRow({ user, onNavigate }: { user: User; onNavigate?: () =>
   const state = useAppState()
   const me = getSessionUser(state)
   const following = isFollowing(state, user.id)
+  const followAction = useFollowAction()
   const self = user.id === me.id
 
   return (
@@ -36,7 +38,7 @@ export function PersonRow({ user, onNavigate }: { user: User; onNavigate?: () =>
           type="button"
           aria-pressed={following}
           aria-label={following ? `Unfollow ${user.name}` : `Follow ${user.name}`}
-          onClick={() => actions.toggleFollow(user.id)}
+          onClick={() => followAction(user)}
           className={cn(
             'h-8 shrink-0 rounded-sm border px-3.5 text-meta font-semibold transition-colors duration-[120ms] ease-out',
             following
@@ -44,7 +46,7 @@ export function PersonRow({ user, onNavigate }: { user: User; onNavigate?: () =>
               : 'border-line-strong bg-surface text-text hover:bg-surface-2',
           )}
         >
-          {following ? 'Following' : 'Follow'}
+          {following ? 'Followed' : 'Follow'}
         </button>
       ) : null}
     </li>

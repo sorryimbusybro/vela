@@ -42,7 +42,7 @@ function useGoBack() {
 }
 
 const MENU_ROW =
-  'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
+  'flex h-10 w-full items-center gap-2.5 rounded-sm px-2 text-left text-body-sm text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2'
 
 /** Profile top bar: back arrow, centred @handle, share and more. Always has a hairline under it. */
 function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
@@ -76,19 +76,19 @@ function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
-      <div className="relative mx-auto flex h-14 w-full max-w-[720px] items-center justify-between px-2 md:h-14 xl:h-16">
+      <div className="relative mx-auto flex h-12 w-full max-w-[720px] items-center justify-between px-2">
         <IconButton label="Go back" onClick={goBack} className="text-text">
-          <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
+          <ArrowLeft size={22} strokeWidth={1.8} aria-hidden="true" />
         </IconButton>
-        <h1 className="pointer-events-none absolute left-1/2 max-w-[55%] -translate-x-1/2 truncate text-[16px] font-semibold leading-6 text-text">
+        <h1 className="pointer-events-none absolute left-1/2 max-w-[55%] -translate-x-1/2 truncate text-title-1 text-text md:text-display">
           @{handle}
         </h1>
         <div className="flex items-center gap-0.5">
           <IconButton label="Share profile" onClick={share} className="text-text">
-            <Share2 size={22} strokeWidth={1.75} aria-hidden="true" />
+            <Share2 size={20} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
           <IconButton label="More options" onClick={() => setMenuOpen(true)} className="-mr-1.5 text-text">
-            <MoreHorizontal size={24} strokeWidth={1.75} aria-hidden="true" />
+            <MoreHorizontal size={22} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
         </div>
       </div>
@@ -141,7 +141,7 @@ function ProfileTopBar({ handle, isOwn }: { handle: string; isOwn: boolean }) {
 /** Magnifier: thin 1.8px stroke, round caps, 24px, drawn on the same grid as the chat bubble. */
 function SearchGlyph() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="10.9" cy="10.9" r="6.9" />
       <path d="M16 16l4.7 4.7" />
     </svg>
@@ -154,7 +154,7 @@ function SearchGlyph() {
  */
 function ChatGlyph() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 3.6c-4.9 0-8.8 3.5-8.8 7.9 0 2.6 1.3 4.9 3.3 6.4v2.9l3.2-1.7c.7.2 1.5.3 2.3.3 4.9 0 8.8-3.5 8.8-7.9S16.9 3.6 12 3.6Z" />
     </svg>
   )
@@ -201,11 +201,11 @@ export function TopBar() {
         config.phoneOverlay && 'hidden md:block',
       )}
     >
-      <div className="flex h-14 items-center gap-1 px-3 md:h-14 md:px-5 xl:h-16 xl:px-8">
+      <div className="flex h-12 items-center gap-1 px-3 md:px-4 xl:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-0.5">
           {showBack ? (
             <IconButton label="Go back" onClick={goBack} className="-ml-1.5 text-text">
-              <ArrowLeft size={24} strokeWidth={1.75} aria-hidden="true" />
+              <ArrowLeft size={22} strokeWidth={1.8} aria-hidden="true" />
             </IconButton>
           ) : null}
           {showLockup ? (
@@ -213,7 +213,7 @@ export function TopBar() {
               <Wordmark />
             </Link>
           ) : (
-            <span className="truncate px-1 text-[20px] font-semibold leading-6 tracking-[-0.01em] text-text">{title}</span>
+            <span className="truncate px-1 text-title-1 text-text md:text-display">{title}</span>
           )}
         </div>
 

@@ -72,7 +72,7 @@ export function FeedSection() {
                   aria-pressed={muted}
                   onClick={() => toggleTopic(topic)}
                   className={cn(
-                    'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-body-sm font-medium transition-colors duration-[120ms] ease-out',
+                    'inline-flex h-9 items-center gap-1.5 rounded-sm border px-3 text-body-sm font-medium transition-colors duration-[120ms] ease-out',
                     muted
                       ? 'border-accent bg-accent-soft text-accent'
                       : 'border-line bg-surface-2 text-text hover:bg-surface-3',
@@ -113,7 +113,7 @@ export function FeedSection() {
               className="h-10 min-w-0 flex-1 rounded-sm border border-line bg-surface-2 px-3 text-body-sm text-text placeholder:text-text-3"
             />
             <Button type="submit" variant="secondary" size="sm" disabled={!cleanWord(word)}>
-              <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+              <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
               Add word
             </Button>
           </form>
@@ -125,7 +125,7 @@ export function FeedSection() {
                     type="button"
                     onClick={() => removeWord(entry)}
                     aria-label={`Remove hidden word ${entry}`}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 text-body-sm font-medium text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-line bg-surface-2 px-3 text-body-sm font-medium text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3"
                   >
                     {entry}
                     <X size={14} strokeWidth={2} aria-hidden="true" className="text-text-2" />
@@ -163,7 +163,7 @@ export function FeedSection() {
                 toast.show('Recommendations restarted', { tone: 'success' })
               }}
             >
-              <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+              <RotateCcw size={16} strokeWidth={1.8} aria-hidden="true" />
               Restart my recommendations
             </Button>
           </div>

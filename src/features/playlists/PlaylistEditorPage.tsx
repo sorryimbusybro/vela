@@ -41,7 +41,7 @@ export function PlaylistEditorPage() {
     return (
       <div className="mx-auto w-full max-w-[600px] px-4 py-10 text-center">
         <p className="text-body-sm text-text-2">This playlist is not here. You can only edit playlists you made on this device.</p>
-        <Button variant="secondary" className="mt-4" onClick={() => navigate('/playlists')}>
+        <Button variant="secondary" className="mt-3" onClick={() => navigate('/playlists')}>
           See playlists
         </Button>
       </div>
@@ -69,13 +69,13 @@ export function PlaylistEditorPage() {
   const hint = VISIBILITY.find((entry) => entry.value === visibility)?.hint ?? ''
 
   return (
-    <div className="mx-auto w-full max-w-[600px] px-4 pb-28 pt-4 md:px-6 md:pb-10">
+    <div className="mx-auto w-full max-w-[600px] px-4 pb-28 pt-3 md:px-6 md:pb-10">
       <form
         onSubmit={(event) => {
           event.preventDefault()
           save()
         }}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-3"
       >
         <Input
           label="Title"

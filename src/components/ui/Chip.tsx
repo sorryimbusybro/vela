@@ -10,7 +10,7 @@ import { cn } from '../../lib/cn'
  * All chips carry an icon, or none do. Do not mix inside one row.
  */
 const BASE =
-  'inline-flex h-8 shrink-0 snap-chip select-none items-center gap-1.5 rounded-sm border px-3 text-meta font-medium leading-none transition-[background-color,border-color,color] duration-[120ms] ease-out disabled:pointer-events-none disabled:opacity-[0.38] aria-disabled:pointer-events-none aria-disabled:opacity-[0.38]'
+  'inline-flex h-8 shrink-0 snap-chip select-none items-center gap-1.5 rounded-sm border px-2.5 text-meta font-medium leading-none transition-[background-color,border-color,color] duration-[120ms] ease-out disabled:pointer-events-none disabled:opacity-[0.38] aria-disabled:pointer-events-none aria-disabled:opacity-[0.38]'
 
 const SELECTED = 'border-text bg-text text-bg hover:bg-text/90'
 const UNSELECTED = 'border-line bg-surface text-text-2 hover:border-line-strong hover:bg-surface-2 hover:text-text'
@@ -27,7 +27,7 @@ interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export function Chip({ selected = false, icon: Icon, className, children, type = 'button', ...props }: ChipProps) {
   return (
     <button type={type} aria-pressed={selected} className={chipClass(selected, className)} {...props}>
-      {Icon ? <Icon size={15} strokeWidth={1.75} aria-hidden="true" /> : null}
+      {Icon ? <Icon size={14} strokeWidth={1.8} aria-hidden="true" /> : null}
       {children}
     </button>
   )
@@ -50,7 +50,7 @@ export function ChipLink({ selected = false, icon: Icon, className, children, ..
 /** Horizontal scrolling chip row: 8px gap, 16px start padding, snap, no scrollbar, soft right fade on phone. */
 export function ChipRow({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
   return (
-    <div role={label ? 'group' : undefined} aria-label={label} className={cn('chip-row px-4 pb-2.5 md:px-0', className)}>
+    <div role={label ? 'group' : undefined} aria-label={label} className={cn('chip-row px-4 pb-2 md:px-0', className)}>
       {children}
     </div>
   )

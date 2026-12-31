@@ -22,11 +22,11 @@ export function ProfileTabBar({ tabs, active, onChange, label, className }: Prof
   return (
     <div
       className={cn(
-        'sticky top-[calc(56px+env(safe-area-inset-top))] z-20 border-b border-line bg-bg md:top-14 xl:top-16',
+        'sticky top-[calc(48px+env(safe-area-inset-top))] z-20 border-b border-line bg-bg',
         className,
       )}
     >
-      <nav aria-label={label} role="tablist" className="no-scrollbar flex h-11 items-stretch overflow-x-auto">
+      <nav aria-label={label} role="tablist" className="no-scrollbar flex h-10 items-stretch overflow-x-auto">
         {tabs.map((tab) => {
           const selected = tab.id === active
           return (
@@ -37,12 +37,12 @@ export function ProfileTabBar({ tabs, active, onChange, label, className }: Prof
               aria-selected={selected}
               onClick={() => onChange(tab.id)}
               className={cn(
-                'relative flex h-full shrink-0 items-center px-5 text-[15px] leading-5 transition-colors duration-[120ms] ease-out',
+                'relative flex h-full shrink-0 items-center px-4 text-[14px] leading-5 transition-colors duration-[120ms] ease-out',
                 selected ? 'font-semibold text-text' : 'font-medium text-text-2 hover:text-text',
               )}
             >
               {tab.label}
-              {selected ? <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-text" /> : null}
+              {selected ? <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 bg-accent" /> : null}
             </button>
           )
         })}

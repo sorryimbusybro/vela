@@ -33,7 +33,7 @@ import {
 import type { ContentItem } from '../../types/models'
 
 const ROW_ACTION =
-  'flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-[0.38]'
+  'flex h-10 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-[0.38]'
 
 /** /playlists/:id: cover from the first item, Play all, ordered list, owner edit controls. */
 export function PlaylistPage() {
@@ -179,7 +179,7 @@ export function PlaylistPage() {
               <img src={cover.posterUrl ?? cover.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
             ) : (
               <span className="grid size-full place-items-center text-text-3" aria-hidden="true">
-                <ListVideo size={30} strokeWidth={1.75} />
+                <ListVideo size={22} strokeWidth={1.8} />
               </span>
             )}
             <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-scrim-strong/70 via-transparent to-transparent" aria-hidden="true" />
@@ -188,8 +188,8 @@ export function PlaylistPage() {
             </span>
           </div>
 
-          <div className="px-4 pt-4 md:px-0">
-            <h1 className="text-title-2 text-text md:text-title-1">{playlist.title}</h1>
+          <div className="px-4 pt-3 md:px-0">
+            <h1 className="text-title-1 text-text md:text-display">{playlist.title}</h1>
             {playlist.description ? <p className="mt-1.5 whitespace-pre-line text-body-sm text-text-2">{playlist.description}</p> : null}
 
             {owner ? (
@@ -207,12 +207,12 @@ export function PlaylistPage() {
               {isOwner ? ` · ${visibilityLabel}` : ''}
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button onClick={playAll} disabled={items.length === 0} icon={<Play size={16} fill="currentColor" aria-hidden="true" />}>
                 Play all
               </Button>
               {isOwner ? (
-                <Button variant="secondary" onClick={openEdit} icon={<Pencil size={16} strokeWidth={1.75} aria-hidden="true" />}>
+                <Button variant="secondary" onClick={openEdit} icon={<Pencil size={16} strokeWidth={1.8} aria-hidden="true" />}>
                   Edit
                 </Button>
               ) : (
@@ -220,7 +220,7 @@ export function PlaylistPage() {
                   variant="secondary"
                   aria-pressed={saved}
                   onClick={toggleSave}
-                  icon={<Bookmark size={16} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />}
+                  icon={<Bookmark size={16} strokeWidth={1.8} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />}
                 >
                   {saved ? 'Saved' : 'Save'}
                 </Button>
@@ -232,7 +232,7 @@ export function PlaylistPage() {
                     setConfirmDelete(false)
                     setDeleteOpen(true)
                   }}
-                  icon={<Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />}
+                  icon={<Trash2 size={16} strokeWidth={1.8} aria-hidden="true" />}
                   aria-label="Delete playlist"
                 >
                   Delete
@@ -320,7 +320,7 @@ export function PlaylistPage() {
                       </span>
                       {isOwner ? (
                         <span aria-hidden="true" className="hidden shrink-0 text-text-3 md:inline-flex">
-                          <GripVertical size={16} strokeWidth={1.75} />
+                          <GripVertical size={16} strokeWidth={1.8} />
                         </span>
                       ) : null}
                       <Link
@@ -365,7 +365,7 @@ export function PlaylistPage() {
                           onClick={() => setMenuItem(item)}
                           className="shrink-0 text-text-2"
                         >
-                          <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
+                          <MoreHorizontal size={20} strokeWidth={1.8} aria-hidden="true" />
                         </IconButton>
                       ) : null}
                     </li>
@@ -404,7 +404,7 @@ export function PlaylistPage() {
               onChange={(event) => setTitle(event.target.value)}
               maxLength={60}
               autoFocus
-              className="h-11 w-full rounded-md border border-line bg-surface-2 px-3.5 text-body text-text placeholder:text-text-3"
+              className="h-10 w-full rounded-md border border-line bg-surface-2 px-3.5 text-body text-text placeholder:text-text-3"
             />
           </label>
           <label className="flex flex-col gap-1.5">
@@ -430,7 +430,7 @@ export function PlaylistPage() {
             <button
               type="button"
               onClick={removePlaylist}
-              className="flex h-11 w-full items-center justify-center rounded-md bg-danger px-4 text-body-strong font-semibold text-on-accent transition-[filter] duration-[120ms] hover:brightness-95"
+              className="flex h-10 w-full items-center justify-center rounded-md bg-danger px-4 text-body-strong font-semibold text-on-accent transition-[filter] duration-[120ms] hover:brightness-95"
             >
               Yes, delete “{playlist.title}”
             </button>
@@ -442,9 +442,9 @@ export function PlaylistPage() {
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-body-strong font-semibold text-danger transition-colors duration-[120ms] hover:bg-surface-2"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-body-strong font-semibold text-danger transition-colors duration-[120ms] hover:bg-surface-2"
           >
-            <Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
             Delete playlist
           </button>
         )}
@@ -454,7 +454,7 @@ export function PlaylistPage() {
         {menuItem ? (
           <div className="flex flex-col pb-1">
             <button type="button" className={ROW_ACTION} disabled={menuIndex <= 0} onClick={() => { move(menuItem.id, -1); setMenuItem(null) }}>
-              <ArrowUp size={18} strokeWidth={1.75} aria-hidden="true" />
+              <ArrowUp size={18} strokeWidth={1.8} aria-hidden="true" />
               Move up
             </button>
             <button
@@ -463,11 +463,11 @@ export function PlaylistPage() {
               disabled={menuIndex < 0 || menuIndex >= playlist.itemIds.length - 1}
               onClick={() => { move(menuItem.id, 1); setMenuItem(null) }}
             >
-              <ArrowDown size={18} strokeWidth={1.75} aria-hidden="true" />
+              <ArrowDown size={18} strokeWidth={1.8} aria-hidden="true" />
               Move down
             </button>
             <button type="button" className={cn(ROW_ACTION, 'text-danger')} onClick={() => removeItem(menuItem.id)}>
-              <X size={18} strokeWidth={1.75} aria-hidden="true" />
+              <X size={18} strokeWidth={1.8} aria-hidden="true" />
               Remove from playlist
             </button>
           </div>

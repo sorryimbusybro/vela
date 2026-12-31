@@ -84,7 +84,7 @@ export function TimeSection() {
     <div className="flex flex-col gap-3">
       {/* Today */}
       <SettingsCard>
-        <div className="flex flex-col gap-3 px-4 py-4">
+        <div className="flex flex-col gap-3 px-4 py-3">
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0">
               <p className="text-body text-text">Time spent today</p>
@@ -188,7 +188,7 @@ export function TimeSection() {
 
       {/* Past 7 days */}
       <SettingsCard>
-        <div className="flex flex-col gap-3 px-4 py-4">
+        <div className="flex flex-col gap-3 px-4 py-3">
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-body text-text">Past 7 days</p>
             <p className="text-meta tabular-nums text-text-2">
@@ -216,7 +216,7 @@ export function TimeSection() {
 
       {/* Reset today */}
       <SettingsCard>
-        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+        <div className="flex items-center justify-between gap-3 px-4 py-3.5">
           <div className="min-w-0 flex-1">
             <p className="text-body text-text">Reset today's time</p>
             <p className="mt-0.5 text-meta text-text-2">Sets today back to zero. Past days stay in the chart above.</p>
@@ -224,7 +224,7 @@ export function TimeSection() {
           <Button
             variant="secondary"
             size="sm"
-            icon={<RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />}
+            icon={<RotateCcw size={15} strokeWidth={1.8} aria-hidden="true" />}
             onClick={() => setResetOpen(true)}
             disabled={todaySeconds === 0}
           >

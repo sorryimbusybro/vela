@@ -211,11 +211,11 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
     <Sheet open={open} onClose={close} title={title} description={description}>
       {mode === 'menu' ? (
         <div role="menu" aria-label="Share options" className="flex flex-col pb-1">
-          <Row icon={<Link2 size={17} strokeWidth={1.75} />} label="Copy link" hint={url.replace(/^https?:\/\//, '')} onClick={doCopy} />
-          <Row icon={<Send size={17} strokeWidth={1.75} />} label="Send in chat" onClick={() => setMode('send')} />
-          <Row icon={<Bookmark size={17} strokeWidth={1.75} fill={saved ? 'currentColor' : 'none'} />} label={saved ? 'Saved' : 'Save'} active={saved} onClick={doSave} />
+          <Row icon={<Link2 size={17} strokeWidth={1.8} />} label="Copy link" hint={url.replace(/^https?:\/\//, '')} onClick={doCopy} />
+          <Row icon={<Send size={17} strokeWidth={1.8} />} label="Send in chat" onClick={() => setMode('send')} />
+          <Row icon={<Bookmark size={17} strokeWidth={1.8} fill={saved ? 'currentColor' : 'none'} />} label={saved ? 'Saved' : 'Save'} active={saved} onClick={doSave} />
           <Row
-            icon={<Repeat2 size={17} strokeWidth={1.75} />}
+            icon={<Repeat2 size={17} strokeWidth={1.8} />}
             label={reposted ? 'Reposted' : 'Repost'}
             hint={`${repostCount} ${repostCount === 1 ? 'repost' : 'reposts'}`}
             active={reposted}
@@ -223,12 +223,12 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
           />
           {isVideoItem ? (
             <>
-              <Row icon={<Columns2 size={17} strokeWidth={1.75} />} label="Duet" hint="Your clip beside this video" onClick={goDuet} />
-              <Row icon={<Scissors size={17} strokeWidth={1.75} />} label="Stitch" hint="A segment of this video, then your clip" onClick={goStitch} />
+              <Row icon={<Columns2 size={17} strokeWidth={1.8} />} label="Duet" hint="Your clip beside this video" onClick={goDuet} />
+              <Row icon={<Scissors size={17} strokeWidth={1.8} />} label="Stitch" hint="A segment of this video, then your clip" onClick={goStitch} />
             </>
           ) : null}
           <Row
-            icon={<Quote size={17} strokeWidth={1.75} />}
+            icon={<Quote size={17} strokeWidth={1.8} />}
             label="Quote post"
             hint="Share it with your own caption"
             onClick={() => {
@@ -269,7 +269,7 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
                     {sendingTo === person.id ? (
                       <span className="shrink-0 text-meta text-text-2">Sending…</span>
                     ) : (
-                      <MessageCircle size={18} strokeWidth={1.75} className="shrink-0 text-text-2" aria-hidden="true" />
+                      <MessageCircle size={18} strokeWidth={1.8} className="shrink-0 text-text-2" aria-hidden="true" />
                     )}
                   </button>
                 </li>
@@ -288,6 +288,7 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
             ref={quoteRef}
             value={quoteText}
             onChange={(event) => setQuoteText(event.target.value.slice(0, 500))}
+            maxLength={500}
             rows={3}
             placeholder="Add a thought…"
             aria-label="Quote caption"
@@ -313,7 +314,7 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
             <button type="button" onClick={() => setMode('menu')} className="rounded-sm px-1 py-1 text-meta font-medium text-accent hover:underline">
               Back
             </button>
-            <Button type="button" size="md" onClick={() => void postQuote()} disabled={quoting || !quoteText.trim()} className="h-10 px-5">
+            <Button type="button" size="md" onClick={() => void postQuote()} disabled={quoting || !quoteText.trim()} className="h-10 px-4">
               {quoting ? 'Posting…' : 'Post quote'}
             </Button>
           </div>

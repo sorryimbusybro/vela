@@ -56,7 +56,7 @@ export function SaveToShelfSheet({ item, open, onClose }: SaveToShelfSheetProps)
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(shelf.id, shelf.name)}
-                className="flex h-12 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+                className="flex h-10 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2"
               >
                 <span className="min-w-0 flex-1 truncate">{shelf.name}</span>
                 <span className="text-meta tabular-nums text-text-2">{counts[shelf.id] ?? 0}</span>
@@ -99,9 +99,9 @@ export function SaveToShelfSheet({ item, open, onClose }: SaveToShelfSheetProps)
         <button
           type="button"
           onClick={() => setCreating(true)}
-          className="mt-1 flex h-12 w-full items-center gap-3 rounded-sm border-t border-line px-2 text-left text-body font-medium text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2"
+          className="mt-1 flex h-10 w-full items-center gap-3 rounded-sm border-t border-line px-2 text-left text-body font-medium text-accent transition-colors duration-[120ms] ease-out hover:bg-surface-2"
         >
-          <Plus size={20} strokeWidth={1.75} aria-hidden="true" />
+          <Plus size={20} strokeWidth={1.8} aria-hidden="true" />
           New shelf
         </button>
       )}

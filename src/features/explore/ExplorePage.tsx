@@ -163,7 +163,7 @@ export function ExplorePage() {
     <div className="mx-auto w-full max-w-[1100px] pb-16">
       <header className="px-4 pb-1 pt-3 md:px-6">
         <div className="flex items-baseline gap-2">
-          <h1 className="text-[16px] font-semibold leading-6 text-text">Explore</h1>
+          <h1 className="text-title-1 text-text md:text-display">Explore</h1>
           <span role="status" aria-live="polite" className="text-meta text-text-3">
             {topicLabel} · {feed.length} {feed.length === 1 ? 'post' : 'posts'} and clips
           </span>
@@ -236,7 +236,7 @@ export function ExplorePage() {
             ))}
           </ul>
           {visibleCount < feed.length ? (
-            <div ref={sentinelRef} className="flex h-16 items-center justify-center px-4 text-meta text-text-3" role="status" aria-live="polite">
+            <div ref={sentinelRef} className="flex h-10 items-center justify-center px-4 text-meta text-text-3" role="status" aria-live="polite">
               {loadingMore ? 'Loading more…' : `Showing ${visible.length} of ${feed.length}`}
             </div>
           ) : (

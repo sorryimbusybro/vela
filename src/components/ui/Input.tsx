@@ -13,14 +13,14 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { label, hint, error, icon: Icon, trailing, className, wrapperClassName, id, disabled, required, ...props },
+  { label, hint, error, icon: Icon, trailing, className, wrapperClassName, id, disabled, required, maxLength = 200, ...props },
   ref,
 ) {
   const autoId = useId()
   const inputId = id ?? autoId
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
   return (
-    <div className={cn('flex w-full flex-col gap-1.5', wrapperClassName)}>
+    <div className={cn('flex w-full flex-col gap-1', wrapperClassName)}>
       {label ? (
         <label htmlFor={inputId} className="text-meta font-medium text-text">
           {label}
@@ -28,19 +28,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         </label>
       ) : null}
       <div className="relative flex items-center">
-        {Icon ? <Icon size={18} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute left-3.5 text-text-3" /> : null}
+        {Icon ? <Icon size={18} strokeWidth={1.8} aria-hidden="true" className="pointer-events-none absolute left-3 text-text-3" /> : null}
         <input
           ref={ref}
           id={inputId}
           disabled={disabled}
           required={required}
+          maxLength={maxLength}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'h-11 w-full rounded-md border border-line bg-surface-2 text-body text-text placeholder:text-text-3 disabled:cursor-not-allowed disabled:opacity-[0.38]',
+            'h-10 w-full rounded-sm border border-line bg-surface px-3 text-body text-text placeholder:text-text-3 disabled:cursor-not-allowed disabled:opacity-[0.38]',
             'aria-[invalid=true]:border-danger',
-            Icon ? 'pl-10' : 'pl-3.5',
-            trailing ? 'pr-11' : 'pr-3.5',
+            Icon ? 'pl-9' : 'pl-3',
+            trailing ? 'pr-10' : 'pr-3',
             className,
           )}
           {...props}

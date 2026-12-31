@@ -27,6 +27,9 @@
   --danger: #c93636;
   --info: #1f5fbf;
 
+  /* Comments sit on pure white in light and pure black in dark, like X and YouTube. */
+  --comments-bg: #ffffff;
+
   --overlay: rgb(11 11 12 / 0.45);
   --scrim-strong: rgb(11 11 12 / 0.72);
   --video-scrim: linear-gradient(to top, rgb(0 0 0 / 0.72), transparent);
@@ -60,6 +63,8 @@
   --success: #2eb67d;
   --danger: #f05252;
   --info: #6aa5ff;
+
+  --comments-bg: #000000;
 
   --overlay: rgb(0 0 0 / 0.62);
   --scrim-strong: rgb(0 0 0 / 0.8);

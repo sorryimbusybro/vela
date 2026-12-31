@@ -254,7 +254,7 @@ export function StoryViewer({
         {extras ? (
           <>
             {extras.text ? (
-              <p className="pointer-events-none absolute inset-x-6 top-[17%] z-20 mx-auto max-w-[340px] whitespace-pre-wrap break-words text-center text-[26px] font-semibold leading-8 text-on-accent">
+              <p className="pointer-events-none absolute inset-x-6 top-[17%] z-20 mx-auto max-w-[340px] whitespace-pre-wrap break-words text-center text-[22px] font-semibold leading-8 text-on-accent">
                 {extras.text}
               </p>
             ) : null}
@@ -311,7 +311,7 @@ export function StoryViewer({
                     return (
                       <div key={sticker.id} className="pointer-events-auto flex items-center gap-2 rounded-md border border-line bg-surface/95 px-2.5 py-2 text-text">
                         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
-                          <Clock size={16} strokeWidth={1.75} />
+                          <Clock size={16} strokeWidth={1.8} />
                         </span>
                         <div className="min-w-0">
                           <p className="max-w-[110px] truncate text-[13px] font-semibold leading-4">{sticker.label}</p>
@@ -327,7 +327,7 @@ export function StoryViewer({
                               actions.toggleStoryReminder(key)
                               toast.show(reminded ? 'Reminder off' : 'Reminder on for this device', { tone: 'success' })
                             }}
-                            className={`h-9 shrink-0 rounded-full px-2.5 text-meta font-semibold ${reminded ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text hover:bg-surface-3'}`}
+                            className={`h-9 shrink-0 rounded-sm px-2.5 text-meta font-semibold ${reminded ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text hover:bg-surface-3'}`}
                           >
                             {reminded ? 'Reminder on' : 'Remind me'}
                           </button>
@@ -341,7 +341,7 @@ export function StoryViewer({
                         key={sticker.id}
                         to={`/u/${sticker.handle}`}
                         onClick={onClose}
-                        className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full border border-on-accent/30 bg-scrim-strong/70 px-3 text-body-sm font-semibold text-on-accent"
+                        className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-sm border border-on-accent/30 bg-scrim-strong/70 px-3 text-body-sm font-semibold text-on-accent"
                       >
                         @{sticker.handle}
                       </Link>
@@ -415,16 +415,16 @@ export function StoryViewer({
             type="button"
             aria-label="Close story"
             onClick={onClose}
-            className="pointer-events-auto inline-flex size-11 items-center justify-center rounded-full text-on-accent transition-colors duration-[120ms] hover:bg-on-accent/15"
+            className="pointer-events-auto inline-flex size-9 items-center justify-center rounded-full text-on-accent transition-colors duration-[120ms] hover:bg-on-accent/15"
           >
-            <X size={24} aria-hidden="true" />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
         {holding && !dragging ? (
           <span
             role="status"
-            className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2 rounded-full bg-scrim-strong/80 px-3 py-1 text-meta font-medium text-on-accent"
+            className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2 rounded-sm bg-scrim-strong/80 px-3 py-1 text-meta font-medium text-on-accent"
           >
             Paused
           </span>
@@ -439,9 +439,9 @@ export function StoryViewer({
                 type="button"
                 aria-expanded={viewersOpen}
                 onClick={() => setViewersOpen((open) => !open)}
-                className="inline-flex h-9 items-center gap-2 rounded-full bg-scrim-strong/70 px-3 text-meta font-medium text-on-accent transition-colors duration-[120ms] hover:bg-scrim-strong"
+                className="inline-flex h-9 items-center gap-2 rounded-sm bg-scrim-strong/70 px-3 text-meta font-medium text-on-accent transition-colors duration-[120ms] hover:bg-scrim-strong"
               >
-                <Users size={16} strokeWidth={1.75} aria-hidden="true" />
+                <Users size={16} strokeWidth={1.8} aria-hidden="true" />
                 Viewers · {viewers.length}
               </button>
             </div>
@@ -454,7 +454,7 @@ export function StoryViewer({
                     type="button"
                     aria-label={`React with ${emoji}`}
                     onClick={() => react(emoji)}
-                    className="grid size-10 place-items-center rounded-full border border-on-accent/25 bg-scrim-strong/60 text-[18px] transition-transform duration-[120ms] hover:scale-105 active:scale-95"
+                    className="grid size-10 place-items-center rounded-full border border-on-accent/25 bg-scrim-strong/60 text-[16px] transition-transform duration-[120ms] hover:scale-105 active:scale-95"
                   >
                     <span aria-hidden="true">{emoji}</span>
                   </button>
@@ -476,15 +476,15 @@ export function StoryViewer({
                   maxLength={1000}
                   placeholder={`Reply to ${author.name.split(' ')[0]}…`}
                   aria-label={`Reply to ${author.name}`}
-                  className="h-11 min-w-0 flex-1 rounded-full border border-on-accent/40 bg-scrim-strong/60 px-4 text-body-sm text-on-accent placeholder:text-on-accent/70"
+                  className="h-10 min-w-0 flex-1 rounded-sm border border-on-accent/40 bg-scrim-strong/60 px-4 text-body-sm text-on-accent placeholder:text-on-accent/70"
                 />
                 {replyText.trim() ? (
                   <button
                     type="submit"
                     aria-label="Send reply"
-                    className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-colors duration-[120ms] hover:bg-accent-fill-hover"
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-fill text-on-accent transition-colors duration-[120ms] hover:bg-accent-fill-hover"
                   >
-                    <Send size={18} strokeWidth={1.75} aria-hidden="true" />
+                    <Send size={18} strokeWidth={1.8} aria-hidden="true" />
                   </button>
                 ) : null}
               </form>
@@ -494,7 +494,7 @@ export function StoryViewer({
 
         {own && viewersOpen ? (
           <div className="absolute inset-x-0 bottom-0 z-40 flex max-h-[62%] flex-col rounded-t-md border-t border-line bg-surface">
-            <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4">
+            <div className="flex h-10 shrink-0 items-center gap-3 border-b border-line px-4">
               <h2 className="min-w-0 flex-1 text-body-strong font-semibold text-text">
                 Viewers <span className="text-meta font-normal tabular-nums text-text-2">{viewers.length}</span>
               </h2>
