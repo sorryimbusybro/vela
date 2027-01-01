@@ -36,7 +36,7 @@ function RailItem({ to, icon: Icon, label, active, badge = 0 }: RailItemProps) {
       aria-current={active ? 'page' : undefined}
       className={cn(
         'flex w-full items-center text-text-2 transition-colors duration-[120ms] ease-out hover:bg-surface-2 hover:text-text active:bg-surface-3',
-        'flex-col justify-center gap-1 rounded-[8px] px-1 py-1.5 text-[10px] font-medium leading-[14px]',
+        'flex-col justify-center gap-1 rounded-[8px] px-1 py-1.5 text-micro font-medium leading-[14px]',
         'xl:h-9 xl:flex-row xl:justify-start xl:gap-2.5 xl:rounded-[8px] xl:px-2.5 xl:py-0 xl:text-body-sm',
         active && 'bg-accent-soft font-semibold text-accent hover:bg-accent-soft hover:text-accent active:bg-accent-soft xl:font-semibold',
       )}
@@ -51,7 +51,7 @@ function RailItem({ to, icon: Icon, label, active, badge = 0 }: RailItemProps) {
 }
 
 function GroupLabel({ children }: { children: string }) {
-  return <p className="hidden px-2.5 pb-0.5 pt-1.5 text-[11px] font-medium leading-4 text-text-3 xl:block">{children}</p>
+  return <p className="hidden px-2.5 pb-0.5 pt-1.5 text-micro font-medium leading-4 text-text-3 xl:block">{children}</p>
 }
 
 export function SideRail() {
@@ -137,7 +137,7 @@ export function SideRail() {
       </nav>
 
       <div className="hidden pt-2 xl:block">
-        <p className="px-3 pb-1 text-[12px] font-medium leading-4 text-text-3">Following</p>
+        <p className="px-3 pb-1 text-meta font-medium leading-4 text-text-3">Following</p>
         <p className="px-3 text-meta text-text-3">Channels you follow will appear here.</p>
       </div>
     </aside>

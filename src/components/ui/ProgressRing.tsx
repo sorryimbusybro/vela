@@ -40,7 +40,7 @@ export function ProgressRing({ value, size = 40, stroke = 4, label, center, tone
           className={cn('transition-[stroke-dasharray] duration-300 ease-out', toneClass)}
         />
       </svg>
-      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold tabular-nums text-text">
+      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-micro font-semibold tabular-nums text-text">
         {centerText}
       </span>
     </span>

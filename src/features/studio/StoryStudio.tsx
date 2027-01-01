@@ -237,7 +237,7 @@ export function StoryStudio() {
               </>
             ) : null}
             {text.trim() ? (
-              <p className={cn('relative z-10 max-w-[86%] whitespace-pre-wrap break-words text-center text-[22px] font-semibold leading-7', bg === 'photo' && 'text-on-accent')}>
+              <p className={cn('relative z-10 max-w-[86%] whitespace-pre-wrap break-words text-center text-[1.375rem] font-semibold leading-7', bg === 'photo' && 'text-on-accent')}>
                 {text}
               </p>
             ) : (
@@ -248,7 +248,7 @@ export function StoryStudio() {
             {sticks.length > 0 ? (
               <div className="absolute inset-x-2 bottom-3 z-10 flex flex-col items-center gap-1.5">
                 {sticks.map((sticker) => (
-                  <span key={sticker.id} className="max-w-full truncate rounded-sm bg-scrim-strong/80 px-3 py-1.5 text-[11px] font-semibold text-on-accent">
+                  <span key={sticker.id} className="max-w-full truncate rounded-sm bg-scrim-strong/80 px-3 py-1.5 text-micro font-semibold text-on-accent">
                     {sticker.type === 'poll'
                       ? `Poll: ${sticker.question}`
                       : sticker.type === 'countdown'
@@ -279,7 +279,7 @@ export function StoryStudio() {
                 aria-pressed={bg === 'burgundy'}
                 onClick={() => setBg('burgundy')}
                 className={cn(
-                  'inline-flex h-10 items-center gap-2 rounded-sm px-4 text-[13px] font-medium',
+                  'inline-flex h-10 items-center gap-2 rounded-sm px-4 text-body-sm font-medium',
                   bg === 'burgundy' ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text-2 hover:text-text',
                 )}
               >
@@ -291,7 +291,7 @@ export function StoryStudio() {
                 aria-pressed={bg === 'photo'}
                 onClick={() => (photo ? setBg('photo') : fileRef.current?.click())}
                 className={cn(
-                  'inline-flex h-10 items-center gap-2 rounded-sm px-4 text-[13px] font-medium',
+                  'inline-flex h-10 items-center gap-2 rounded-sm px-4 text-body-sm font-medium',
                   bg === 'photo' ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text-2 hover:text-text',
                 )}
               >
@@ -299,7 +299,7 @@ export function StoryStudio() {
                 {photo ? 'Photo' : 'Pick photo'}
               </button>
               {photo ? (
-                <button type="button" onClick={() => fileRef.current?.click()} className="h-10 rounded-sm px-2 text-[13px] font-semibold text-accent hover:underline">
+                <button type="button" onClick={() => fileRef.current?.click()} className="h-10 rounded-sm px-2 text-body-sm font-semibold text-accent hover:underline">
                   Change photo
                 </button>
               ) : null}
@@ -350,7 +350,7 @@ export function StoryStudio() {
                   aria-pressed={stickerMenu === id}
                   onClick={() => setStickerMenu((prev) => (prev === id ? null : id))}
                   className={cn(
-                    'inline-flex h-10 items-center gap-1.5 rounded-sm px-4 text-[13px] font-medium',
+                    'inline-flex h-10 items-center gap-1.5 rounded-sm px-4 text-body-sm font-medium',
                     stickerMenu === id ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text',
                   )}
                 >

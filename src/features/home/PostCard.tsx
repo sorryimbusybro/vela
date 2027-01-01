@@ -204,7 +204,7 @@ function PostMedia({
           <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-scrim-strong px-2 py-0.5 text-micro tabular-nums text-on-accent">
             {index + 1}/{media.length}
           </span>
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-0.5">
+          <div className="absolute inset-x-0 bottom-0 flex justify-center gap-0">
             {media.map((entry, mediaIndex) => (
               <button
                 key={entry.id}
@@ -212,7 +212,7 @@ function PostMedia({
                 aria-label={`Photo ${mediaIndex + 1} of ${media.length}`}
                 aria-current={mediaIndex === index ? 'true' : undefined}
                 onClick={() => goTo(mediaIndex)}
-                className="grid size-5 place-items-center rounded-full"
+                className="grid size-11 place-items-center rounded-full"
               >
                 <span
                   aria-hidden="true"
@@ -410,7 +410,7 @@ export function PostCard({
         </div>
       ) : null}
 
-      <p className="px-4 text-body-sm text-text md:px-0">
+      <p className="px-4 text-body text-text md:px-0">
         <Link to={`/u/${author.handle}`} className="font-semibold hover:underline">
           {author.handle}
         </Link>{' '}

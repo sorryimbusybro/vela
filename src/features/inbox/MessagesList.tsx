@@ -101,7 +101,7 @@ function ConversationRow({
               {user.name}
             </span>
             {conversation.unread > 0 ? (
-              <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-sm bg-accent-fill px-1 text-[11px] font-semibold leading-none tabular-nums text-on-accent">
+              <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-sm bg-accent-fill px-1 text-micro font-semibold leading-none tabular-nums text-on-accent">
                 {conversation.unread}
                 <span className="sr-only"> unread</span>
               </span>
@@ -247,7 +247,7 @@ export function MessagesList() {
             >
               Requests
               {requestCount > 0 ? (
-                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-sm bg-accent-soft px-1 text-[11px] font-semibold leading-none tabular-nums text-accent">
+                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-sm bg-accent-soft px-1 text-micro font-semibold leading-none tabular-nums text-accent">
                   {requestCount}
                 </span>
               ) : null}
@@ -296,7 +296,7 @@ export function MessagesList() {
                   aria-label={`${own ? 'Your story' : `${user.name}'s story`}: ${story.caption}`}
                   className="group flex w-[84px] shrink-0 flex-col items-center gap-1.5 rounded-[10px] px-0.5 pt-0.5 transition-transform duration-[120ms] active:scale-[0.97]"
                 >
-                  <span className="line-clamp-2 min-h-[34px] w-full rounded-[18px] bg-surface-2 px-2 py-1.5 text-center text-[11px] leading-[14px] text-text-2 transition-colors duration-[120ms] group-hover:bg-surface-3">
+                  <span className="line-clamp-2 min-h-[34px] w-full rounded-[18px] bg-surface-2 px-2 py-1.5 text-center text-micro leading-[14px] text-text-2 transition-colors duration-[120ms] group-hover:bg-surface-3">
                     {story.caption}
                   </span>
                   <span className={cn('inline-flex rounded-full p-[2px]', seen ? 'bg-line-strong' : 'bg-accent')}>
@@ -304,7 +304,7 @@ export function MessagesList() {
                       <Avatar name={user.name} src={user.avatarUrl} size={56} alt="" />
                     </span>
                   </span>
-                  <span className="w-full truncate text-center text-[12px] leading-4 text-text-2">
+                  <span className="w-full truncate text-center text-meta leading-4 text-text-2">
                     {own ? 'Your note' : user.name.split(' ')[0]}
                   </span>
                 </Link>
@@ -352,7 +352,7 @@ export function MessagesList() {
                         <Link to={`/u/${request.user.handle}`} className="truncate text-body-sm font-semibold text-text hover:underline">
                           {request.user.name}
                         </Link>
-                        <span className="ml-auto shrink-0 text-[12px] leading-4 text-text-3">
+                        <span className="ml-auto shrink-0 text-meta leading-4 text-text-3">
                           <time dateTime={request.createdAt}>{relativeTime(request.createdAt)}</time>
                         </span>
                       </div>

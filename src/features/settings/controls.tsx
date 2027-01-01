@@ -70,7 +70,7 @@ export function SegmentedRow<T extends string>({
               aria-checked={active}
               onClick={() => onChange(option.value)}
               className={cn(
-                'h-8 min-w-0 flex-1 truncate rounded-xs px-2 text-meta font-medium transition-colors duration-[120ms] ease-out',
+                'relative h-8 min-w-0 flex-1 truncate rounded-xs px-2 text-meta font-medium transition-colors duration-[120ms] ease-out before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[""]',
                 active ? 'bg-text text-bg' : 'text-text-2 hover:bg-surface-3 hover:text-text',
               )}
             >

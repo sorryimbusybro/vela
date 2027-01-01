@@ -1,11 +1,12 @@
-import { ArrowLeft, CircleAlert, Clock, Compass, Hash, Music2, Search, SearchX, TrendingUp, X } from 'lucide-react'
+import { ArrowLeft, CircleAlert, Clock, Hash, Music2, Search, SearchX, TrendingUp, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { chipClass } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { IconLink, iconButtonClass } from '../../components/ui/IconButton'
+import { FilterButton, FilterSheet } from '../../components/ui/FilterSheet'
+import { iconButtonClass } from '../../components/ui/IconButton'
 import { repository } from '../../data/repository'
 import { TRENDING_SEARCHES } from '../../data/seed/search'
 import { SOUNDS } from '../../data/seed/sounds'
@@ -43,7 +44,7 @@ import { CommunityRow } from '../communities/communityUi'
 import { HashtagCard, PersonResult, PostRow, ShortRow, SoundRow, VideoRow } from './SearchRows'
 
 const TABS = [
-  { id: 'top', label: 'Top' },
+  { id: 'top', label: 'All' },
   { id: 'videos', label: 'Videos' },
   { id: 'posts', label: 'Posts' },
   { id: 'shorts', label: 'Shorts' },
@@ -78,12 +79,12 @@ const LENGTHS: Array<{ id: Exclude<LengthFilter, 'any'>; label: string }> = [
 
 /** Small text action, like the "See all" links on the older Home rows. */
 const TEXT_ACTION =
-  '-mr-2 inline-flex h-8 items-center rounded-sm px-2 text-meta font-semibold text-accent transition-colors duration-[120ms] hover:bg-surface-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+  '-mr-2 inline-flex h-11 items-center rounded-sm px-2 text-meta font-semibold text-accent md:mr-0 transition-colors duration-[120ms] hover:bg-surface-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 function SectionRow({ title, count, action }: { title: string; count?: number; action?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3 md:px-0">
-      <h2 className="text-body-sm font-semibold text-text">
+      <h2 className="text-title-2 text-text">
         {title}
         {count !== undefined ? <span className="ml-1.5 text-meta font-normal tabular-nums text-text-3">{count}</span> : null}
       </h2>
@@ -116,6 +117,8 @@ export function SearchPage() {
   const [active, setActive] = useState(-1)
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS)
   const [busy, setBusy] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const chipRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   // Text inputs match :focus-visible even after a tap. This flag removes the ring for taps
   // and puts the 2px keyboard ring back as soon as a key is used.
   const [tapFocus, setTapFocus] = useState(false)
@@ -175,6 +178,15 @@ export function SearchPage() {
   useEffect(() => {
     setFilters(DEFAULT_FILTERS)
   }, [q])
+
+  // Keep the active result-type chip in view (the row scrolls sideways on phones).
+  useEffect(() => {
+    if (!q) return
+    const el = chipRefs.current[tab]
+    if (!el) return
+    const reduce = document.documentElement.classList.contains('reduce-motion')
+    el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+  }, [tab, q])
 
   // Short, honest status: 'Searching…' is shown for the frame the new results are computed.
   useEffect(() => {
@@ -309,15 +321,6 @@ export function SearchPage() {
   const setFilter = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) => {
     setFilters((current) => ({ ...current, [key]: value }))
   }
-  const toggleFilter = (key: 'following' | 'week') => {
-    setFilters((current) => ({ ...current, [key]: !current[key] }))
-  }
-  const cycleWatched = (value: 'watched' | 'unwatched') => {
-    setFilters((current) => ({ ...current, watched: current.watched === value ? 'any' : value }))
-  }
-  const cycleLength = (value: Exclude<LengthFilter, 'any'>) => {
-    setFilters((current) => ({ ...current, length: current.length === value ? 'any' : value }))
-  }
   const filtersActive = filters.shape !== 'all' || filters.following || filters.watched !== 'any' || filters.length !== 'any' || filters.week
   const clearFilters = () => setFilters(DEFAULT_FILTERS)
 
@@ -366,7 +369,7 @@ export function SearchPage() {
           <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
         </button>
         <form role="search" onSubmit={onSubmit} className="relative min-w-0 flex-1">
-          <Search size={17} strokeWidth={1.8} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-3" />
+          <Search size={18} strokeWidth={1.8} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-3" />
           <input
             ref={inputRef}
             type="search"
@@ -396,7 +399,7 @@ export function SearchPage() {
             autoCapitalize="off"
             spellCheck={false}
             className={cn(
-              'h-10 w-full rounded-[6px] border border-line bg-surface pl-9 pr-10 text-body text-text placeholder:text-text-3 outline-none transition-colors duration-[150ms] focus:border-line-strong [&::-webkit-search-cancel-button]:hidden',
+              'h-11 w-full rounded-[6px] border border-line bg-surface pl-10 pr-10 text-body text-text placeholder:text-text-3 outline-none transition-colors duration-[150ms] focus:border-line-strong [&::-webkit-search-cancel-button]:hidden',
               // Tap: no ring at all. Keyboard: the 2px accent ring (see .search-keyboard-ring in
               // index.css, which has to out-rank the global "inputs never show a ring" rule).
               !tapFocus && 'search-keyboard-ring',
@@ -413,9 +416,13 @@ export function SearchPage() {
             </button>
           ) : null}
         </form>
-        <IconLink to="/explore" label="Explore" variant="tonal" className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <Compass size={20} strokeWidth={1.8} aria-hidden="true" />
-        </IconLink>
+        {q ? (
+          <FilterButton
+            label="Sort and filter results"
+            active={filtersActive || sort !== 'relevance'}
+            onClick={() => setSheetOpen(true)}
+          />
+        ) : null}
       </div>
 
       {showSuggestions ? (
@@ -507,7 +514,7 @@ export function SearchPage() {
             {state.recentSearches.length > 0 ? (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-body-sm font-semibold text-text">Recent searches</h2>
+                  <h2 className="text-title-2 text-text">Recent searches</h2>
                   <button type="button" onClick={() => actions.clearRecentSearches()} className={TEXT_ACTION}>
                     Clear all
                   </button>
@@ -540,7 +547,7 @@ export function SearchPage() {
             {suggestedCommunities(state, 3).length > 0 ? (
               <>
                 <div className={cn('flex items-baseline justify-between gap-2', state.recentSearches.length > 0 && 'mt-5')}>
-                  <h2 className="text-body-sm font-semibold text-text">Suggested communities</h2>
+                  <h2 className="text-title-2 text-text">Suggested communities</h2>
                   <Link to="/communities" className="inline-flex h-11 items-center text-meta font-medium text-accent hover:underline">
                     See all
                   </Link>
@@ -553,8 +560,8 @@ export function SearchPage() {
               </>
             ) : null}
 
-            <h2 className={cn('flex items-center gap-1.5 text-body-sm font-semibold text-text', state.recentSearches.length > 0 && 'mt-5')}>
-              <TrendingUp size={16} strokeWidth={1.8} className="text-accent" aria-hidden="true" />
+            <h2 className={cn('flex items-center gap-1.5 text-title-2 text-text', state.recentSearches.length > 0 && 'mt-5')}>
+              <TrendingUp size={18} strokeWidth={1.8} className="text-accent" aria-hidden="true" />
               Trending searches
             </h2>
             <ul className="mt-2 flex flex-wrap gap-2">
@@ -598,26 +605,26 @@ export function SearchPage() {
       {header}
 
       <div className="pt-3">
-        {/* Tabs like the Home Mix row: plain text with a short underline under the active one. */}
-        <nav aria-label="Result types" className="no-scrollbar flex h-10 items-stretch overflow-x-auto border-b border-line px-4 md:px-4">
+        {/* YouTube style: the sort icon lives in the search bar; result types are one scroll row of chips. */}
+        <nav aria-label="Result types" className="chip-row items-center px-4 pb-1 pt-1.5 md:px-4">
           {TABS.map((entry) => {
             const selected = entry.id === tab
             const count = counts[entry.id]
             return (
               <button
                 key={entry.id}
+                ref={(el) => {
+                  chipRefs.current[entry.id] = el
+                }}
                 type="button"
                 aria-pressed={selected}
                 onClick={() => updateParams({ tab: entry.id === 'top' ? null : entry.id })}
-                className={cn(
-                  'relative flex h-full shrink-0 items-center gap-1 whitespace-nowrap px-2.5 text-body-sm transition-colors duration-[120ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                  selected
-                    ? 'font-semibold text-text after:absolute after:bottom-0 after:left-2.5 after:right-2.5 after:h-[2px] after:rounded-full after:bg-accent'
-                    : 'font-medium text-text-2 hover:text-text',
-                )}
+                className={chipClass(selected, 'snap-chip')}
               >
                 {entry.label}
-                {count !== null ? <span className="text-[11px] font-normal tabular-nums text-text-3">{count}</span> : null}
+                {count !== null && count > 0 ? (
+                  <span className={cn('text-meta font-normal tabular-nums', selected ? 'opacity-80' : 'text-text-3')}>{count}</span>
+                ) : null}
               </button>
             )
           })}
@@ -648,72 +655,13 @@ export function SearchPage() {
           </div>
         ) : null}
 
-        {isContentTab ? (
-          <>
-            <div className="flex items-center gap-2 px-4 pt-2 md:px-4">
-              <span className="text-meta text-text-3">Sort</span>
-              <div role="group" aria-label="Sort results" className="inline-flex shrink-0 items-center rounded-sm border border-line bg-surface-2 p-0.5">
-                {SORTS.map((entry) => {
-                  const selected = entry.id === sort
-                  return (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => updateParams({ sort: entry.id === 'relevance' ? null : entry.id })}
-                      className={cn(
-                        'h-8 shrink-0 whitespace-nowrap rounded-[6px] px-2.5 text-meta transition-colors duration-[120ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                        selected ? 'bg-surface font-semibold text-text' : 'font-medium text-text-2 hover:text-text',
-                      )}
-                    >
-                      {entry.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* One compact row on phones: small 32px chips that scroll sideways. */}
-            <div className="chip-row px-4 pb-2 pt-2 md:px-4" role="group" aria-label="Filter results">
-              {SHAPES.map((entry) => {
-                const selected = filters.shape === entry.id
-                return (
-                  <button key={entry.id} type="button" aria-pressed={selected} onClick={() => setFilter('shape', entry.id)} className={chipClass(selected)}>
-                    {entry.label}
-                  </button>
-                )
-              })}
-              <button type="button" aria-pressed={filters.following} onClick={() => toggleFilter('following')} className={chipClass(filters.following)}>
-                People you follow
-              </button>
-              <button type="button" aria-pressed={filters.watched === 'watched'} onClick={() => cycleWatched('watched')} className={chipClass(filters.watched === 'watched')}>
-                Watched
-              </button>
-              <button type="button" aria-pressed={filters.watched === 'unwatched'} onClick={() => cycleWatched('unwatched')} className={chipClass(filters.watched === 'unwatched')}>
-                Not watched
-              </button>
-              {LENGTHS.map((entry) => {
-                const selected = filters.length === entry.id
-                return (
-                  <button key={entry.id} type="button" aria-pressed={selected} onClick={() => cycleLength(entry.id)} className={chipClass(selected)}>
-                    {entry.label}
-                  </button>
-                )
-              })}
-              <button type="button" aria-pressed={filters.week} onClick={() => toggleFilter('week')} className={chipClass(filters.week)}>
-                This week
-              </button>
-            </div>
-
-            {filtersActive ? (
-              <div className="flex items-center justify-between gap-2 px-4 pb-1 md:px-4">
-                <p className="text-meta text-text-3">Filters are on. Counts on the tabs follow every filter except the type chip.</p>
-                <button type="button" onClick={clearFilters} className={cn(TEXT_ACTION, 'shrink-0')}>
-                  Clear filters
-                </button>
-              </div>
-            ) : null}
-          </>
+        {isContentTab && filtersActive ? (
+          <div className="flex items-center justify-between gap-2 px-4 pt-1 md:px-4">
+            <p className="text-meta text-text-3">Filters are on. Counts follow every filter except the type.</p>
+            <button type="button" onClick={clearFilters} className={cn(TEXT_ACTION, 'shrink-0')}>
+              Clear filters
+            </button>
+          </div>
         ) : null}
 
         <div className="mt-1">
@@ -862,6 +810,87 @@ export function SearchPage() {
           {tabLabel} results for {resolved.effective}
         </p>
       </div>
+
+      <FilterSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title="Sort and filter"
+        description={resolved.effective ? `Results for “${resolved.effective}”` : undefined}
+        groups={[
+          {
+            id: 'sort',
+            label: 'Sort by',
+            options: SORTS,
+            value: sort,
+            onChange: (id) => updateParams({ sort: id === 'relevance' ? null : id }),
+          },
+          {
+            id: 'type',
+            label: 'Type',
+            options: SHAPES,
+            value: filters.shape,
+            onChange: (id) => setFilter('shape', id as ShapeFilter),
+          },
+          {
+            id: 'who',
+            label: 'People',
+            options: [
+              { id: 'anyone', label: 'Anyone' },
+              { id: 'following', label: 'People you follow' },
+            ],
+            value: filters.following ? 'following' : 'anyone',
+            onChange: (id) => setFilter('following', id === 'following'),
+          },
+          {
+            id: 'watched',
+            label: 'Watched',
+            options: [
+              { id: 'any', label: 'Any' },
+              { id: 'watched', label: 'Watched' },
+              { id: 'unwatched', label: 'Not watched' },
+            ],
+            value: filters.watched,
+            onChange: (id) => setFilter('watched', id as SearchFilters['watched']),
+          },
+          {
+            id: 'length',
+            label: 'Length',
+            options: [{ id: 'any', label: 'Any length' }, ...LENGTHS],
+            value: filters.length,
+            onChange: (id) => setFilter('length', id as LengthFilter),
+          },
+          {
+            id: 'week',
+            label: 'When',
+            options: [
+              { id: 'any', label: 'Any time' },
+              { id: 'week', label: 'This week' },
+            ],
+            value: filters.week ? 'week' : 'any',
+            onChange: (id) => setFilter('week', id === 'week'),
+          },
+        ]}
+        footer={
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              className="h-11 flex-1"
+              disabled={!filtersActive && sort === 'relevance'}
+              onClick={() => {
+                clearFilters()
+                updateParams({ sort: null })
+              }}
+            >
+              Reset
+            </Button>
+            <Button type="button" size="lg" className="h-11 flex-1" onClick={() => setSheetOpen(false)}>
+              Show results
+            </Button>
+          </div>
+        }
+      />
     </div>
   )
 }

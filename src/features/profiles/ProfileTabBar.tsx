@@ -37,7 +37,7 @@ export function ProfileTabBar({ tabs, active, onChange, label, className }: Prof
               aria-selected={selected}
               onClick={() => onChange(tab.id)}
               className={cn(
-                'relative flex h-full shrink-0 items-center px-4 text-[14px] leading-5 transition-colors duration-[120ms] ease-out',
+                'relative flex h-full shrink-0 items-center px-4 text-body-sm leading-5 transition-colors duration-[120ms] ease-out',
                 selected ? 'font-semibold text-text' : 'font-medium text-text-2 hover:text-text',
               )}
             >

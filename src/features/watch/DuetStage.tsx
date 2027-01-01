@@ -125,7 +125,7 @@ export function DuetStage({ video }: { video: ContentItem }) {
               ) : (
                 <span className="grid size-full place-items-center px-3 text-center text-meta text-on-accent/80">Source clip is not on this device</span>
               )}
-              <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-scrim-strong/75 px-2 py-0.5 text-[11px] font-semibold text-on-accent">
+              <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-scrim-strong/75 px-2 py-0.5 text-micro font-semibold text-on-accent">
                 <Users size={12} strokeWidth={2} aria-hidden="true" />
                 @{sourceAuthor?.handle ?? 'source'}
               </span>
@@ -147,7 +147,7 @@ export function DuetStage({ video }: { video: ContentItem }) {
                   }}
                 />
               ) : null}
-              <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-scrim-strong/75 px-2 py-0.5 text-[11px] font-semibold text-on-accent">
+              <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-scrim-strong/75 px-2 py-0.5 text-micro font-semibold text-on-accent">
                 <Users size={12} strokeWidth={2} aria-hidden="true" />
                 @{ownAuthor?.handle ?? 'you'}
               </span>
@@ -214,11 +214,11 @@ export function DuetStage({ video }: { video: ContentItem }) {
         ) : null}
 
         <div className="absolute bottom-2 left-2 right-2 z-10 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-sm bg-scrim-strong/80 px-2.5 py-1 text-[11px] font-semibold text-on-accent">
+          <span className="inline-flex items-center gap-1 rounded-sm bg-scrim-strong/80 px-2.5 py-1 text-micro font-semibold text-on-accent">
             {isDuet ? <Users size={12} strokeWidth={2} aria-hidden="true" /> : <Scissors size={12} strokeWidth={2} aria-hidden="true" />}
             {isDuet ? 'Duet' : phase === 'source' ? `Stitch · source ${Math.round(segmentStart)}s–${Math.round(segmentEnd)}s` : 'Stitch · your clip'}
           </span>
-          <span className="inline-flex min-w-0 items-center gap-1 truncate rounded-sm bg-scrim-strong/80 px-2.5 py-1 text-[11px] font-medium text-on-accent">
+          <span className="inline-flex min-w-0 items-center gap-1 truncate rounded-sm bg-scrim-strong/80 px-2.5 py-1 text-micro font-medium text-on-accent">
             {isDuet ? null : (
               <Link to={source ? contentPath(source) : '#'} className="truncate hover:underline">
                 @{sourceAuthor?.handle ?? 'source'}

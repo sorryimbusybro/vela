@@ -113,7 +113,7 @@ function VoiceNote({ message, mine }: { message: ConversationMessage; mine: bool
           style={{ width: `${percent}%` }}
         />
       </span>
-      <span className={cn('shrink-0 text-[11px] leading-4 tabular-nums', mine ? 'text-on-accent/85' : 'text-text-2')}>
+      <span className={cn('shrink-0 text-micro leading-4 tabular-nums', mine ? 'text-on-accent/85' : 'text-text-2')}>
         {label}
       </span>
     </span>
@@ -137,18 +137,18 @@ function ContentCardBubble({ message }: { message: ConversationMessage }) {
     >
       <span className="relative block aspect-[4/5] w-full overflow-hidden bg-surface-2">
         {thumb ? <img src={thumb} alt="" loading="lazy" decoding="async" className="size-full object-cover" /> : null}
-        <span className="absolute left-2 top-2 rounded-full bg-overlay px-2 py-0.5 text-[11px] font-semibold leading-4 text-white">
+        <span className="absolute left-2 top-2 rounded-full bg-overlay px-2 py-0.5 text-micro font-semibold leading-4 text-white">
           {contentKindLabel(item.kind)}
         </span>
         {item.kind === 'video' && item.durationSec ? (
-          <span className="absolute bottom-2 right-2 rounded-full bg-overlay px-1.5 py-0.5 text-[11px] font-medium leading-4 text-white">
+          <span className="absolute bottom-2 right-2 rounded-full bg-overlay px-1.5 py-0.5 text-micro font-medium leading-4 text-white">
             {formatDuration(item.durationSec)}
           </span>
         ) : null}
       </span>
       <span className="block px-3 py-2.5">
-        <span className="line-clamp-2 text-[13px] font-semibold leading-[18px]">{title}</span>
-        <span className="mt-0.5 block truncate text-[12px] leading-4 text-text-2">@{author.handle}</span>
+        <span className="line-clamp-2 text-body-sm font-semibold leading-[18px]">{title}</span>
+        <span className="mt-0.5 block truncate text-meta leading-4 text-text-2">@{author.handle}</span>
       </span>
     </Link>
   )
@@ -278,10 +278,10 @@ export function MessageBubble({
           mine && inside ? 'border-white/60 bg-black/15' : 'border-accent/70 bg-bg/50',
         )}
       >
-        <p className={cn('truncate text-[11px] font-semibold leading-4', mine && inside ? 'text-on-accent' : 'text-accent')}>
+        <p className={cn('truncate text-micro font-semibold leading-4', mine && inside ? 'text-on-accent' : 'text-accent')}>
           {quotedName}
         </p>
-        <p className={cn('line-clamp-2 text-[12px] leading-4', mine && inside ? 'text-on-accent/85' : 'text-text-2')}>
+        <p className={cn('line-clamp-2 text-meta leading-4', mine && inside ? 'text-on-accent/85' : 'text-text-2')}>
           {quoted.text || messagePreview(quoted)}
         </p>
       </div>
@@ -292,7 +292,7 @@ export function MessageBubble({
     body = (
       <>
         {quoteBlock(false)}
-        <span className="block select-none px-1 text-[72px] leading-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.16)]">
+        <span className="block select-none px-1 text-[4.5rem] leading-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.16)]">
           {message.text}
         </span>
       </>
@@ -322,7 +322,7 @@ export function MessageBubble({
             aria-label={`GIF ${gif.label}`}
             className="block aspect-[9/16] w-full object-cover"
           />
-          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-overlay px-1.5 py-0.5 text-[10px] font-bold uppercase leading-4 tracking-wide text-white">
+          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-overlay px-1.5 py-0.5 text-micro font-bold uppercase leading-4 tracking-wide text-white">
             GIF
           </span>
         </span>
@@ -330,7 +330,7 @@ export function MessageBubble({
     )
   } else if (kind === 'voice') {
     body = (
-      <div className={cn(shape, skin, 'px-2.5 py-2 text-[14px] leading-5')}>
+      <div className={cn(shape, skin, 'px-2.5 py-2 text-body-sm leading-5')}>
         {quoteBlock(true)}
         <VoiceNote message={message} mine={mine} />
       </div>
@@ -344,7 +344,7 @@ export function MessageBubble({
     )
   } else {
     body = (
-      <div className={cn(shape, skin, 'px-3.5 py-2 text-[14px] leading-5')}>
+      <div className={cn(shape, skin, 'px-3.5 py-2 text-body-sm leading-5')}>
         {quoteBlock(true)}
         <p className="whitespace-pre-wrap break-words">{message.text}</p>
       </div>
@@ -423,7 +423,7 @@ export function MessageBubble({
           <span
             key={`mine-${message.reactionMine}`}
             className={cn(
-              'like-pop absolute -bottom-2.5 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-line bg-bg px-1 text-[13px] leading-none shadow-sm',
+              'like-pop absolute -bottom-2.5 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-line bg-bg px-1 text-body-sm leading-none shadow-sm',
               side,
             )}
           >
@@ -435,7 +435,7 @@ export function MessageBubble({
           <span
             key={`theirs-${message.reactionTheirs}`}
             className={cn(
-              'like-pop absolute -bottom-2.5 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-line bg-bg px-1 text-[13px] leading-none shadow-sm',
+              'like-pop absolute -bottom-2.5 z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-line bg-bg px-1 text-body-sm leading-none shadow-sm',
               message.reactionMine ? secondSide : side,
             )}
           >
@@ -447,7 +447,7 @@ export function MessageBubble({
         {showMeta ? (
           <div
             className={cn(
-              'mt-0.5 flex min-h-4 flex-wrap items-center gap-1 px-1.5 text-[11px] leading-4 text-text-3',
+              'mt-0.5 flex min-h-4 flex-wrap items-center gap-1 px-1.5 text-micro leading-4 text-text-3',
               mine ? 'justify-end' : 'justify-start',
             )}
           >

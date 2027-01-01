@@ -72,7 +72,7 @@ export function useCommunityJoin() {
 }
 
 /** Join pill: Join, then Joined with a check, like the follow pill. 44px tall. */
-export function JoinButton({ community, className }: { community: Community; className?: string }) {
+export function JoinButton({ community, className, compact = false }: { community: Community; className?: string; compact?: boolean }) {
   const { state, toggle } = useCommunityJoin()
   const joined = isCommunityMember(state, community.id)
   return (
@@ -86,7 +86,9 @@ export function JoinButton({ community, className }: { community: Community; cla
         toggle(community)
       }}
       className={cn(
-        'inline-flex h-11 min-w-[92px] shrink-0 items-center justify-center gap-1.5 rounded-sm border px-4 text-body-sm font-semibold transition-[background-color,border-color,color,transform] duration-[120ms] ease-out active:scale-[0.97]',
+        compact
+          ? 'inline-flex h-9 min-w-[76px] shrink-0 items-center justify-center gap-1 rounded-sm border px-3 text-body-sm font-semibold transition-[background-color,border-color,color,transform] duration-[120ms] ease-out active:scale-[0.97]'
+          : 'inline-flex h-11 min-w-[92px] shrink-0 items-center justify-center gap-1.5 rounded-sm border px-4 text-body-sm font-semibold transition-[background-color,border-color,color,transform] duration-[120ms] ease-out active:scale-[0.97]',
         joined
           ? 'border-line bg-surface-2 text-text hover:bg-surface-3'
           : 'border-accent bg-accent-fill text-on-accent hover:bg-accent-fill-hover active:bg-accent-fill-press',
@@ -122,28 +124,35 @@ export function memberCountLabel(community: Community): string {
   return `${count} ${count === 1 ? 'member' : 'members'}`
 }
 
-/** One community row: cover thumb, name, topic, real member count, Join pill. */
+/**
+ * One community row, name only: small cover thumb, name at 15px bold (two lines allowed instead
+ * of cutting the name off), topic and member count in one 13px line, and a normal 36px Join pill.
+ * The description lives in the community About tab, not on the card.
+ */
 export function CommunityRow({ community }: { community: Community }) {
   return (
-    <li className="flex items-center gap-3 py-2.5">
-      <Link to={`/c/${community.slug}`} className="shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+    <li className="flex min-h-[68px] items-center gap-3 py-2">
+      <Link
+        to={`/c/${community.slug}`}
+        aria-label={`${community.name} cover`}
+        className="shrink-0 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
         {community.coverUrl ? (
-          <img src={community.coverUrl} alt="" width={56} height={56} loading="lazy" decoding="async" className="size-14 rounded-sm border border-line object-cover" />
+          <img src={community.coverUrl} alt="" width={48} height={48} loading="lazy" decoding="async" className="size-12 rounded-sm border border-line object-cover" />
         ) : (
-          <span className="grid size-14 place-items-center rounded-sm border border-line bg-surface-2 text-text-2" aria-hidden="true">
+          <span className="grid size-12 place-items-center rounded-sm border border-line bg-surface-2 text-text-2" aria-hidden="true">
             <UsersRound size={20} strokeWidth={1.8} />
           </span>
         )}
       </Link>
       <Link to={`/c/${community.slug}`} className="min-w-0 flex-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-        <span className="block truncate text-body font-semibold text-text">{community.name}</span>
+        <span className="line-clamp-2 break-words text-body font-semibold leading-5 text-text">{community.name}</span>
         <span className="mt-0.5 block truncate text-meta text-text-2">
           {community.topic} · {memberCountLabel(community)}
-          {community.privacy === 'request' ? ' · Request to join' : ''}
+          {community.privacy === 'request' ? ' · Request' : ''}
         </span>
-        <span className="mt-0.5 line-clamp-1 block text-body-sm text-text-2">{community.description}</span>
       </Link>
-      <JoinButton community={community} className="min-w-[84px] px-3" />
+      <JoinButton community={community} compact />
     </li>
   )
 }
@@ -192,7 +201,7 @@ export function RulesCard({ community, variant, className }: { community: Commun
     >
       <div className="flex items-center gap-2">
         <ShieldAlert size={16} strokeWidth={1.9} className="shrink-0 text-accent" aria-hidden="true" />
-        <h2 className="text-body font-semibold text-text">Community rules</h2>
+        <h2 className="text-title-3 text-text">Community rules</h2>
         {accepted ? (
           <span className="ml-auto inline-flex items-center gap-1 text-meta text-text-2">
             <CheckCheck size={14} strokeWidth={2} aria-hidden="true" className="text-accent" />
@@ -261,7 +270,7 @@ export function InvitePanel({ community, className }: { community: Community; cl
   }
   return (
     <section aria-label={`Invite people to ${community.name}`} className={cn('rounded-md border border-line bg-surface p-3.5', className)}>
-      <h2 className="text-body font-semibold text-text">Invite people</h2>
+      <h2 className="text-title-3 text-text">Invite people</h2>
       <p className="mt-1 text-body-sm leading-[1.35] text-text-2">This local demo link only works on this device. No server holds the community yet, so a friend on another phone cannot open it.</p>
       <div className="mt-2.5 flex items-center gap-2">
         <input

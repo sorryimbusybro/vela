@@ -254,7 +254,7 @@ export function StoryViewer({
         {extras ? (
           <>
             {extras.text ? (
-              <p className="pointer-events-none absolute inset-x-6 top-[17%] z-20 mx-auto max-w-[340px] whitespace-pre-wrap break-words text-center text-[22px] font-semibold leading-8 text-on-accent">
+              <p className="pointer-events-none absolute inset-x-6 top-[17%] z-20 mx-auto max-w-[340px] whitespace-pre-wrap break-words text-center text-[1.375rem] font-semibold leading-8 text-on-accent">
                 {extras.text}
               </p>
             ) : null}
@@ -271,12 +271,12 @@ export function StoryViewer({
                     const total = counts.reduce((sum, count) => sum + count, 0) || 1
                     return (
                       <div key={sticker.id} className="pointer-events-auto w-[196px] rounded-md border border-line bg-surface/95 p-2.5 text-text">
-                        <p className="text-[13px] font-semibold leading-4 text-text">{sticker.question}</p>
+                        <p className="text-body-sm font-semibold leading-4 text-text">{sticker.question}</p>
                         <div className="mt-1.5 flex flex-col gap-1">
                           {sticker.options.map((option, optionIndex) => {
                             const pct = Math.round((counts[optionIndex] / total) * 100)
                             return voted ? (
-                              <div key={option.id} className="relative overflow-hidden rounded-sm bg-surface-2 px-2 py-1.5 text-[13px] leading-4">
+                              <div key={option.id} className="relative overflow-hidden rounded-sm bg-surface-2 px-2 py-1.5 text-body-sm leading-4">
                                 <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-accent-soft" style={{ width: `${pct}%` }} />
                                 <span className="relative flex items-center justify-between gap-2">
                                   <span className="truncate">{option.label}</span>
@@ -290,7 +290,7 @@ export function StoryViewer({
                                 key={option.id}
                                 type="button"
                                 onClick={() => actions.voteStoryPoll(key, option.id)}
-                                className="h-9 w-full rounded-sm border border-line bg-surface-2 px-2 text-left text-[13px] font-medium text-text hover:bg-surface-3"
+                                className="h-9 w-full rounded-sm border border-line bg-surface-2 px-2 text-left text-body-sm font-medium text-text hover:bg-surface-3"
                               >
                                 {option.label}
                               </button>
@@ -314,7 +314,7 @@ export function StoryViewer({
                           <Clock size={16} strokeWidth={1.8} />
                         </span>
                         <div className="min-w-0">
-                          <p className="max-w-[110px] truncate text-[13px] font-semibold leading-4">{sticker.label}</p>
+                          <p className="max-w-[110px] truncate text-body-sm font-semibold leading-4">{sticker.label}</p>
                           <p className="text-meta tabular-nums text-text-2">
                             {done ? 'It is time' : days > 0 ? `${days}d ${hours}h left` : hours > 0 ? `${hours}h ${mins}m left` : `${mins}m left`}
                           </p>
@@ -358,8 +358,8 @@ export function StoryViewer({
                       }}
                       className="pointer-events-auto w-[196px] rounded-md border border-line bg-surface/95 px-2.5 py-2 text-left text-text"
                     >
-                      <span className="block text-[10px] font-semibold uppercase leading-3 tracking-wide text-accent">Add yours</span>
-                      <span className="mt-0.5 block text-[13px] font-semibold leading-4">{sticker.text}</span>
+                      <span className="block text-micro font-semibold uppercase leading-3 tracking-wide text-accent">Add yours</span>
+                      <span className="mt-0.5 block text-body-sm font-semibold leading-4">{sticker.text}</span>
                       <span className="mt-0.5 block text-meta text-text-2">
                         {replies} {replies === 1 ? 'reply' : 'replies'} · Tap to add yours
                       </span>
@@ -398,7 +398,7 @@ export function StoryViewer({
             <p className="flex items-center gap-1.5 truncate text-body-sm font-semibold">
               <span className="truncate">{author.name}</span>
               {own ? (
-                <span className="shrink-0 rounded-xs bg-on-accent/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide">
+                <span className="shrink-0 rounded-xs bg-on-accent/20 px-1.5 py-0.5 text-micro font-semibold uppercase leading-none tracking-wide">
                   Your story
                 </span>
               ) : null}
@@ -454,7 +454,7 @@ export function StoryViewer({
                     type="button"
                     aria-label={`React with ${emoji}`}
                     onClick={() => react(emoji)}
-                    className="grid size-10 place-items-center rounded-full border border-on-accent/25 bg-scrim-strong/60 text-[16px] transition-transform duration-[120ms] hover:scale-105 active:scale-95"
+                    className="grid size-10 place-items-center rounded-full border border-on-accent/25 bg-scrim-strong/60 text-title-3 transition-transform duration-[120ms] hover:scale-105 active:scale-95"
                   >
                     <span aria-hidden="true">{emoji}</span>
                   </button>

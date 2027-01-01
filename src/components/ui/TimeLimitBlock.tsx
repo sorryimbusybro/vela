@@ -19,7 +19,7 @@ export function TimeLimitBlock({ className }: { className?: string }) {
       <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent">
         <Coffee size={22} strokeWidth={1.8} />
       </span>
-      <h2 className="mt-3 text-[16px] font-semibold leading-6 text-text">You have reached your daily limit</h2>
+      <h2 className="mt-3 text-title-3 font-semibold leading-6 text-text">You have reached your daily limit</h2>
       <p className="mt-1 max-w-[280px] text-body-sm text-text-2">
         Take a break. The limit resets at midnight, or you can add 5 more minutes now.
       </p>

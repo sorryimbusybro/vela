@@ -204,7 +204,7 @@ export function TimeSection() {
                     style={{ height: `${entry.height}%`, minHeight: entry.seconds > 0 ? 4 : 2 }}
                   />
                 </div>
-                <span className={entry.isToday ? 'text-[11px] font-semibold leading-4 text-text' : 'text-[11px] leading-4 text-text-3'}>
+                <span className={entry.isToday ? 'text-micro font-semibold leading-4 text-text' : 'text-micro leading-4 text-text-3'}>
                   {entry.label}
                 </span>
               </div>

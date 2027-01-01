@@ -16,7 +16,7 @@ export function MissingMedia({ type = 'video', className, compact = false }: { t
         className={cn('flex size-full flex-col items-center justify-center gap-0.5 rounded-[inherit] border border-dashed border-line bg-surface-2 px-1 text-center', className)}
       >
         <Icon size={18} strokeWidth={1.8} aria-hidden="true" className="text-text-2" />
-        <span className="text-[10px] font-semibold leading-3 text-text">Media missing</span>
+        <span className="text-micro font-semibold leading-3 text-text">Media missing</span>
         <span className="sr-only">{type === 'image' ? 'This photo' : 'This clip'} is no longer in local storage on this device.</span>
       </div>
     )

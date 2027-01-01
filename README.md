@@ -188,6 +188,17 @@ Piece 26 is in place: the Gen Z feedback pass plus the restyle of Search, Explor
 - **Checks:** tsc 0 errors, lint 0 errors (4 old fast-refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass; entry `index-C8AnmlJF.js` 526.39 kB (160.73 kB gzip), precache 82 entries (1157.46 KiB). Dev browser checks with Chrome for Testing (real H.264 playback): 57 + 23 = 80 checks pass, 0 fail, 0 console errors, at 320, 390, 768 and 1440 in light and dark. 39 `piece26-*` screenshots saved and viewed, including before and after pairs of Search, Explore and Trending.
 - **Still needs a real phone:** thumb reach on the disc and rail over video, iOS Safari autoplay and edge-swipe Back with the full screen post, the soft keyboard over the inline comment composer, and long-press versus tap on the caption.
 
+Piece 29 is in place: the phone feedback pass. Bigger, readable type on every screen, name-only community rows, a YouTube-style search header with a filter icon and chip row, and a clean Home "You might like" shelf. Local data only; no new database, no external calls, no secrets.
+
+- **Type scale:** rem tokens so text resizes to 200%. Body and captions 15 to 16px, comments 15px with a 14px semibold name, secondary 13px, meta 12px floor and never 11px, page titles 20px phone and 24px desktop, section headings 18px phone and 20px desktop, chip labels 14px. Layout stays compact: bars 49px, chips 32px with 44px tap areas, radius 6 to 10px, gutter 16px. The table is in `docs/DESIGN.md` section 16.
+- **Community rows:** 48px cover, 15px semibold name with two lines allowed (no "Small Kitchen Su..."), topic and member count in one 13px line, a normal 36px Join or Joined button, 68px rows, no description paragraph. The description lives in About. Used in Suggested communities, Your communities, search results and Explore.
+- **Search, Explore, Trending and community search:** the compass link and "Sort" header row are gone. A 44px filter icon sits on the right of the search field; result-type chips (All, Videos, Posts, Shorts, People, Sounds, Hashtags) scroll in one row below the bar and the active chip scrolls into view. The icon opens a sheet with Sort by (Relevance, Newest, Most liked, Most viewed) and Type, People, Watched, Length and When filters. Explore, Trending and /communities use the same icon and sheet with real sort options for that screen.
+- **Home "You might like":** rebuilt as a quiet shelf: 15px heading with "See all", a sideways row of 116px 2:3 covers with an 8px gap and one 14px two-line title each, no grey panel, no border, no dividers. "Not interested" lives only in each cover's three-dot menu, with "Hide this shelf for a week" next to it. Shelf shows up to 8 items instead of 3.
+- **Home polish:** trending strip heading 14px with 32px tag chips in 44px rows, 44px dismiss, mood chips 44px tall with 14px labels, post captions 15px, 44px photo dots.
+- **Rules reminder:** after joining, one 13px line under the composer says "Read the community rules once before your first post." and links to About. The rules card before the first post stays, with the accept-once button.
+- **Checks:** tsc 0 errors, lint 0 errors (7 old fast-refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass; local build `index-D5-M7i8w.js` 575.47 kB (173.40 kB gzip), precache 88 entries (1251.79 KiB). Dev browser audit at 320, 390, 768 and 1440 in light and dark: overflow 0 on all 12 screens plus the Home shelf (50 of 50), 0 text under 12px, 0 console errors. 34 `piece29-*` screenshots in `docs/screenshots`. Details are in `docs/DESIGN.md` section 16 and `docs/PLAN.md` piece 29.
+- **Still needs Gen Z and a real phone:** whether the 15px body feels right on a real phone, the sideways chip row with a thumb, the filter sheet with the keyboard open, the three-dot button on shelf covers, and whether one rules line under the composer is enough.
+
 Piece 28 is in place: communities and groups. Spaces people join, each with its own feed, rules and moderators. Local data only; no new database, no external calls, no secrets. The compact look from piece 27 stays.
 
 - **Routes:** `/communities` (Your communities, Suggested for you, New community, search field), `/c/:slug` (cover, name, topic, member count, Join pill, bell, Invite, About, Settings, composer, rules card, New / Top sort, feed), `/c/:slug/about` (description, rules, moderators, members, invite box), `/c/:slug/settings` (details, rules, posting and privacy, moderators; owner and moderators only), `/c/new` (three steps: name and topic, description and rules, cover and privacy). A Communities link sits in the left rail under Library.
@@ -566,3 +577,19 @@ The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Ho
 ![Vela new community step 1, 390 light](docs/screenshots/piece28-community-new-390-light.png)
 
 ![Vela suggested communities in Search, 390 light](docs/screenshots/piece28-search-suggested-390-light.png)
+
+![Vela Home shelf after piece 29, 390 light](docs/screenshots/piece29-home-shelf-phone-light.png)
+
+![Vela Home shelf three-dot menu, 390 light](docs/screenshots/piece29-home-shelf-menu-phone-light.png)
+
+![Vela Search results with chip row and filter icon, 390 light](docs/screenshots/piece29-search-results-phone-light.png)
+
+![Vela Search start with name-only community rows, 390 light](docs/screenshots/piece29-search-start-phone-light.png)
+
+![Vela Search sort and filter sheet, 390 light](docs/screenshots/piece29-search-sheet-phone-light.png)
+
+![Vela Comments sheet with 15px comments, 390 light](docs/screenshots/piece29-comments-phone-light.png)
+
+![Vela Communities list, 390 light](docs/screenshots/piece29-communities-phone-light.png)
+
+![Vela Home sheet and mobile feed, 1440 dark](docs/screenshots/piece29-home-desktop-dark.png)

@@ -1,10 +1,11 @@
-import { ArrowUp, CheckCircle2, CircleAlert, Clapperboard, Image as ImageIcon, Layers, RefreshCw, SquarePlay, TrendingUp, UsersRound, X } from 'lucide-react'
+import { ArrowUp, CheckCircle2, CircleAlert, Clapperboard, EyeOff, Image as ImageIcon, Layers, MoreHorizontal, RefreshCw, SquarePlay, TrendingUp, UsersRound, X } from 'lucide-react'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { MissingMedia } from '../../components/ui/MissingMedia'
 import { MoodTabs } from '../../components/ui/MoodTabs'
+import { Sheet } from '../../components/ui/Sheet'
 import { Tabs } from '../../components/ui/Tabs'
 import { useToast } from '../../components/ui/Toast'
 import { HOME_TABS, MOODS, type HomeTab, type MoodId } from '../../config'
@@ -71,34 +72,45 @@ function FeedItem({ item, eager, shape, isNew = false }: { item: ContentItem; ea
 }
 
 /**
- * "You might like": a plain, quiet row after the 12th Mix card, built from tags the person
- * follows or has watched. Three 3:4 thumbs in a tight grid, one 13px title line, no card box.
- * "Not for me" hides it for a week.
+ * "You might like": a quiet shelf after the 12th Mix card, built from tags the person follows,
+ * likes or has watched. Heading at 15px with a See all link, a horizontal row of 2:3 covers
+ * (116px wide on phone, 8px gap), one 14px two-line title each. No box, no panel, no dividers.
+ * The three-dot menu on each cover holds "Not interested" for that post and "Hide this shelf".
  */
-function YouMightLike({ items, onHide }: { items: ContentItem[]; onHide: () => void }) {
+function YouMightLike({
+  items,
+  onHide,
+  onNotInterested,
+}: {
+  items: ContentItem[]
+  onHide: () => void
+  onNotInterested: (item: ContentItem) => void
+}) {
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set())
+  const [menuItem, setMenuItem] = useState<ContentItem | null>(null)
+  const shown = items.filter((item) => !hidden.has(item.id) && item.media[0]).slice(0, 8)
+  if (shown.length === 0) return null
   return (
-    <section aria-label="You might like" className="my-2 border-y border-line px-4 py-3 md:px-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-body-sm font-semibold text-text">You might like</h2>
-        <button
-          type="button"
-          onClick={onHide}
-          className="-mr-1 inline-flex h-7 shrink-0 items-center rounded-sm px-2 text-meta font-medium text-text-2 transition-colors duration-[150ms] hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+    <section aria-label="You might like" className="py-3">
+      <div className="flex items-baseline justify-between gap-2 px-4 md:px-0">
+        <h2 className="text-body font-semibold text-text">You might like</h2>
+        <Link
+          to="/explore"
+          className="-mr-2 inline-flex h-11 items-center rounded-sm px-2 text-meta font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          Not for me
-        </button>
+          See all
+        </Link>
       </div>
-      <ul className="mt-2 grid grid-cols-3 gap-2">
-        {items.slice(0, 3).map((item) => {
+      <ul className="scroll-row -mt-1 flex gap-2 px-4 pb-1 md:px-0" aria-label="Recommended posts">
+        {shown.map((item) => {
           const media = item.media[0]
-          if (!media) return null
           return (
-            <li key={item.id} className="min-w-0">
+            <li key={item.id} className="relative w-[116px] shrink-0">
               <Link
                 to={contentPath(item)}
-                className="group block rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <span className="relative block aspect-[3/4] overflow-hidden rounded-[8px] bg-surface-2">
+                <span className="relative block aspect-[2/3] overflow-hidden rounded-md bg-surface-2">
                   {isMediaMissing(media) ? (
                     <MissingMedia type={media.type} compact />
                   ) : (
@@ -111,12 +123,60 @@ function YouMightLike({ items, onHide }: { items: ContentItem[]; onHide: () => v
                     />
                   )}
                 </span>
-                <span className="mt-1 line-clamp-2 block text-[13px] leading-4 text-text">{item.caption}</span>
+                <span className="mt-1.5 line-clamp-2 text-body-sm leading-[18px] text-text">
+                  {(item.title ?? item.caption).trim() || 'Untitled'}
+                </span>
               </Link>
+              <button
+                type="button"
+                aria-label={`More options for ${(item.caption || 'this post').trim().slice(0, 40)}`}
+                aria-haspopup="dialog"
+                onClick={() => setMenuItem(item)}
+                className="absolute -right-2.5 -top-2.5 grid size-11 place-items-center rounded-full"
+              >
+                <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-scrim-strong text-on-accent">
+                  <MoreHorizontal size={16} strokeWidth={2} />
+                </span>
+              </button>
             </li>
           )
         })}
       </ul>
+      <Sheet
+        open={menuItem !== null}
+        onClose={() => setMenuItem(null)}
+        title="Not interested?"
+        description={menuItem ? menuItem.caption.trim().slice(0, 60) || 'This post' : undefined}
+      >
+        <div className="flex flex-col pb-1">
+          <button
+            type="button"
+            className="flex min-h-11 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors hover:bg-surface-2"
+            onClick={() => {
+              if (menuItem) {
+                const id = menuItem.id
+                setHidden((prev) => new Set(prev).add(id))
+                onNotInterested(menuItem)
+              }
+              setMenuItem(null)
+            }}
+          >
+            <EyeOff size={18} strokeWidth={1.8} aria-hidden="true" />
+            Not interested in this post
+          </button>
+          <button
+            type="button"
+            className="flex min-h-11 w-full items-center gap-3 rounded-sm px-2 text-left text-body text-text transition-colors hover:bg-surface-2"
+            onClick={() => {
+              setMenuItem(null)
+              onHide()
+            }}
+          >
+            <EyeOff size={18} strokeWidth={1.8} aria-hidden="true" />
+            Hide this shelf for a week
+          </button>
+        </div>
+      </Sheet>
     </section>
   )
 }
@@ -320,7 +380,7 @@ export function HomePage() {
   const youMightHidden = state.youMightLikeHiddenUntil !== null && new Date(state.youMightLikeHiddenUntil).getTime() > Date.now()
   const youMight = useMemo(() => {
     if (tab !== 'mix' || youMightHidden) return []
-    return youMightLike(items, state, new Set(feed.slice(0, PAGE_SIZE).map((item) => item.id)), 3)
+    return youMightLike(items, state, new Set(feed.slice(0, PAGE_SIZE).map((item) => item.id)), 8)
   }, [tab, youMightHidden, items, state, feed])
 
   useEffect(() => {
@@ -432,10 +492,10 @@ export function HomePage() {
           className="pb-1 md:px-0"
         />
         {tab === 'mix' && !state.trendingStripDismissed && trendingTags.length > 0 ? (
-          <div className="border-t border-line px-4 pb-1.5 pt-1 md:px-0">
+          <div className="border-t border-line px-4 pb-0.5 pt-0.5 md:px-0">
             <div className="flex items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-meta font-semibold text-text">
-                <TrendingUp size={14} strokeWidth={1.8} className="text-accent" aria-hidden="true" />
+              <p className="flex items-center gap-1.5 text-body-sm font-semibold text-text">
+                <TrendingUp size={16} strokeWidth={1.8} className="text-accent" aria-hidden="true" />
                 Trending now
               </p>
               <button
@@ -445,19 +505,19 @@ export function HomePage() {
                   actions.dismissTrendingStrip()
                   toast.show('Trending now hidden. It will not show again.', { tone: 'success' })
                 }}
-                className="-mr-2.5 grid size-9 place-items-center rounded-sm text-text-3 transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+                className="-mr-2 grid size-11 place-items-center rounded-sm text-text-3 transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <X size={16} strokeWidth={1.8} aria-hidden="true" />
               </button>
             </div>
-            <div className="chip-row -mx-4 px-0 pb-1 md:mx-0" role="group" aria-label="Trending tags">
+            <div className="chip-row -mx-4 items-center px-4 md:mx-0 md:px-0" role="group" aria-label="Trending tags">
               {trendingTags.map((tag) => (
                 <Link
                   key={tag}
                   to={`/tag/${encodeURIComponent(tag)}`}
-                  className="inline-flex h-8 shrink-0 snap-chip items-center rounded-sm border border-line bg-surface px-2.5 text-meta font-medium text-text transition-colors duration-[120ms] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex h-11 shrink-0 snap-chip items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  #{tag}
+                  <span className="inline-flex h-8 items-center rounded-sm border border-line bg-surface px-3 text-body-sm font-medium text-text">#{tag}</span>
                 </Link>
               ))}
             </div>
@@ -535,6 +595,10 @@ export function HomePage() {
                       onHide={() => {
                         actions.hideYouMightLikeForWeek()
                         toast.show('Hidden for a week. It comes back after 7 days.', { tone: 'success' })
+                      }}
+                      onNotInterested={(item) => {
+                        actions.markNotInterested(item.id, 'not_for_me')
+                        toast.show('Hidden. You will see fewer posts like this.', { tone: 'success' })
                       }}
                     />
                   ) : null}

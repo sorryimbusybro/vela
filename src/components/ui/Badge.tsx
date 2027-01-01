@@ -4,12 +4,12 @@ import { cn } from '../../lib/cn'
 type BadgeVariant = 'count' | 'dot' | 'new' | 'live' | 'neutral' | 'soft'
 
 const VARIANTS: Record<BadgeVariant, string> = {
-  count: 'inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-fill px-1 text-[10px] font-bold leading-none text-on-accent tabular-nums',
+  count: 'inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-fill px-1 text-micro font-bold leading-none text-on-accent tabular-nums',
   dot: 'inline-block size-2 rounded-full bg-accent-fill',
-  new: 'inline-flex h-[18px] items-center rounded-[6px] bg-accent-soft px-1.5 text-[10px] font-semibold leading-none text-accent',
-  live: 'inline-flex h-4 items-center rounded-xs bg-danger px-1.5 text-[10px] font-bold uppercase leading-none tracking-wide text-on-accent',
-  neutral: 'inline-flex h-[18px] items-center rounded-[6px] bg-surface-2 px-1.5 text-[10px] font-semibold leading-none text-text-2',
-  soft: 'inline-flex h-[18px] items-center rounded-[6px] border border-line bg-surface px-1.5 text-[10px] font-medium leading-none text-text-2',
+  new: 'inline-flex h-[18px] items-center rounded-[6px] bg-accent-soft px-1.5 text-micro font-semibold leading-none text-accent',
+  live: 'inline-flex h-4 items-center rounded-xs bg-danger px-1.5 text-micro font-bold uppercase leading-none tracking-wide text-on-accent',
+  neutral: 'inline-flex h-[18px] items-center rounded-[6px] bg-surface-2 px-1.5 text-micro font-semibold leading-none text-text-2',
+  soft: 'inline-flex h-[18px] items-center rounded-[6px] border border-line bg-surface px-1.5 text-micro font-medium leading-none text-text-2',
 }
 
 interface BadgeProps {

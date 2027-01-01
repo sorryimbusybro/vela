@@ -45,7 +45,7 @@ export function ChatAttachSheet({ open, onClose, onPickPhoto, onSticker, onGif }
                   type="button"
                   aria-label={`Send sticker ${sticker}`}
                   onClick={() => onSticker(sticker)}
-                  className="grid aspect-square place-items-center rounded-[14px] bg-surface-2 text-[34px] leading-none transition-[background-color,transform] duration-100 hover:bg-surface-3 active:scale-95"
+                  className="grid aspect-square place-items-center rounded-[14px] bg-surface-2 text-[2.125rem] leading-none transition-[background-color,transform] duration-100 hover:bg-surface-3 active:scale-95"
                 >
                   {sticker}
                 </button>
@@ -65,7 +65,7 @@ export function ChatAttachSheet({ open, onClose, onPickPhoto, onSticker, onGif }
                   className="relative overflow-hidden rounded-[14px] border border-line bg-surface-2 transition-transform duration-100 active:scale-[0.97]"
                 >
                   <img src={gif.poster} alt="" loading="lazy" decoding="async" className="block aspect-[4/5] w-full object-cover" />
-                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-overlay px-1.5 py-0.5 text-[10px] font-bold uppercase leading-4 tracking-wide text-white">
+                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-overlay px-1.5 py-0.5 text-micro font-bold uppercase leading-4 tracking-wide text-white">
                     GIF
                   </span>
                 </button>

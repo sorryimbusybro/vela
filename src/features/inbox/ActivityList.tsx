@@ -289,7 +289,7 @@ export function ActivityList() {
           <button
             type="button"
             onClick={markAllRead}
-            className="rounded-sm px-1 py-1 text-meta font-medium text-accent hover:underline"
+            className="inline-flex h-11 items-center rounded-sm px-2 text-body-sm font-medium text-accent hover:underline"
           >
             Mark all read
           </button>

@@ -39,7 +39,7 @@ const HOLD_MS = 280
 const TAP_MS = 450
 const MOVE_PX = 10
 
-const CAPTION_CLASS = 'text-[14px] leading-[22px] font-normal text-on-accent'
+const CAPTION_CLASS = 'text-body-sm leading-[22px] font-normal text-on-accent'
 
 /** Splits a caption into plain words and trailing #hashtags, the way TikTok shows them. */
 function splitShortCaption(caption: string) {
@@ -599,7 +599,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                 <Link
                   to={`/u/${author.handle}`}
                   aria-label={`${author.name} profile, @${author.handle}`}
-                  className="min-w-0 truncate text-[14px] font-semibold leading-5 text-white hover:underline"
+                  className="min-w-0 truncate text-body-sm font-semibold leading-5 text-white hover:underline"
                 >
                   @{author.handle}
                 </Link>
@@ -613,7 +613,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                     aria-label={following ? `Unfollow ${author.name}` : `Follow ${author.name}`}
                     onClick={toggleFollow}
                     className={cn(
-                      'inline-flex h-8 shrink-0 items-center rounded-sm px-3 text-[12px] font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
+                      'inline-flex h-8 shrink-0 items-center rounded-sm px-3 text-meta font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
                       // Over a video the fill is always white or dark scrim, in both themes.
                       // So the text is fixed: black on white, white on dark.
                       following
@@ -640,13 +640,13 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
                   {short.duetOfId || short.stitchOfId ? (
                     <Link
                       to={`/watch/${short.duetOfId ?? short.stitchOfId}`}
-                      className="inline-flex h-8 items-center rounded-sm bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-white"
+                      className="inline-flex h-8 items-center rounded-sm bg-scrim-strong/70 px-2.5 text-meta font-semibold text-white"
                     >
                       {short.duetOfId ? 'Duet' : 'Stitch'} · view source
                     </Link>
                   ) : null}
                   {short.replyToCommentId ? (
-                    <span className="inline-flex h-8 items-center rounded-sm bg-scrim-strong/70 px-2.5 text-[12px] font-semibold text-white">
+                    <span className="inline-flex h-8 items-center rounded-sm bg-scrim-strong/70 px-2.5 text-meta font-semibold text-white">
                       Video reply
                     </span>
                   ) : null}
@@ -714,7 +714,7 @@ function ShortItem({ short, active, near, muted, getSaved, onBlocked }: ShortIte
             {total > 0 && barActive ? (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-[14px] -translate-x-1/2 whitespace-nowrap rounded-xs bg-scrim-strong px-2 py-1 text-[11px] font-medium tabular-nums text-on-accent"
+                className="pointer-events-none absolute bottom-[14px] -translate-x-1/2 whitespace-nowrap rounded-xs bg-scrim-strong px-2 py-1 text-micro font-medium tabular-nums text-on-accent"
                 style={{ left: `clamp(56px, ${barPercent}%, calc(100% - 56px))` }}
               >
                 {formatDuration(scrubTime ?? current)} / {formatDuration(total)}

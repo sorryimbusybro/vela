@@ -20,7 +20,7 @@ function MoodLink({
       to={to}
       aria-current={selected ? 'page' : undefined}
       className={cn(
-        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] leading-[18px] transition-colors duration-[120ms] ease-out first:pl-4 last:pr-4',
+        'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-body-sm leading-[18px] transition-colors duration-[120ms] ease-out first:pl-4 last:pr-4',
         selected ? 'font-semibold text-accent' : 'font-medium text-text-2 hover:text-text',
       )}
     >

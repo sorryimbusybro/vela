@@ -56,7 +56,7 @@ export function SoundCredit({ soundId, authorId, tone = 'page', plain = false, c
             to={`/sound/${sound.id}`}
             aria-label={`Sound ${sound.title} by ${sound.artist}. Open sound page`}
             className={cn(
-              'min-w-0 truncate rounded-xs py-1 text-meta hover:underline focus-visible:outline-2 focus-visible:outline-offset-2',
+              'relative min-w-0 truncate rounded-xs py-1 text-meta before:absolute before:-inset-y-2 before:inset-x-0 before:content-[""] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2',
               overlay ? 'text-on-accent/90 focus-visible:outline-on-accent' : 'text-text-2 hover:text-text focus-visible:outline-accent',
             )}
           >
@@ -134,19 +134,19 @@ export function SoundCredit({ soundId, authorId, tone = 'page', plain = false, c
             overlay ? 'focus-visible:outline-on-accent' : 'focus-visible:outline-accent',
           )}
         >
-          <span className={cn('block truncate text-[13px] font-semibold leading-[18px]', overlay ? 'text-on-accent' : 'text-text')}>
+          <span className={cn('block truncate text-body-sm font-semibold leading-[18px]', overlay ? 'text-on-accent' : 'text-text')}>
             {title}
           </span>
-          <span className={cn('block truncate text-[12px] leading-4', overlay ? 'text-on-accent/75' : 'text-text-2')}>
+          <span className={cn('block truncate text-meta leading-4', overlay ? 'text-on-accent/75' : 'text-text-2')}>
             {artist}
           </span>
         </Link>
       ) : (
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate text-[13px] font-semibold leading-[18px]', overlay ? 'text-on-accent' : 'text-text')}>
+          <span className={cn('block truncate text-body-sm font-semibold leading-[18px]', overlay ? 'text-on-accent' : 'text-text')}>
             {title}
           </span>
-          <span className={cn('block truncate text-[12px] leading-4', overlay ? 'text-on-accent/75' : 'text-text-2')}>
+          <span className={cn('block truncate text-meta leading-4', overlay ? 'text-on-accent/75' : 'text-text-2')}>
             {artist}
           </span>
         </span>

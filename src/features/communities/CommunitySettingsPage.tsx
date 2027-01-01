@@ -83,7 +83,7 @@ function DetailsSection({ community }: { community: Community }) {
 
   return (
     <section aria-label="Details" className={CARD}>
-      <h2 className="text-body font-semibold text-text">Details</h2>
+      <h2 className="text-title-3 text-text">Details</h2>
       <div className="mt-2.5 flex flex-col gap-3">
         <div>
           <label htmlFor="settings-name" className={LABEL}>
@@ -199,7 +199,7 @@ function RulesSection({ community }: { community: Community }) {
   return (
     <section aria-label="Rules" className={CARD}>
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-body font-semibold text-text">Rules</h2>
+        <h2 className="text-title-3 text-text">Rules</h2>
         <span className="text-meta tabular-nums text-text-2">
           {nonEmpty}/{COMMUNITY_RULES_MAX}
         </span>
@@ -266,7 +266,7 @@ function PostingSection({ community }: { community: Community }) {
   }
   return (
     <section aria-label="Posting and privacy" className={CARD}>
-      <h2 className="text-body font-semibold text-text">Posting and privacy</h2>
+      <h2 className="text-title-3 text-text">Posting and privacy</h2>
       <div className="mt-1.5">
         <ToggleRow
           label="Posts wait for approval"
@@ -311,7 +311,7 @@ function ModeratorsSection({ community }: { community: Community }) {
   const candidates = getCommunityMembers(state, community).filter((user) => !community.moderatorIds.includes(user.id))
   return (
     <section aria-label="Moderators" className={CARD}>
-      <h2 className="text-body font-semibold text-text">Moderators</h2>
+      <h2 className="text-title-3 text-text">Moderators</h2>
       <p className="mt-1 text-meta text-text-2">Moderators can edit rules and details, pin and remove posts, and add other moderators.</p>
       <ul className="mt-2.5 flex flex-col gap-1">
         {mods.map((entry) => (

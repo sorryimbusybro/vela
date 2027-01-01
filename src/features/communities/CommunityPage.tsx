@@ -162,6 +162,14 @@ export function CommunityPage() {
             {joined ? 'Only moderators can post here right now.' : `Join ${community.name} to post.`}
           </p>
         )}
+        {membership && !membership.rulesAcceptedAt && community.rules.length > 0 ? (
+          <p className="mt-1 text-meta text-text-2">
+            <Link to={`/c/${community.slug}/about`} className="font-medium text-accent hover:underline">
+              Read the community rules
+            </Link>{' '}
+            once before your first post.
+          </p>
+        ) : null}
         {community.postApproval && !mod ? (
           <p className="mt-1.5 text-meta text-text-2">New posts wait for a moderator to approve them.</p>
         ) : null}

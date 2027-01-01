@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { ChipLink } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { FilterButton, FilterSheet } from '../../components/ui/FilterSheet'
 import { MissingMedia } from '../../components/ui/MissingMedia'
 import { MOODS, type MoodId } from '../../config'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -96,7 +97,18 @@ export function ExplorePage() {
     [items],
   )
 
-  const feed = useMemo(() => exploreFeed(items, state, signals, topic), [items, state, signals, topic.kind, topic.kind === 'mood' ? topic.mood : '', topic.kind === 'tag' ? topic.tag : '']) // eslint-disable-line react-hooks/exhaustive-deps
+  const baseFeed = useMemo(() => exploreFeed(items, state, signals, topic), [items, state, signals, topic.kind, topic.kind === 'mood' ? topic.mood : '', topic.kind === 'tag' ? topic.tag : '']) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The filter icon opens a small sheet: sort (For you, Most viewed, Newest) and type (All, Videos, Shorts, Posts).
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [sort, setSort] = useState<'foryou' | 'viewed' | 'new'>('foryou')
+  const [typeFilter, setTypeFilter] = useState<'all' | 'video' | 'short' | 'post'>('all')
+  const feed = useMemo(() => {
+    const filtered = typeFilter === 'all' ? baseFeed : baseFeed.filter((item) => item.kind === typeFilter)
+    if (sort === 'viewed') return [...filtered].sort((a, b) => getViewCount(state, b.id) - getViewCount(state, a.id) || b.createdAt.localeCompare(a.createdAt))
+    if (sort === 'new') return [...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    return filtered
+  }, [baseFeed, typeFilter, sort, state])
 
   const topicKey = `${moodParam ?? ''}|${tagParam ?? ''}`
   const [visibleCount, setVisibleCount] = useState(() => savedPages.get(topicKey) ?? PAGE_SIZE)
@@ -164,11 +176,16 @@ export function ExplorePage() {
   return (
     <div className="mx-auto w-full max-w-[1100px] pb-16">
       <header className="px-4 pb-1 pt-3 md:px-6">
-        <div className="flex items-baseline gap-2">
+        <div className="flex items-center gap-2">
           <h1 className="text-title-1 text-text md:text-display">Explore</h1>
-          <span role="status" aria-live="polite" className="text-meta text-text-3">
+          <span role="status" aria-live="polite" className="min-w-0 flex-1 text-meta text-text-3">
             {topicLabel} · {feed.length} {feed.length === 1 ? 'post' : 'posts'} and clips
           </span>
+          <FilterButton
+            label="Sort and filter Explore"
+            active={sort !== 'foryou' || typeFilter !== 'all'}
+            onClick={() => setSheetOpen(true)}
+          />
         </div>
       </header>
       <nav aria-label="Explore topics" className="chip-row px-4 pb-2 pt-1.5 md:px-6">
@@ -203,7 +220,7 @@ export function ExplorePage() {
       {topic.kind === 'foryou' && suggestedCommunities(state, 3).length > 0 ? (
         <section aria-label="Suggested communities" className="px-4 pb-2 md:px-6">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-body-sm font-semibold text-text">Communities for you</h2>
+            <h2 className="text-title-2 text-text">Communities for you</h2>
             <Link to="/communities" className="inline-flex h-11 items-center text-meta font-medium text-accent hover:underline">
               See all communities
             </Link>
@@ -262,6 +279,37 @@ export function ExplorePage() {
           )}
         </>
       )}
+
+      <FilterSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title="Sort and filter Explore"
+        groups={[
+          {
+            id: 'sort',
+            label: 'Sort by',
+            options: [
+              { id: 'foryou', label: 'For you' },
+              { id: 'viewed', label: 'Most viewed' },
+              { id: 'new', label: 'Newest' },
+            ],
+            value: sort,
+            onChange: (id) => setSort(id as 'foryou' | 'viewed' | 'new'),
+          },
+          {
+            id: 'type',
+            label: 'Type',
+            options: [
+              { id: 'all', label: 'All posts and clips' },
+              { id: 'video', label: 'Videos' },
+              { id: 'short', label: 'Shorts' },
+              { id: 'post', label: 'Posts' },
+            ],
+            value: typeFilter,
+            onChange: (id) => setTypeFilter(id as 'all' | 'video' | 'short' | 'post'),
+          },
+        ]}
+      />
     </div>
   )
 }

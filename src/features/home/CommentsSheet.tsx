@@ -202,22 +202,22 @@ function CommentRow({
           onPointerCancel={clearPress}
           onPointerLeave={clearPress}
         >
-          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-[18px]">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-body-sm leading-[18px]">
             <Link to={`/u/${author.handle}`} className="font-semibold text-text hover:underline">
               {author.name}
             </Link>
             {author.verified ? (
-              <span className="text-[11px] font-semibold text-accent" aria-label="Verified" role="img">
+              <span className="text-micro font-semibold text-accent" aria-label="Verified" role="img">
                 ✓
               </span>
             ) : null}
             {comment.authorId === postAuthorId ? (
-              <span className="rounded-xs bg-accent-soft px-1 py-px text-[10px] font-semibold uppercase leading-3 tracking-wide text-accent">
+              <span className="rounded-xs bg-accent-soft px-1 py-px text-micro font-semibold uppercase leading-3 tracking-wide text-accent">
                 Creator
               </span>
             ) : null}
             {comment.isQuestion ? (
-              <span className="rounded-xs bg-accent-soft px-1 py-px text-[10px] font-semibold uppercase leading-3 tracking-wide text-accent">
+              <span className="rounded-xs bg-accent-soft px-1 py-px text-micro font-semibold uppercase leading-3 tracking-wide text-accent">
                 Question
               </span>
             ) : null}
@@ -981,7 +981,7 @@ export function CommentsSheet({
                       aria-label={`Insert ${emoji}`}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => insertEmoji(emoji)}
-                      className="grid size-9 shrink-0 place-items-center rounded-sm text-[20px] leading-none transition-colors duration-[120ms] hover:bg-surface-3"
+                      className="grid size-9 shrink-0 place-items-center rounded-sm text-title-1 leading-none transition-colors duration-[120ms] hover:bg-surface-3"
                     >
                       {emoji}
                     </button>

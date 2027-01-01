@@ -209,19 +209,19 @@ export function ProfilePage() {
             to={`/u/${user.handle}/followers?view=following`}
             className="group flex flex-col items-center gap-0.5 rounded-sm py-1"
           >
-            <span className="text-[16px] font-semibold leading-6 tabular-nums text-text md:text-title-2">
+            <span className="text-title-3 font-semibold leading-6 tabular-nums text-text md:text-title-2">
               {formatCount(followingCount)}
             </span>
             <span className="text-meta text-text-2 group-hover:text-text">Following</span>
           </Link>
           <Link to={`/u/${user.handle}/followers`} className="group flex flex-col items-center gap-0.5 rounded-sm py-1">
-            <span className="text-[16px] font-semibold leading-6 tabular-nums text-text md:text-title-2">
+            <span className="text-title-3 font-semibold leading-6 tabular-nums text-text md:text-title-2">
               {formatCount(followerCount)}
             </span>
             <span className="text-meta text-text-2 group-hover:text-text">Followers</span>
           </Link>
           <div className="flex flex-col items-center gap-0.5 py-1">
-            <span className="text-[16px] font-semibold leading-6 tabular-nums text-text md:text-title-2">
+            <span className="text-title-3 font-semibold leading-6 tabular-nums text-text md:text-title-2">
               {formatCount(likeTotal)}
             </span>
             <span className="text-meta text-text-2">Likes</span>

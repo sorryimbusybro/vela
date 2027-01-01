@@ -724,7 +724,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
                 ) : null}
               </span>
               <span className="block px-2.5 py-2">
-                <span className="block text-[11px] font-medium uppercase text-on-accent/70">Next video</span>
+                <span className="block text-micro font-medium uppercase text-on-accent/70">Next video</span>
                 <span className="line-clamp-2 block text-body-sm font-semibold text-on-accent">{nextVideo.title ?? nextVideo.caption}</span>
                 <span className="mt-1 block text-meta text-on-accent/75">
                   {countdown !== null ? `Playing in ${countdown}s` : nextVideo.durationSec ? 'Tap to play now' : 'Tap to play'}
@@ -758,7 +758,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
           {rangeLength > 0 && bubbleRatio >= 0 && (hoverRatio !== null || scrubDragging) ? (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -top-6 z-10 -translate-x-1/2 whitespace-nowrap rounded-xs bg-scrim-strong px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-on-accent"
+              className="pointer-events-none absolute -top-6 z-10 -translate-x-1/2 whitespace-nowrap rounded-xs bg-scrim-strong px-1.5 py-0.5 text-micro font-medium tabular-nums text-on-accent"
               style={{ left: `clamp(28px, ${bubbleRatio * 100}%, calc(100% - 28px))` }}
             >
               {formatDuration(Math.max(0, (dragTime ?? rangeStart + rangeLength * (hoverRatio ?? 0)) - rangeStart))}
@@ -821,7 +821,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
           <button type="button" onClick={() => skipBy(-10)} aria-label="Skip back 10 seconds" className={CTRL}>
             <span className="relative grid place-items-center">
               <RotateCcw size={21} strokeWidth={1.9} aria-hidden="true" />
-              <span aria-hidden="true" className="absolute text-[8px] font-bold leading-none tabular-nums">
+              <span aria-hidden="true" className="absolute text-micro font-bold leading-none tabular-nums">
                 10
               </span>
             </span>
@@ -829,7 +829,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
           <button type="button" onClick={() => skipBy(10)} aria-label="Skip forward 10 seconds" className={CTRL}>
             <span className="relative grid place-items-center">
               <RotateCw size={21} strokeWidth={1.9} aria-hidden="true" />
-              <span aria-hidden="true" className="absolute text-[8px] font-bold leading-none tabular-nums">
+              <span aria-hidden="true" className="absolute text-micro font-bold leading-none tabular-nums">
                 10
               </span>
             </span>
@@ -839,7 +839,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
               <SkipForward size={21} strokeWidth={1.9} aria-hidden="true" />
             </button>
           ) : null}
-          <span className="ml-1 hidden whitespace-nowrap text-[11px] font-medium tabular-nums text-on-accent/90 min-[340px]:inline sm:text-meta sm:font-normal" aria-live="off">
+          <span className="ml-1 hidden whitespace-nowrap text-micro font-medium tabular-nums text-on-accent/90 min-[340px]:inline sm:text-meta sm:font-normal" aria-live="off">
             {formatDuration(Math.max(0, current - rangeStart))} / {formatDuration(rangeLength)}
           </span>
 
@@ -927,7 +927,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
                 aria-haspopup="menu"
                 aria-expanded={speedOpen}
                 aria-label={`Playback speed ${rateLabel(rate)}`}
-                className={cn(CTRL, 'px-0.5 text-[11px] font-semibold tabular-nums sm:px-1 sm:text-meta')}
+                className={cn(CTRL, 'px-0.5 text-micro font-semibold tabular-nums sm:px-1 sm:text-meta')}
               >
                 {rate}x
               </button>

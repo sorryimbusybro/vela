@@ -38,7 +38,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'select-none font-wordmark text-[24px] font-normal leading-none tracking-[0.005em] text-accent',
+        'select-none font-wordmark text-[1.5rem] font-normal leading-none tracking-[0.005em] text-accent',
         className,
       )}
     >

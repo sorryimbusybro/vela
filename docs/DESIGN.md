@@ -594,3 +594,60 @@ Small spaces people join, each with its own feed, rules and moderators. Same com
 - `vela:v3` holds the main state. `vela:v2` is accepted once on read and removed on the first write. `vela:communities:v1` holds `{version: 1, communities, memberships, posts, removals, reports}` separately, so a damaged communities value cannot take the rest of the app down. Every list is shape-checked on read; a bad shape returns null and the store falls back to the 8 seed communities and default state.
 - Seed: Slow Coffee Club (Coffee, owner Maya, 3 moderators including the local user), Small Kitchen Suppers, Film Grain, Morning Miles, Weekend Campers, The Reading Chair, String and Vinyl, Window Sill Plants (request to join). Each has 4 rules and 3 posts from real seed people, using bundled photos. Member counts are the real member list lengths (6 to 8).
 - Suggested communities order: topics from followed tags, likes, saves and watch history first, then other public communities not joined; joined communities never appear; each appears once.
+
+## 16. Type scale and phone feedback (piece 29)
+
+Source: the piece 29 feedback brief and context pack of 31 Dec 2026, plus the owner screenshot from Brave on Android (Search, Suggested communities). This section replaces the type numbers and the community row numbers from sections 14 and 15.1. Layout stays compact: bars 49px, chips 32px, gutter 16px, radii 6 to 10px.
+
+### 16.1 Type scale (rem, 16px root)
+
+All type tokens are rem, so 200% text resize (WCAG 1.4.4) scales every screen. At the default 16px root the sizes are:
+
+| Token | rem / line height | px at 16 root | Use |
+|---|---|---|---|
+| display | 1.5rem / 1.875rem | 24 / 30 | Desktop page titles (768 and up) |
+| title-1 | 1.25rem / 1.625rem | 20 / 26 | Phone page titles |
+| title-2 | 1.125rem / 1.5rem, 1.25rem / 1.5rem at 768 and up | 18 / 24 phone, 20 / 24 desktop | Section headings |
+| title-3 | 1rem / 1.375rem | 16 / 22 | Card headings, large numbers |
+| body | 0.9375rem / 1.375rem | 15 / 22 | Post captions, comments, rows |
+| body-sm | 0.875rem / 1.25rem | 14 / 20 | Names, chip labels, shelf titles |
+| meta | 0.8125rem / 1.125rem | 13 / 18 | Time, handles, counts, hints |
+| micro | 0.75rem / 1rem | 12 / 16 | Tags, badges, floor (never 11px) |
+| nav | 0.75rem / 1rem | 12 / 16 | Bottom bar labels |
+| overlay-user / overlay-text / overlay-meta | 0.9375rem, 0.875rem, 0.75rem | 15 / 14 / 12 | Shorts and story overlays |
+
+- Measured in dev at 390 and 1440: page title 20px/26px phone and 24px/30px desktop (Explore, Watch, Trending, Profile); section headings 18px/24px phone and 20px/24px desktop (Search, Communities, Explore communities, Trending boards); comments 15px body, 14px semibold name, 13px handle, time and Reply; zero text under 12px on all 12 checked screens at 320, 390, 768 and 1440.
+- Chip labels are 14px. Chips stay 32px tall; the tap area is 44px through a pseudo-element that adds 6px above and below, so rows keep their height. Mood row items are 44px tall with 14px labels.
+- Tap targets fixed in this pass: comment sort pills (now 44px), Settings segmented options (32px look, 44px hit), inbox "Mark all read" (44px), plain sound credit links, short clip Follow button, post photo dots (44px hit area).
+- Section headings moved to `text-title-2`: Search (Recent searches, Suggested communities, Trending searches, each result group), Communities (Your communities, Suggested for you, search results), Explore ("Communities for you"), Trending (Hashtags, Sounds, Creators, Posts), Watch (Comments). Card headings use `text-title-3` (rules, invite, about and settings cards).
+
+### 16.2 Community rows
+
+- One row: 48px cover thumb, community name at 15px semibold with two lines allowed (no cut-off "Small Kitchen Su..."), topic and member count in one 13px secondary line, and a compact 36px Join / Joined button (76px minimum width, 14px label). Row is 68px minimum height.
+- No description paragraph on the card. The description lives in the About tab, which is linked from the community header. Rows are divided by 1px lines, no card box.
+- Applies to Suggested communities (Search start and Explore), /communities (Your communities, Suggested for you, results) and community search results.
+
+### 16.3 Search, Explore, Trending and community search
+
+- Search header: 44px search field with a 44px round filter icon button on the right when there is a query. The compass link and the "Sort" header row are gone.
+- Result types are one sideways row of 32px chips (All, Videos, Posts, Shorts, People, Sounds, Hashtags) with counts inside each chip. The active chip is solid and scrolled into the middle of the row on change.
+- The filter icon opens a small sheet with real controls: Sort by (Relevance, Newest, Most liked, Most viewed), Type (All, Videos, Photos, Shorts), People (Anyone, People you follow), Watched (Any, Watched, Not watched), Length (Any length, Under 1 min, 1-3 min, Over 3 min), When (Any time, This week). Footer has Reset and Show results. A small accent dot on the icon shows when sort or filters are active; the active filter line stays, with Clear filters.
+- Explore: same round icon button in the header opens a sheet with Sort by (For you, Most viewed, Newest) and Type (All posts and clips, Videos, Shorts, Posts), applied to the existing feed.
+- Trending: same icon opens a sheet with Sort boards by (Trending default order, Most views, Most posts), applied to every board.
+- /communities: icon right of the community search field opens a sheet with Sort by (Most members, Newest, A to Z), applied to suggestions and results.
+- No row whose only job is the word "Sort" or "All" remains.
+
+### 16.4 Home "You might like" and phone polish
+
+- Rebuilt as a quiet shelf after the 12th Mix card: 15px semibold heading with a small "See all" link to /explore, a horizontal scroll row of 116px wide 2:3 covers with an 8px gap, one 14px title clamped to two lines. No grey panel, no bordered box, no dividers.
+- Per-item three-dot button (44px hit area, 28px circle glyph) top right of each cover opens a sheet with "Not interested in this post" (saves notInterested, removes the cover, toast) and "Hide this shelf for a week" (existing action, toast). The shelf now asks for up to 8 items instead of 3.
+- Trending strip: 14px semibold heading, 32px tag chips in a 44px tall row with 16px start padding, 44px dismiss button.
+- Mood chips are 44px tall with 14px labels. Post captions are 15px. Post photo dots are inside 44px tap areas.
+- Community composer: when the person has joined, has rules and has not accepted them yet, one 13px line sits under the composer: "Read the community rules once before your first post." linking to the About tab. The rules card before the first post and the accept-once button stay.
+
+### 16.5 Measured values (dev build, 2026-01-01)
+
+- Overflow 0 at 320, 390, 768 and 1440 on Home, Explore, Trending, Search start, Search results, Communities, Community, Inbox, Profile, Settings, Watch and Shorts, plus the Home shelf. Zero text under 12px, 0 console errors.
+- Overflow 8 found at 768 on Search results from the filter status action margin and fixed; overflow 16 found on the phone Home shelf row from a negative margin and fixed.
+- 34 `piece29-*` screenshots in `docs/screenshots` (12 screens at 390 light and 1440 dark, plus shelf, shelf menu, search results, hashtag chip scroll, search filter sheet and comments at both sizes).
+- Local build `index-D5-M7i8w.js` 575.47 kB (173.40 kB gzip), precache 88 entries (1251.79 KiB). tsc 0 errors, eslint 0 errors (7 old fast-refresh warnings).

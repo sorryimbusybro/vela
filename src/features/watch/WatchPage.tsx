@@ -108,9 +108,9 @@ function likeTotal(comment: Comment): number {
  */
 const CAPSULE_GROUP = 'inline-flex h-9 shrink-0 items-center rounded-sm bg-surface-2'
 const CAPSULE =
-  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-sm bg-surface-2 px-2.5 text-[13px] font-medium leading-none text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3 sm:px-3'
+  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-sm bg-surface-2 px-2.5 text-body-sm font-medium leading-none text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3 sm:px-3'
 const CAPSULE_HALF =
-  'inline-flex h-9 items-center gap-1.5 px-2.5 text-[13px] font-medium leading-none text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3 sm:px-3'
+  'inline-flex h-9 items-center gap-1.5 px-2.5 text-body-sm font-medium leading-none text-text transition-colors duration-[120ms] ease-out hover:bg-surface-3 active:bg-surface-3 sm:px-3'
 const CAPSULE_DIVIDER = 'h-5 w-px shrink-0 bg-line'
 
 function UpNextCard({ video, listId }: { video: ContentItem; listId?: string }) {
@@ -552,7 +552,7 @@ export function WatchPage() {
             {/* Comments preview card: count, sort, composer entry and the top comments. */}
             <section aria-labelledby="watch-comments-heading" className="comments-surface mt-2 border-y border-line">
               <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-2.5">
-                <h2 id="watch-comments-heading" className="flex items-baseline gap-1.5 text-body font-semibold text-text">
+                <h2 id="watch-comments-heading" className="flex items-baseline gap-1.5 text-title-2 text-text">
                   Comments
                   <span className="text-meta font-normal tabular-nums text-text-2" aria-live="polite">
                     {commentCount}
@@ -597,10 +597,10 @@ export function WatchPage() {
                         >
                           <Avatar name={commentAuthor.name} src={commentAuthor.avatarUrl} size={32} alt="" />
                           <span className="min-w-0 flex-1">
-                            <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] leading-[18px] text-meta text-text-2">
+                            <span className="flex flex-wrap items-center gap-x-1.5 text-body-sm leading-[18px] text-meta text-text-2">
                               <span className="font-semibold text-text">{commentAuthor.name}</span>
                               {comment.authorId === video.authorId ? (
-                                <span className="rounded-xs bg-accent-soft px-1 py-px text-[10px] font-semibold uppercase leading-3 tracking-wide text-accent">
+                                <span className="rounded-xs bg-accent-soft px-1 py-px text-micro font-semibold uppercase leading-3 tracking-wide text-accent">
                                   Creator
                                 </span>
                               ) : null}

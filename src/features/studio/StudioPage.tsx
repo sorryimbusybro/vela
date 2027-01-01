@@ -150,7 +150,7 @@ function ToolButton({ active, label, icon: Icon, onClick }: { active: boolean; l
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'flex h-10 min-w-[50px] flex-1 shrink-0 flex-col items-center justify-center gap-0.5 rounded-sm px-1 text-[11px] font-medium leading-3 transition-colors duration-[120ms]',
+        'flex h-10 min-w-[50px] flex-1 shrink-0 flex-col items-center justify-center gap-0.5 rounded-sm px-1 text-micro font-medium leading-3 transition-colors duration-[120ms]',
         active ? 'bg-accent-soft text-accent' : 'text-text-2 hover:bg-surface-2 hover:text-text',
       )}
     >
@@ -947,7 +947,7 @@ export function StudioPage() {
                         aria-pressed={speed === entry}
                         onClick={() => applySpeed(entry)}
                         className={cn(
-                          'inline-flex h-10 min-w-[72px] items-center justify-center rounded-sm px-4 text-[13px] font-medium transition-colors duration-[120ms]',
+                          'inline-flex h-10 min-w-[72px] items-center justify-center rounded-sm px-4 text-body-sm font-medium transition-colors duration-[120ms]',
                           speed === entry ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text',
                         )}
                       >
@@ -987,7 +987,7 @@ export function StudioPage() {
                             </span>
                           )}
                         </span>
-                        <span className={cn('text-[12px] leading-4', edit.filter === entry.id ? 'font-semibold text-text' : 'font-medium text-text-2')}>
+                        <span className={cn('text-meta leading-4', edit.filter === entry.id ? 'font-semibold text-text' : 'font-medium text-text-2')}>
                           {entry.label}
                         </span>
                       </button>
@@ -1030,7 +1030,7 @@ export function StudioPage() {
                             aria-pressed={selectedOverlay === overlay.id}
                             onClick={() => setSelectedOverlay(overlay.id)}
                             className={cn(
-                              'inline-flex h-10 max-w-[160px] shrink-0 items-center gap-1.5 rounded-sm px-3 text-[13px] font-medium',
+                              'inline-flex h-10 max-w-[160px] shrink-0 items-center gap-1.5 rounded-sm px-3 text-body-sm font-medium',
                               selectedOverlay === overlay.id ? 'bg-accent-fill text-on-accent' : 'bg-surface-2 text-text-2 hover:text-text',
                             )}
                           >
@@ -1102,7 +1102,7 @@ export function StudioPage() {
                               role="switch"
                               aria-checked={activeOverlay.chip}
                               onClick={() => patchOverlay(activeOverlay.id, { chip: !activeOverlay.chip })}
-                              className="inline-flex h-10 items-center gap-2 rounded-sm px-1 text-[13px] font-medium text-text-2 hover:text-text"
+                              className="inline-flex h-10 items-center gap-2 rounded-sm px-1 text-body-sm font-medium text-text-2 hover:text-text"
                             >
                               <span
                                 aria-hidden="true"
@@ -1123,7 +1123,7 @@ export function StudioPage() {
                             <button
                               type="button"
                               onClick={() => removeOverlay(activeOverlay.id)}
-                              className="inline-flex h-10 items-center gap-1.5 rounded-sm px-3 text-[13px] font-medium text-danger hover:bg-surface-2"
+                              className="inline-flex h-10 items-center gap-1.5 rounded-sm px-3 text-body-sm font-medium text-danger hover:bg-surface-2"
                             >
                               <Trash2 size={16} aria-hidden="true" />
                               Remove
@@ -1146,10 +1146,10 @@ export function StudioPage() {
                                     key={`${pos.x}_${pos.y}_${index}`}
                                     type="button"
                                     onClick={() => patchOverlay(activeOverlay.id, { x: pos.x, y: pos.y })}
-                                    className="inline-flex h-10 items-center gap-1.5 rounded-sm bg-surface-2 px-3 text-[13px] font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+                                    className="inline-flex h-10 items-center gap-1.5 rounded-sm bg-surface-2 px-3 text-body-sm font-medium text-text-2 hover:bg-surface-3 hover:text-text"
                                   >
                                     Position {index + 1}
-                                    <span className="text-[11px] text-text-3">
+                                    <span className="text-micro text-text-3">
                                       {Math.round(pos.x * 100)}%, {Math.round(pos.y * 100)}%
                                     </span>
                                   </button>

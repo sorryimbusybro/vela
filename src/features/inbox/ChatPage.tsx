@@ -419,7 +419,7 @@ export function ChatPage() {
         ) : null}
         {startsDay ? (
           <div className="mt-3 flex justify-center">
-            <span className="rounded-sm bg-surface-2 px-3 py-1 text-[11px] font-medium leading-4 text-text-2">
+            <span className="rounded-sm bg-surface-2 px-3 py-1 text-micro font-medium leading-4 text-text-2">
               {dayLabel(message.createdAt)}
             </span>
           </div>
@@ -459,9 +459,9 @@ export function ChatPage() {
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline gap-2">
                 <span className="min-w-0 truncate text-body-sm font-semibold leading-5 text-text">{other.name}</span>
-                <span className="ml-auto shrink-0 text-[12px] font-medium leading-4 text-accent">View profile</span>
+                <span className="ml-auto shrink-0 text-meta font-medium leading-4 text-accent">View profile</span>
               </span>
-              <span className="block truncate text-[12px] leading-4 text-text-2" aria-live="polite">
+              <span className="block truncate text-meta leading-4 text-text-2" aria-live="polite">
                 <ChatHeaderSub other={other} typing={typing} online={online} activity={showPresence} />
               </span>
             </span>
@@ -499,7 +499,7 @@ export function ChatPage() {
               </div>
             </div>
           ) : (
-            <p className="pb-1 pt-2 text-center text-[11px] leading-4 text-text-3">
+            <p className="pb-1 pt-2 text-center text-micro leading-4 text-text-3">
               Messages stay on this device. Double tap a message to like it, hold it for more.
             </p>
           )}
@@ -552,7 +552,7 @@ export function ChatPage() {
                   aria-pressed={menuMessage.reactionMine === emoji}
                   onClick={() => reactTo(menuMessage, emoji)}
                   className={cn(
-                    'grid size-10 place-items-center rounded-full text-[20px] leading-none transition-[background-color,transform] duration-100 hover:bg-surface-2 active:scale-90',
+                    'grid size-10 place-items-center rounded-full text-title-1 leading-none transition-[background-color,transform] duration-100 hover:bg-surface-2 active:scale-90',
                     menuMessage.reactionMine === emoji && 'bg-accent-soft ring-1 ring-accent/40',
                   )}
                 >

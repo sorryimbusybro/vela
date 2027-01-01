@@ -260,7 +260,7 @@ export function ChatComposer({ name, replyTo, onCancelReply, onSend, onError, fo
             <div className="flex items-center gap-2 rounded-[16px] border border-line bg-surface-2 px-3 py-2">
               <span className="h-8 w-0.5 shrink-0 rounded-sm bg-accent" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold leading-4 text-accent">Replying to {replyTo.name}</p>
+                <p className="text-micro font-semibold leading-4 text-accent">Replying to {replyTo.name}</p>
                 <p className="truncate text-meta text-text-2">{replyTo.preview}</p>
               </div>
               <button
@@ -287,7 +287,7 @@ export function ChatComposer({ name, replyTo, onCancelReply, onSend, onError, fo
                   aria-label={`Insert ${emoji}`}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => insertEmoji(emoji)}
-                  className="grid size-9 shrink-0 place-items-center rounded-full text-[20px] leading-none transition-colors duration-100 hover:bg-surface-3"
+                  className="grid size-9 shrink-0 place-items-center rounded-full text-title-1 leading-none transition-colors duration-100 hover:bg-surface-3"
                 >
                   {emoji}
                 </button>
@@ -312,7 +312,7 @@ export function ChatComposer({ name, replyTo, onCancelReply, onSend, onError, fo
               >
                 <span className="rec-dot size-2.5 shrink-0 rounded-full bg-danger" aria-hidden="true" />
                 <span className="truncate text-body-sm text-text">Recording {formatDuration(seconds)}</span>
-                <span className="ml-auto shrink-0 text-[11px] text-text-3">{formatDuration(VOICE_MAX_MS / 1000)} max</span>
+                <span className="ml-auto shrink-0 text-micro text-text-3">{formatDuration(VOICE_MAX_MS / 1000)} max</span>
               </div>
               <button
                 type="button"
@@ -347,7 +347,7 @@ export function ChatComposer({ name, replyTo, onCancelReply, onSend, onError, fo
                   maxLength={CHAT_MAX}
                   enterKeyHint="send"
                   autoComplete="off"
-                  className="max-h-[96px] min-h-[38px] min-w-0 flex-1 resize-none bg-transparent py-[9px] text-[14px] leading-5 text-text outline-none placeholder:text-text-3"
+                  className="max-h-[96px] min-h-[38px] min-w-0 flex-1 resize-none bg-transparent py-[9px] text-body-sm leading-5 text-text outline-none placeholder:text-text-3"
                 />
                 <IconButton
                   type="button"

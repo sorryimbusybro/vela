@@ -1356,7 +1356,7 @@ export function UploadPage() {
                     <X size={14} strokeWidth={2} aria-hidden="true" />
                   </button>
                   {entry.key === (coverKey ?? files[0]?.key) ? (
-                    <span className="pointer-events-none absolute bottom-1 left-1 rounded-xs bg-scrim-strong/70 px-1 py-0.5 text-[10px] font-medium leading-3 text-on-accent">
+                    <span className="pointer-events-none absolute bottom-1 left-1 rounded-xs bg-scrim-strong/70 px-1 py-0.5 text-micro font-medium leading-3 text-on-accent">
                       Cover
                     </span>
                   ) : null}
@@ -1463,7 +1463,7 @@ export function UploadPage() {
                     <ImageIcon size={18} strokeWidth={1.8} />
                   </span>
                 )}
-                <span className="absolute inset-x-0 bottom-0 bg-scrim-strong/70 px-1 py-0.5 text-center text-[10px] font-medium leading-4 text-on-accent">
+                <span className="absolute inset-x-0 bottom-0 bg-scrim-strong/70 px-1 py-0.5 text-center text-micro font-medium leading-4 text-on-accent">
                   Cover
                 </span>
               </button>

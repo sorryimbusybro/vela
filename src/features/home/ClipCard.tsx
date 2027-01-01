@@ -107,7 +107,7 @@ export function ClipCard({ item, shape, eager = false, isNew = false }: { item: 
               aria-label={following ? `Unfollow ${author.name}` : `Follow ${author.name}`}
               onClick={toggleFollow}
               className={cn(
-                'inline-flex h-7 shrink-0 items-center rounded-sm px-3 text-[12px] font-semibold leading-4 transition-colors duration-[120ms] ease-out active:opacity-85',
+                'relative inline-flex h-7 shrink-0 items-center rounded-sm px-3 text-meta font-semibold leading-4 before:absolute before:-inset-y-2 before:inset-x-0 before:content-[""] transition-colors duration-[120ms] ease-out active:opacity-85',
                 following ? 'border border-line bg-surface-2 text-text hover:bg-surface-3' : 'bg-accent-fill text-on-accent hover:opacity-90',
               )}
             >

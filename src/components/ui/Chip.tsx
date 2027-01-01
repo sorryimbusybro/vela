@@ -4,13 +4,13 @@ import { Link, type LinkProps } from 'react-router'
 import { cn } from '../../lib/cn'
 
 /**
- * One chip style everywhere. YouTube-style filter chip: 32px tall, 8px corners, 13px medium,
+ * One chip style everywhere. YouTube-style filter chip: 32px tall, 8px corners, 14px medium,
  * 1px hairline border, no shadow and no gradient. Off: surface with muted text.
  * On: solid text color with the page color as the label (near-black chip in light, light chip in dark).
  * All chips carry an icon, or none do. Do not mix inside one row.
  */
 const BASE =
-  'inline-flex h-8 shrink-0 snap-chip select-none items-center gap-1.5 rounded-sm border px-2.5 text-meta font-medium leading-none transition-[background-color,border-color,color] duration-[120ms] ease-out disabled:pointer-events-none disabled:opacity-[0.38] aria-disabled:pointer-events-none aria-disabled:opacity-[0.38]'
+  'relative inline-flex h-8 shrink-0 snap-chip select-none items-center gap-1.5 rounded-sm border px-2.5 text-body-sm font-medium leading-none transition-[background-color,border-color,color] duration-[120ms] ease-out before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[""] disabled:pointer-events-none disabled:opacity-[0.38] aria-disabled:pointer-events-none aria-disabled:opacity-[0.38]'
 
 const SELECTED = 'border-text bg-text text-bg hover:bg-text/90'
 const UNSELECTED = 'border-line bg-surface text-text-2 hover:border-line-strong hover:bg-surface-2 hover:text-text'

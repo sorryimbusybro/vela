@@ -140,7 +140,7 @@ function ShortsFeed({ shorts, initialId, tab, getSaved }: ShortsFeedProps) {
                   to={item.id === 'foryou' ? '/shorts' : `/shorts?tab=${item.id}`}
                   aria-current={activeTab ? 'page' : undefined}
                   className={cn(
-                    'relative py-2 text-[14px] leading-5 transition-colors duration-[120ms]',
+                    'relative py-2 text-body-sm leading-5 transition-colors duration-[120ms]',
                     activeTab
                       ? 'font-semibold text-on-accent after:absolute after:bottom-0 after:left-1/2 after:h-0.5 after:w-5 after:-translate-x-1/2 after:rounded-full after:bg-on-accent'
                       : 'font-medium text-on-accent/75 hover:text-on-accent',

@@ -104,7 +104,7 @@ export function CommunityAboutPage() {
         <RulesCard community={community} variant="about" />
 
         <section aria-label="Moderators" className="rounded-md border border-line bg-surface p-3.5">
-          <h2 className="text-body font-semibold text-text">Moderators</h2>
+          <h2 className="text-title-3 text-text">Moderators</h2>
           <ul className="mt-2 flex flex-col gap-2">
             {mods.map((entry) => (
               <li key={entry.id} className="flex items-center gap-2.5">
@@ -121,7 +121,7 @@ export function CommunityAboutPage() {
 
         {showMembers ? (
           <section aria-label="Members" className="rounded-md border border-line bg-surface p-3.5">
-            <h2 className="text-body font-semibold text-text">Members</h2>
+            <h2 className="text-title-3 text-text">Members</h2>
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
               {members
                 .filter((user) => user.id !== state.sessionUserId)

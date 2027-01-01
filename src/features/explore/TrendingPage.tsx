@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
+import { FilterButton, FilterSheet } from '../../components/ui/FilterSheet'
 import { repository } from '../../data/repository'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
@@ -60,7 +61,7 @@ function TrendRow({ entry, rank }: { entry: TrendEntry; rank: number }) {
         <span
           aria-label={`Rank ${rank}${top ? ', top 3' : ''}`}
           className={cn(
-            'grid size-6 shrink-0 place-items-center rounded-sm text-[12px] font-semibold tabular-nums',
+            'grid size-6 shrink-0 place-items-center rounded-sm text-meta font-semibold tabular-nums',
             top ? 'bg-accent-soft text-accent' : 'text-text-3',
           )}
         >
@@ -90,6 +91,8 @@ export function TrendingPage() {
   const windowParam = params.get('window')
   const win: WindowId = WINDOWS.some((entry) => entry.id === windowParam) ? (windowParam as WindowId) : 'week'
   const [busy, setBusy] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [sort, setSort] = useState<'trending' | 'views' | 'posts'>('trending')
 
   const items = useMemo(() => getAllContent(state), [state])
   const users = useMemo(() => repository.getUsers().map((user) => getUser(state, user.id) ?? user), [state])
@@ -124,9 +127,10 @@ export function TrendingPage() {
   return (
     <div className="mx-auto w-full max-w-[760px] pb-16">
       <header className="px-4 pt-3 md:px-4">
-        <div className="flex items-baseline gap-2">
+        <div className="flex items-center gap-2">
           <h1 className="text-title-1 text-text md:text-display">Trending</h1>
-          <span className="text-meta tabular-nums text-text-3">{board.posts.length} posts</span>
+          <span className="min-w-0 flex-1 text-meta tabular-nums text-text-3">{board.posts.length} posts</span>
+          <FilterButton label="Sort Trending" active={sort !== 'trending'} onClick={() => setSheetOpen(true)} />
         </div>
         <p role="status" aria-live="polite" className="mt-0.5 text-meta text-text-3">
           {busy ? 'Updating…' : windowRange} Windows end at the newest post on this device ({anchorDate}).
@@ -183,11 +187,15 @@ export function TrendingPage() {
         />
       ) : (
         GROUPS.map((group) => {
-          const entries = board[group.key]
+          const raw = board[group.key]
+          const entries =
+            sort === 'trending'
+              ? raw
+              : [...raw].sort((a, b) => (sort === 'views' ? b.views - a.views : b.posts - a.posts) || a.label.localeCompare(b.label))
           return (
             <section key={group.key} aria-label={`${group.title} trending`} className="mt-3">
-              <h2 className="flex items-center gap-1.5 border-b border-line px-4 pb-1.5 pt-2 text-body-sm font-semibold text-text md:px-4">
-                <group.icon size={15} strokeWidth={1.8} className="text-text-3" aria-hidden="true" />
+              <h2 className="flex items-center gap-1.5 border-b border-line px-4 pb-1.5 pt-2 text-title-2 text-text md:px-4">
+                <group.icon size={18} strokeWidth={1.8} className="text-text-3" aria-hidden="true" />
                 {group.title}
                 <span className="text-meta font-normal tabular-nums text-text-3">{entries.length}</span>
               </h2>
@@ -210,6 +218,26 @@ export function TrendingPage() {
         videos created in the window. Change compares the window with the same length right before it; “new” means nothing matched in that earlier
         window. Rising lists entries that are up at least 10% or are new with real posts. Nothing here is estimated.
       </p>
+
+      <FilterSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title="Sort Trending"
+        description="Each board is sorted on its own"
+        groups={[
+          {
+            id: 'sort',
+            label: 'Sort boards by',
+            options: [
+              { id: 'trending', label: 'Trending (default order)' },
+              { id: 'views', label: 'Most views' },
+              { id: 'posts', label: 'Most posts' },
+            ],
+            value: sort,
+            onChange: (id) => setSort(id as 'trending' | 'views' | 'posts'),
+          },
+        ]}
+      />
     </div>
   )
 }

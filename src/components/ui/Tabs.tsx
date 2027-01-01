@@ -26,7 +26,7 @@ interface TabsProps {
 function TabCount({ count }: { count?: number }) {
   if (!count || count <= 0) return null
   return (
-    <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-fill px-1 text-[10px] font-semibold leading-none tabular-nums text-on-accent">
+    <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-fill px-1 text-micro font-semibold leading-none tabular-nums text-on-accent">
       {count > 99 ? '99+' : count}
       <span className="sr-only"> unread</span>
     </span>
@@ -46,7 +46,7 @@ export function Tabs({ items, label, variant = 'home', equal = true, className }
       {items.map((item) => {
         const key = item.id ?? item.label
         const classes = cn(
-          'relative flex h-full shrink-0 items-center justify-center whitespace-nowrap px-3 text-[14px] leading-5 transition-colors duration-[150ms] ease-out',
+          'relative flex h-full shrink-0 items-center justify-center whitespace-nowrap px-3 text-body-sm leading-5 transition-colors duration-[150ms] ease-out',
           variant === 'home'
             ? 'after:absolute after:bottom-0 after:left-3 after:right-3 after:h-[2px] after:origin-center after:rounded-full after:bg-accent after:transition-transform after:duration-[180ms] after:ease-out'
             : 'after:absolute after:bottom-1 after:left-1/2 after:h-[3px] after:w-6 after:-translate-x-1/2 after:rounded-full after:bg-accent after:transition-transform after:duration-[180ms] after:ease-out',

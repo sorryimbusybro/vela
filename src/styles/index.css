@@ -86,62 +86,64 @@
   --radius-lg: 10px;
   --radius-xl: 12px;
 
-  /* Page titles: 20px at 768px and up (display), 16px on phone (title-1). Body 14px, secondary 12 to 13px. */
-  --text-display: 1.25rem;
-  --text-display--line-height: 1.625rem;
+  /* Piece 29 type scale, all rem so the browser text size setting and 200 percent zoom work.
+     Phone: body 15, captions 15, secondary 14, meta 13, micro floor 12, page titles 20, section headings 18.
+     Desktop (768 and up): page titles 24, section headings 20. Compact means tight layout, not tiny words. */
+  --text-display: 1.5rem;
+  --text-display--line-height: 1.875rem;
   --text-display--letter-spacing: -0.01em;
   --text-display--font-weight: 600;
 
-  --text-title-1: 1rem;
-  --text-title-1--line-height: 1.375rem;
+  --text-title-1: 1.25rem;
+  --text-title-1--line-height: 1.625rem;
   --text-title-1--letter-spacing: -0.005em;
   --text-title-1--font-weight: 600;
 
-  --text-title-2: 1rem;
-  --text-title-2--line-height: 1.375rem;
+  --text-title-2: 1.125rem;
+  --text-title-2--line-height: 1.5rem;
   --text-title-2--letter-spacing: -0.003em;
   --text-title-2--font-weight: 600;
 
-  --text-title-3: 0.875rem;
-  --text-title-3--line-height: 1.25rem;
+  --text-title-3: 1rem;
+  --text-title-3--line-height: 1.375rem;
   --text-title-3--font-weight: 600;
 
-  --text-body: 0.875rem;
-  --text-body--line-height: 1.25rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
   --text-body--font-weight: 400;
 
-  --text-body-strong: 0.875rem;
-  --text-body-strong--line-height: 1.25rem;
+  --text-body-strong: 0.9375rem;
+  --text-body-strong--line-height: 1.375rem;
   --text-body-strong--font-weight: 600;
 
-  --text-body-sm: 0.8125rem;
-  --text-body-sm--line-height: 1.125rem;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.25rem;
   --text-body-sm--font-weight: 400;
 
-  --text-meta: 0.75rem;
-  --text-meta--line-height: 1rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
   --text-meta--font-weight: 400;
 
-  --text-micro: 0.6875rem;
-  --text-micro--line-height: 0.9375rem;
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
   --text-micro--letter-spacing: 0.01em;
   --text-micro--font-weight: 600;
 
-  --text-nav: 0.625rem;
-  --text-nav--line-height: 0.75rem;
+  --text-nav: 0.75rem;
+  --text-nav--line-height: 1rem;
   --text-nav--letter-spacing: 0.01em;
   --text-nav--font-weight: 500;
 
-  --text-overlay-user: 0.875rem;
-  --text-overlay-user--line-height: 1.125rem;
+  --text-overlay-user: 0.9375rem;
+  --text-overlay-user--line-height: 1.25rem;
   --text-overlay-user--font-weight: 700;
 
-  --text-overlay-text: 0.8125rem;
-  --text-overlay-text--line-height: 1.125rem;
+  --text-overlay-text: 0.875rem;
+  --text-overlay-text--line-height: 1.25rem;
   --text-overlay-text--font-weight: 400;
 
-  --text-overlay-meta: 0.6875rem;
-  --text-overlay-meta--line-height: 0.875rem;
+  --text-overlay-meta: 0.75rem;
+  --text-overlay-meta--line-height: 1rem;
   --text-overlay-meta--font-weight: 600;
 
   --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -208,6 +210,14 @@
   textarea,
   select {
     touch-action: manipulation;
+  }
+}
+
+/* Section headings: 18px on phone, 20px at 768 and up. Unlayered so it outranks the utility. */
+@media (min-width: 48rem) {
+  .text-title-2 {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
   }
 }
 
