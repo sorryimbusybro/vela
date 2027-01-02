@@ -18,6 +18,7 @@ import { useToast } from '../../components/ui/Toast'
 import { useWatchTimer } from '../../hooks/useWatchTimer'
 import { cn } from '../../lib/cn'
 import { formatDuration } from '../../lib/format'
+import { recordViewEnd, recordViewStart } from '../../lib/analytics'
 import { actions, useAppState } from '../../store/appStore'
 import type { ContentItem } from '../../types/models'
 
@@ -82,6 +83,20 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
   const nextMedia = nextVideo?.media[0]
   const videoRef = useRef<HTMLVideoElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  // Local analytics: one view_start per content per session per day; watch time per stretch,
+  // counted from real playback steps and capped at the content length on record and on aggregate.
+  const viewStartedRef = useRef(false)
+  const watchedRef = useRef(0)
+  const lastTimeRef = useRef<number | null>(null)
+  const flushWatchRef = useRef<() => void>(() => {})
+  flushWatchRef.current = () => {
+    if (!viewStartedRef.current) return
+    const seconds = watchedRef.current
+    watchedRef.current = 0
+    lastTimeRef.current = null
+    if (seconds > 0) recordViewEnd(video.id, video.authorId, seconds, video.durationSec ?? null)
+  }
+  useEffect(() => () => flushWatchRef.current(), [])
   const savedRef = useRef(state.watchProgress)
   savedRef.current = state.watchProgress
   const autoplayRef = useRef(state.settings.autoplay)
@@ -641,6 +656,17 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
         onTimeUpdate={(event) => {
           const el = event.currentTarget
           const active = rangeRef.current
+          const at = el.currentTime
+          const lastAt = lastTimeRef.current
+          if (lastAt !== null && !el.paused) {
+            const step = at - lastAt
+            // Real playback only: small forward steps. Seeks and loops are ignored.
+            if (step > 0 && step <= 2) {
+              const length = typeof video.durationSec === 'number' && video.durationSec > 0 ? video.durationSec : Number.POSITIVE_INFINITY
+              watchedRef.current = Math.min(length, watchedRef.current + step)
+            }
+          }
+          lastTimeRef.current = at
           // Stop at the trim out point: the clip ends there, the End screen opens and progress saves.
           if (active.trimmed && active.end > 0 && el.currentTime >= active.end - 0.03) {
             if (playingRef.current) {
@@ -649,6 +675,7 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
               setEnded(true)
               setControlsVisible(true)
               actions.setWatchProgress(video.id, active.end, active.end, true)
+              flushWatchRef.current()
               if (speedOpenRef.current) setSpeedOpen(false)
             }
             // Keep the readout on the trimmed length, not on the frame a few milliseconds earlier.
@@ -660,17 +687,26 @@ export function VideoPlayer({ video, nextVideo, onPlayNext }: VideoPlayerProps) 
           updateBuffered()
         }}
         onProgress={updateBuffered}
-        onPlay={() => {
+        onPlay={(event) => {
           setPlaying(true)
           setEnded(false)
+          lastTimeRef.current = event.currentTarget.currentTime
+          if (!viewStartedRef.current) {
+            viewStartedRef.current = true
+            recordViewStart(video.id, video.authorId, video.durationSec ?? null)
+          }
         }}
-        onPause={() => setPlaying(false)}
+        onPause={() => {
+          flushWatchRef.current()
+          setPlaying(false)
+        }}
         onEnded={() => {
           setPlaying(false)
           setEnded(true)
           setControlsVisible(true)
           const active = rangeRef.current
           if (active.end > 0) actions.setWatchProgress(video.id, active.end, active.end, true)
+          flushWatchRef.current()
           if (speedOpen) setSpeedOpen(false)
         }}
         className="size-full cursor-pointer object-contain"

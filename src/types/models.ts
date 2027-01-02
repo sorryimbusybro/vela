@@ -386,6 +386,8 @@ export interface Settings {
   quietHours: boolean
   quietStart: string
   quietEnd: string
+  /** IANA time zone used to bucket Studio stats by day. Events stay in UTC. */
+  timeZone: string
 }
 
 export interface RecentSearch {

@@ -8,6 +8,7 @@ import { tapHaptic } from '../lib/haptics'
 import { dayKey } from '../lib/time'
 import type { ChatMessageInput, ChatMessageKind, Collection, Community, CommunityMembership, CommunityPrivacy, CommunityRemoval, CommunityReport, CommunityRule, ContentItem, Draft, NotInterestedReason, Notification, NotificationType, Playlist, ProfileEdit, Save, Settings, TimeBudget } from '../types/models'
 import { safeExternalUrl } from '../lib/links'
+import { recordComment, recordFollow, recordLike, recordSave, recordShare } from '../lib/analytics'
 import type { AppState } from '../types/store'
 
 const DEFAULT_SETTINGS: Settings = {
@@ -39,6 +40,16 @@ const DEFAULT_SETTINGS: Settings = {
   quietHours: false,
   quietStart: '22:00',
   quietEnd: '07:00',
+  timeZone: 'Asia/Kathmandu',
+}
+
+/** Author of a content item from local state or seed data, for analytics events. */
+function authorOfContent(state: AppState, contentId: string): string {
+  const item =
+    state.uploads.find((entry) => entry.id === contentId) ??
+    state.communityPosts.find((entry) => entry.id === contentId) ??
+    repository.getSeedContentById(contentId)
+  return item?.authorId ?? ''
 }
 
 function defaultTimeBudget(): TimeBudget {
@@ -294,6 +305,10 @@ export function mergeWithDefaults(stored: Partial<AppState> | null): AppState {
   settings.quietEnd = /^\d{2}:\d{2}$/.test(settings.quietEnd) ? settings.quietEnd : base.settings.quietEnd
   settings.historyPaused = settings.historyPaused === true
   settings.quietHours = settings.quietHours === true
+  settings.timeZone =
+    typeof settings.timeZone === 'string' && settings.timeZone.length > 0 && settings.timeZone.length <= 64
+      ? settings.timeZone
+      : base.settings.timeZone
   const timeBudget = { ...base.timeBudget, ...(stored.timeBudget ?? {}) }
   if (settings.timeBudgetMin === undefined) settings.timeBudgetMin = timeBudget.dailyMinutes
   const collections = mergeCollections(base.collections, stored.collections)
@@ -585,9 +600,11 @@ function shelfName(current: AppState, collectionId: string): string {
 export const actions = {
   toggleLike(contentId: string): boolean {
     let liked = false
+    let authorId = ''
     setState((current) => {
       const exists = current.likes.some((like) => like.contentId === contentId)
       liked = !exists
+      authorId = authorOfContent(current, contentId)
       return {
         ...current,
         likes: exists ? current.likes.filter((like) => like.contentId !== contentId) : [...current.likes, { contentId, createdAt: nowIso() }],
@@ -596,7 +613,10 @@ export const actions = {
         notifications: exists ? current.notifications : withLocalNotification(current, { type: 'like', contentId }),
       }
     })
-    if (liked) tapHaptic()
+    if (liked) {
+      tapHaptic()
+      recordLike(contentId, authorId)
+    }
     return liked
   },
 
@@ -618,9 +638,11 @@ export const actions = {
   /** Quick bookmark toggle: adds to one shelf or removes the item from every shelf. */
   toggleSave(contentId: string, collectionId: string | null = 'col_saved'): boolean {
     let saved = false
+    let authorId = ''
     setState((current) => {
       const exists = current.saves.some((save) => save.contentId === contentId)
       saved = !exists
+      authorId = authorOfContent(current, contentId)
       const targetShelf = collectionId ?? 'col_saved'
       return {
         ...current,
@@ -632,7 +654,10 @@ export const actions = {
           : withLocalNotification(current, { type: 'save', contentId, detail: shelfName(current, targetShelf) }),
       }
     })
-    if (saved) tapHaptic()
+    if (saved) {
+      tapHaptic()
+      recordSave(contentId, authorId)
+    }
     return saved
   },
 
@@ -878,9 +903,13 @@ export const actions = {
 
   toggleFollow(targetId: string, notify = true): boolean {
     let following = false
+    let self = false
+    let changed = false
     setState((current) => {
       const exists = current.follows.some((follow) => follow.userId === current.sessionUserId && follow.targetId === targetId)
       following = !exists
+      self = targetId === current.sessionUserId
+      changed = !self
       if (exists || targetId === current.sessionUserId) {
         return {
           ...current,
@@ -894,6 +923,7 @@ export const actions = {
       }
     })
     if (following) tapHaptic()
+    if (changed) recordFollow(targetId, following)
     return following
   },
 
@@ -918,7 +948,10 @@ export const actions = {
     const id = makeId('cm_local')
     const text = input.text.trim()
     if (!text) return id
-    setState((current) => ({
+    let authorId = ''
+    setState((current) => {
+      authorId = authorOfContent(current, input.contentId)
+      return {
       ...current,
       comments: [
         ...current.comments,
@@ -943,7 +976,9 @@ export const actions = {
         contentId: input.contentId,
         commentId: id,
       }),
-    }))
+      }
+    })
+    recordComment(input.contentId, authorId)
     return id
   },
 
@@ -1006,14 +1041,17 @@ export const actions = {
 
   toggleRepost(contentId: string): boolean {
     let reposted = false
+    let authorId = ''
     setState((current) => {
       const exists = current.reposts.includes(contentId)
       reposted = !exists
+      authorId = authorOfContent(current, contentId)
       return {
         ...current,
         reposts: exists ? current.reposts.filter((id) => id !== contentId) : [...current.reposts, contentId],
       }
     })
+    if (reposted) recordShare(contentId, authorId, 'repost')
     return reposted
   },
 

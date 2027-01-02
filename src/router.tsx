@@ -53,6 +53,7 @@ const ShortsPage = lazy(() => import('./features/shorts/ShortsPage').then((modul
 const SoundPage = lazy(() => import('./features/sounds/SoundPage').then((module) => ({ default: module.SoundPage })))
 const StoryPage = lazy(() => import('./features/stories/StoryPage').then((module) => ({ default: module.StoryPage })))
 const StudioPage = lazy(() => import('./features/studio/StudioPage').then((module) => ({ default: module.StudioPage })))
+const CreatorStudioPage = lazy(() => import('./features/studio/CreatorStudioPage').then((module) => ({ default: module.CreatorStudioPage })))
 const StoryStudio = lazy(() => import('./features/studio/StoryStudio').then((module) => ({ default: module.StoryStudio })))
 const ScheduledPage = lazy(() => import('./features/studio/ScheduledPage').then((module) => ({ default: module.ScheduledPage })))
 const UploadPage = lazy(() => import('./features/upload/UploadPage').then((module) => ({ default: module.UploadPage })))
@@ -109,6 +110,12 @@ const routes: RouteObject[] = [
       { path: 'stories/:handle', element: <StoryPage />, handle: { fullscreen: true } satisfies RouteHandle },
       {
         path: 'studio',
+        element: <CreatorStudioPage />,
+        // Creator dashboard: normal shell, sticky top bar and bottom bar stay.
+        handle: { topBar: { mode: 'back', title: 'Studio' } } satisfies RouteHandle,
+      },
+      {
+        path: 'studio/edit',
         element: <StudioPage />,
         // The editor draws its own top bar and bottom tool rail.
         handle: { fullscreen: true } satisfies RouteHandle,

@@ -651,3 +651,25 @@ All type tokens are rem, so 200% text resize (WCAG 1.4.4) scales every screen. A
 - Overflow 8 found at 768 on Search results from the filter status action margin and fixed; overflow 16 found on the phone Home shelf row from a negative margin and fixed.
 - 34 `piece29-*` screenshots in `docs/screenshots` (12 screens at 390 light and 1440 dark, plus shelf, shelf menu, search results, hashtag chip scroll, search filter sheet and comments at both sizes).
 - Local build `index-D5-M7i8w.js` 575.47 kB (173.40 kB gzip), precache 88 entries (1251.79 KiB). tsc 0 errors, eslint 0 errors (7 old fast-refresh warnings).
+
+### 17. Studio: creator dashboard (piece 30)
+
+**17.1 Routes.** `/studio` is the creator dashboard in the normal shell (back top bar, title "Studio", bottom bar stays). The CapCut style editor moved to `/studio/edit` with its fullscreen shell; `/studio?draft=...` redirects there, and Upload and Activity links point to the editor path. Studio opens from a chart icon on the own profile header (next to Saved library) and from a Studio row in the own profile account menu.
+
+**17.2 Range pills.** Sticky under the top bar at `top: 49px`. 7 days, 28 days, 90 days, default 28. Lifetime is added only when the local profile is 30 or more days old. Pills are 32px tall with 44px hit areas, 8px radius, active pill solid text color on background, inactive surface with a line border. The selected range is kept in `?range=`. The time zone label sits on the right at 768 and up, and under the pills on phones.
+
+**17.3 Cards.** KPI cards: radius 12 (`rounded-xl`), padding 16, label 13px with a 15px icon, value 24px bold, delta 13px. Grid is 4 across at 1024 and up (each card min 220px), 2 at 480 to 1023, 1 below 480. Chart and engagement card sit in a 2 to 1 desktop row, engagement below the chart at 768 and down. Best time and Top content are full width cards. All cards use the same surface and line tokens as piece 29.
+
+**17.4 Line chart.** Plain SVG at measured container width. 200px tall at 768 and up, 160px on phones. Three y grid lines with 12px labels, accent 2px line, 2.5px dots when the range has 31 days or less, first, middle and last date on the x axis at 12px. The wrapper has `role="img"` and a text summary; a `.sr-only` wrapper holds the daily table. The table sits inside a `div.sr-only` because a table box with `.sr-only` directly on it can widen the page.
+
+**17.5 Sparklines.** 60 by 24 SVG in each KPI header when the range covers 7 or more days. Line only, accent color, 1.5px stroke, baseline in the line color, `role="img"` with a peak summary. Followers sparkline is the running net total clamped at 0.
+
+**17.6 Engagement card.** Shows the rate at 24px bold and the formula, then four rows with icon, label and count for likes, comments, saves and shares. Below 100 views it shows "Not enough views to show this rate yet." with the current views and the formula.
+
+**17.7 Best time heatmap.** 7 rows (Mon first) by 24 columns, 2px gaps, 28px day label, cells 14px tall on phones and 16px at 768 and up. Fill is the accent color mixed into the surface color at 16% to 100% by count relative to the busiest hour. Zero cells use the surface 2 color. Hour labels 00, 06, 12, 18, 23 below at 12px and a Fewer to More legend. The wrapper has `role="img"` with a summary; a hidden table lists non-zero cells. The card shows one sentence with the best weekday and 2 hour window and the sample size.
+
+**17.8 Top content.** Desktop: a real table, header buttons 44px tall with an arrow glyph and `aria-sort` on the active column, rows 14px, title link with a 32px hit height. Phone: sort chips 32px tall with 44px hit areas and `aria-pressed` whose label says to tap again to reverse; rows are stacked with title, date and kind, and one counts line. Shows 5 rows then "See all (n)" / "Show fewer". Export CSV button is 44px tall and disabled when there are no rows.
+
+**17.9 Settings.** Data gets "Clear analytics data" with the same two step Sheet confirm as the other data actions; its row description shows the live event count. Account gets a "Studio time zone" select (h-11) with Asia/Kathmandu first and the common zones plus UTC; changes save at once.
+
+**17.10 Measured values (dev build, 2 Jan 2027).** Overflow 0 at 320, 390, 768 and 1440 in light and dark on the loaded dashboard (heatmap visible). No text under 12px. Interactive controls 32px or taller (range pills and sort chips carry a 44px pseudo hit area; table header buttons 44px). 0 console errors. 90 browser checks pass, 0 fail. 18 `piece30-*` screenshots. Local build `index-CZWAy_ns.js` 579.81 kB (174.81 kB gzip), precache 91 entries (1289.74 KiB).

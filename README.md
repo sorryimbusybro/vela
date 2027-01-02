@@ -188,6 +188,16 @@ Piece 26 is in place: the Gen Z feedback pass plus the restyle of Search, Explor
 - **Checks:** tsc 0 errors, lint 0 errors (4 old fast-refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass; entry `index-C8AnmlJF.js` 526.39 kB (160.73 kB gzip), precache 82 entries (1157.46 KiB). Dev browser checks with Chrome for Testing (real H.264 playback): 57 + 23 = 80 checks pass, 0 fail, 0 console errors, at 320, 390, 768 and 1440 in light and dark. 39 `piece26-*` screenshots saved and viewed, including before and after pairs of Search, Explore and Trending.
 - **Still needs a real phone:** thumb reach on the disc and rail over video, iOS Safari autoplay and edge-swipe Back with the full screen post, the soft keyboard over the inline comment composer, and long-press versus tap on the caption.
 
+Piece 30 is in place: the creator dashboard in Studio, built only from events Vela records locally. Local data only; no new database, no external calls, no secrets. The compact look from pieces 27 and 29 stays.
+
+- **Event log:** `src/lib/analytics.ts` stores events under `vela:analytics:v1` (newest 5000), with `event_id`, `kind`, `content_id`, `author_id`, `session_id`, `created_at` in UTC and a small payload. Kinds: `view_start`, `view_end` (with `watch_seconds`), `like`, `comment`, `save`, `share`, `follow`, `unfollow`, `profile_view`. Session id lives in `sessionStorage`. Every read and write is in `try/catch`; a corrupt or full key never breaks the app.
+- **Wiring:** Watch player records views and watch time (real playback steps, capped at content length, deduped by content, session and local day). Post cards and the Share sheet record like, save, share and comment through the store actions. Follow and unfollow record on the follow toggle; profile visits record once per profile per tab session.
+- **Studio at `/studio`:** the dashboard now lives at `/studio` in the normal shell; the editor moved to `/studio/edit` and old `?draft=` links redirect there. Range pills 7, 28 and 90 days (default 28) plus Lifetime when the profile is 30 or more days old. Time zone comes from Settings, Account (default `Asia/Kathmandu`). KPI cards for Views, Watch time, Average view duration and Followers gained (net) with deltas that hide when the previous period has under 20 views. One views per day line chart, 60 by 24 sparklines with 7 or more days of data, engagement rate gated at 100 views, a 7 by 24 best time heatmap gated at 10 posts and 500 views, and a sortable Top content table with 5 rows and See all.
+- **No fake numbers:** "No data yet. Post your first video to see stats here." when there are no events; "Not enough views to show this rate yet." below the engagement gate; "Not enough data yet" below the best time gate. Rates show an en dash at zero views and never NaN or Infinity.
+- **CSV and clear:** Export CSV on Top content downloads the sorted rows for the range. Settings, Data has Clear analytics data with a confirm; it removes the analytics key and profile view marks only. `docs/ANALYTICS.md` lists the events, formulas, gates and caps.
+- **Checks:** tsc 0 errors, lint 0 errors (7 old fast-refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass; local build `index-CZWAy_ns.js` 579.81 kB (174.81 kB gzip), precache 91 entries (1289.74 KiB). Dev browser pass: 90 checks pass, 0 fail, 0 console errors. Audit at 320, 390, 768 and 1440 in light and dark: overflow 0, no text under 12px, 0 console errors. 18 `piece30-*` screenshots in `docs/screenshots`. Details are in `docs/DESIGN.md` section 17, `docs/PLAN.md` piece 30 and `docs/ANALYTICS.md`.
+- **Still needs Gen Z and a real phone:** whether these four KPI cards are the right four, whether the range pills and the best time window match how they plan posts, whether the heatmap reads well on a phone in bright light, and whether the empty state should link straight to Create.
+
 Piece 29 is in place: the phone feedback pass. Bigger, readable type on every screen, name-only community rows, a YouTube-style search header with a filter icon and chip row, and a clean Home "You might like" shelf. Local data only; no new database, no external calls, no secrets.
 
 - **Type scale:** rem tokens so text resizes to 200%. Body and captions 15 to 16px, comments 15px with a 14px semibold name, secondary 13px, meta 12px floor and never 11px, page titles 20px phone and 24px desktop, section headings 18px phone and 20px desktop, chip labels 14px. Layout stays compact: bars 49px, chips 32px with 44px tap areas, radius 6 to 10px, gutter 16px. The table is in `docs/DESIGN.md` section 16.
@@ -593,3 +603,27 @@ The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Ho
 ![Vela Communities list, 390 light](docs/screenshots/piece29-communities-phone-light.png)
 
 ![Vela Home sheet and mobile feed, 1440 dark](docs/screenshots/piece29-home-desktop-dark.png)
+
+![Vela Studio dashboard on a phone, 390 light](docs/screenshots/piece30-dashboard-phone-light.png)
+
+![Vela Studio dashboard on desktop with KPIs, chart, heatmap and top content, 1440 light](docs/screenshots/piece30-dashboard-desktop-light.png)
+
+![Vela Studio dashboard on desktop, 1440 dark](docs/screenshots/piece30-dashboard-desktop-dark.png)
+
+![Vela Studio gated cards with 30 views, 390 light](docs/screenshots/piece30-gated-phone-light.png)
+
+![Vela Studio empty state, 390 light](docs/screenshots/piece30-empty-phone-light.png)
+
+![Vela Studio top content table after sorting by title, 1440 light](docs/screenshots/piece30-top-content-desktop-light.png)
+
+![Vela Studio heatmap close up, 1440 light](docs/screenshots/piece30-heatmap-desktop-light.png)
+
+![Vela Studio range pills on a phone, 390 light](docs/screenshots/piece30-range-pills-phone-light.png)
+
+![Vela Studio Lifetime range on a phone, 390 light](docs/screenshots/piece30-lifetime-phone-light.png)
+
+![Vela Studio after a corrupt analytics key, empty state, 390 light](docs/screenshots/piece30-corrupt-key-phone-light.png)
+
+![Vela Settings Data with Clear analytics data, 1440 light](docs/screenshots/piece30-settings-data-desktop-light.png)
+
+![Vela Settings clear analytics confirm, 1440 light](docs/screenshots/piece30-clear-analytics-confirm-desktop-light.png)

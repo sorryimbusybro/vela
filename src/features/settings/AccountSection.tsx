@@ -11,6 +11,21 @@ import { SettingsCard } from './controls'
 const HANDLE_PATTERN = /^[a-z0-9._]{3,24}$/
 const AVATAR_SIZE = 256
 
+/** Time zones offered for Studio grouping. Asia/Kathmandu is the default. */
+const STUDIO_TIME_ZONES: Array<{ id: string; label: string }> = [
+  { id: 'Asia/Kathmandu', label: 'Asia/Kathmandu (UTC+05:45)' },
+  { id: 'Asia/Kolkata', label: 'Asia/Kolkata (UTC+05:30)' },
+  { id: 'Asia/Dubai', label: 'Asia/Dubai (UTC+04:00)' },
+  { id: 'Asia/Singapore', label: 'Asia/Singapore (UTC+08:00)' },
+  { id: 'Asia/Tokyo', label: 'Asia/Tokyo (UTC+09:00)' },
+  { id: 'Europe/London', label: 'Europe/London' },
+  { id: 'Europe/Berlin', label: 'Europe/Berlin' },
+  { id: 'America/New_York', label: 'America/New_York' },
+  { id: 'America/Los_Angeles', label: 'America/Los_Angeles' },
+  { id: 'Australia/Sydney', label: 'Australia/Sydney' },
+  { id: 'UTC', label: 'UTC' },
+]
+
 /** Center-crop any image to a square JPEG data URL so the avatar is stored on this device. */
 function cropToSquare(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -215,6 +230,30 @@ export function AccountSection() {
             maxLength={200}
             autoComplete="url"
           />
+        </div>
+      </SettingsCard>
+
+      <SettingsCard>
+        <div className="flex flex-col gap-1.5 px-4 py-3.5">
+          <label htmlFor="account-timezone" className="text-meta font-medium text-text">
+            Studio time zone
+          </label>
+          <select
+            id="account-timezone"
+            value={state.settings.timeZone}
+            onChange={(event) => actions.updateSettings({ timeZone: event.target.value })}
+            className="h-11 w-full rounded-md border border-line bg-surface-2 px-3 text-body text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {STUDIO_TIME_ZONES.some((zone) => zone.id === state.settings.timeZone) ? null : (
+              <option value={state.settings.timeZone}>{state.settings.timeZone}</option>
+            )}
+            {STUDIO_TIME_ZONES.map((zone) => (
+              <option key={zone.id} value={zone.id}>
+                {zone.label}
+              </option>
+            ))}
+          </select>
+          <p className="text-meta text-text-2">Studio groups views by day and hour in this time zone. Events are always stored in UTC.</p>
         </div>
       </SettingsCard>
 

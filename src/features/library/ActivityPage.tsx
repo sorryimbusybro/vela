@@ -80,7 +80,7 @@ function DraftRow({ draft }: { draft: Draft }) {
         variant="secondary"
         size="md"
         className="h-9 shrink-0 px-3 text-body-sm"
-        onClick={() => navigate(resumeInStudio ? `/studio?draft=${draft.id}` : `/upload?draft=${draft.id}`)}
+        onClick={() => navigate(resumeInStudio ? `/studio/edit?draft=${draft.id}` : `/upload?draft=${draft.id}`)}
       >
         {resumeInStudio ? 'Edit' : 'Open'}
       </Button>

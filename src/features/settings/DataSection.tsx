@@ -1,16 +1,17 @@
-import { Check, ChevronRight, Download, FileX, History, RotateCcw } from 'lucide-react'
+import { BarChart3, Check, ChevronRight, Download, FileX, History, RotateCcw } from 'lucide-react'
 import { useEffect, useState, type ComponentType } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { cn } from '../../lib/cn'
+import { clearAnalyticsData, getAnalyticsEventCount } from '../../lib/analytics'
 import { downloadDataExport } from '../../lib/exportData'
 import { STORAGE_KEY } from '../../lib/storage'
 import { actions, useAppState } from '../../store/appStore'
 import { SettingsCard } from './controls'
 
-type DataAction = 'history' | 'drafts' | 'reset'
+type DataAction = 'history' | 'drafts' | 'analytics' | 'reset'
 
 const ACTIONS: Record<
   DataAction,
@@ -30,6 +31,13 @@ const ACTIONS: Record<
     continueLabel: 'Clear drafts',
     confirmLabel: 'Yes, clear drafts',
     done: 'Drafts cleared',
+  },
+  analytics: {
+    title: 'Clear analytics data',
+    description: 'This removes every Studio analytics event on this device: views, watch time, likes, saves, comments, shares, follows and profile views. Your posts, likes, saves and history stay as they are.',
+    continueLabel: 'Clear analytics data',
+    confirmLabel: 'Yes, clear analytics',
+    done: 'Analytics data cleared',
   },
   reset: {
     title: 'Reset demo data',
@@ -137,6 +145,9 @@ export function DataSection() {
     if (action === 'history') {
       actions.clearWatchProgress()
       toast.show(meta.done, { tone: 'success' })
+    } else if (action === 'analytics') {
+      clearAnalyticsData()
+      toast.show(meta.done, { tone: 'success' })
     } else if (action === 'drafts') {
       actions.clearDrafts()
       toast.show(meta.done, { tone: 'success' })
@@ -149,6 +160,7 @@ export function DataSection() {
 
   const meta = ACTIONS[action ?? 'history']
   const draftCount = state.drafts.length
+  const analyticsCount = getAnalyticsEventCount()
   const isReset = action === 'reset'
 
   return (
@@ -208,6 +220,12 @@ export function DataSection() {
           label="Clear drafts"
           description={draftCount === 0 ? 'No drafts saved right now.' : `${draftCount} ${draftCount === 1 ? 'draft' : 'drafts'} saved on this device.`}
           onClick={() => openAction('drafts')}
+        />
+        <ActionRow
+          icon={BarChart3}
+          label="Clear analytics data"
+          description={analyticsCount === 0 ? 'No Studio analytics events on this device right now.' : `${analyticsCount} Studio analytics ${analyticsCount === 1 ? 'event' : 'events'} on this device.`}
+          onClick={() => openAction('analytics')}
         />
         <ActionRow
           icon={RotateCcw}

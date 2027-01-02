@@ -797,7 +797,7 @@ export function UploadPage() {
       const saved = getState().drafts.find((entry) => entry.id === id)
       if (saved) actions.addDraft({ ...saved, edit: next, trimStartSec: next.trimStartSec, trimEndSec: next.trimEndSec })
       setEditState(next)
-      navigate(`/studio?draft=${id}`)
+      navigate(`/studio/edit?draft=${id}`)
     } catch {
       setError('Could not open the editor. Check that this device allows local storage and try again.')
     } finally {

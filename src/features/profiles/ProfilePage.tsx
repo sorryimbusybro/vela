@@ -1,5 +1,5 @@
-import { BadgeCheck, Bookmark, ChevronDown, ExternalLink, LayoutGrid, Link2, Lock, MessageCircle, Share2, UserPlus } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { BadgeCheck, BarChart3, Bookmark, ChevronDown, ExternalLink, LayoutGrid, Link2, Lock, MessageCircle, Share2, UserPlus } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLink } from '../../components/ui/Button'
@@ -8,6 +8,7 @@ import { useToast } from '../../components/ui/Toast'
 import { useFollowAction } from '../../hooks/useFollowAction'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/cn'
+import { recordProfileView } from '../../lib/analytics'
 import { formatCount } from '../../lib/format'
 import { safeExternalUrl } from '../../lib/links'
 import { actions, useAppState } from '../../store/appStore'
@@ -71,6 +72,11 @@ export function ProfilePage() {
 
   const isOwn = !!user && user.id === me.id
   const userId = user?.id ?? ''
+
+  // Local analytics: one profile_view per profile per tab session, for every profile opened.
+  useEffect(() => {
+    if (userId) recordProfileView(userId)
+  }, [userId])
   const posts = useMemo(() => (userId ? getContentByAuthor(state, userId, 'post') : []), [state, userId])
   const shorts = useMemo(() => (userId ? getContentByAuthor(state, userId, 'short') : []), [state, userId])
   const videos = useMemo(() => (userId ? getContentByAuthor(state, userId, 'video') : []), [state, userId])
@@ -239,6 +245,9 @@ export function ProfilePage() {
               </button>
               <Link to="/shelf" aria-label="Saved library" title="Saved library" className={SQUARE_BUTTON}>
                 <Bookmark size={20} strokeWidth={1.8} aria-hidden="true" />
+              </Link>
+              <Link to="/studio" aria-label="Studio" title="Studio" className={SQUARE_BUTTON}>
+                <BarChart3 size={20} strokeWidth={1.8} aria-hidden="true" />
               </Link>
             </>
           ) : following ? (

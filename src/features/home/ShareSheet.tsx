@@ -8,6 +8,7 @@ import { useToast } from '../../components/ui/Toast'
 import { repository } from '../../data/repository'
 import { simulateRequest } from '../../lib/async'
 import { cn } from '../../lib/cn'
+import { recordShare } from '../../lib/analytics'
 import { absoluteUrl, contentPath, copyText } from '../../lib/links'
 import { contentShareLabel } from '../inbox/chat/chatUtils'
 import { seedRepostCount } from '../../lib/rank'
@@ -120,7 +121,10 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
   const doCopy = async () => {
     const ok = await copyText(url)
     toast.show(ok ? 'Link copied' : 'Could not copy the link', ok ? { tone: 'success' } : { tone: 'error' })
-    if (ok) close()
+    if (ok) {
+      recordShare(item.id, item.authorId, 'copy_link')
+      close()
+    }
   }
 
   const doSave = () => {
@@ -147,6 +151,7 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
       await simulateRequest(260)
       if (order !== orderRef.current) return
       actions.sendChat({ userId, text: contentShareLabel(item.kind), kind: 'content', contentId: item.id })
+      recordShare(item.id, item.authorId, 'chat')
       toast.show(`Sent to ${name}`, { tone: 'success' })
       close()
     } catch {
@@ -189,6 +194,7 @@ export function ShareSheet({ item, open, onClose }: { item: ContentItem | null; 
         createdAt: now,
         status: 'ready',
       })
+      recordShare(item.id, item.authorId, 'quote')
       toast.show('Quote posted', { tone: 'success' })
       close()
     } catch {
