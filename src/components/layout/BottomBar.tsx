@@ -4,6 +4,7 @@ import { MY_HANDLE } from '../../config'
 import { cn } from '../../lib/cn'
 import { Avatar } from '../ui/Avatar'
 import { useAppState } from '../../store/appStore'
+import { useChannels } from '../../hooks/useChannels'
 import { getInboxCounts, getSessionUser } from '../../store/selectors'
 import { Badge } from '../ui/Badge'
 
@@ -16,6 +17,7 @@ function SlotLabel({ active, children }: { active: boolean; children: string }) 
 export function BottomBar() {
   const { pathname } = useLocation()
   const state = useAppState()
+  useChannels()
   const me = getSessionUser(state)
   const unread = getInboxCounts(state).total
   const youPaths = ['/profile', `/u/${MY_HANDLE}`, '/u/u_me', `/@${MY_HANDLE}`, '/@u_me']

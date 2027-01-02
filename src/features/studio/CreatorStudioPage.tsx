@@ -1,13 +1,15 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Clock, Download, Eye, Heart, Bookmark, UserPlus, Share2, MessageCircle } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, Clock, Download, Eye, Heart, Bookmark, Radio, UserPlus, Share2, MessageCircle } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { useToast } from '../../components/ui/Toast'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { useChannels } from '../../hooks/useChannels'
 import { readAnalyticsEvents, subscribeAnalytics, type AnalyticsEvent } from '../../lib/analytics'
+import { CHANNEL_MIN_FOLLOWERS, getChannelByOwner, isChannelsDataCorrupt } from '../../lib/channels'
 import { cn } from '../../lib/cn'
-import { formatDuration } from '../../lib/format'
+import { formatCount, formatDuration } from '../../lib/format'
 import { absoluteUrl, contentPath } from '../../lib/links'
 import {
   BEST_TIME_POSTS_GATE,
@@ -29,7 +31,7 @@ import {
 } from '../../lib/studioStats'
 import { dayKey } from '../../lib/time'
 import { useAppState } from '../../store/appStore'
-import { getAllContent, getSessionUser } from '../../store/selectors'
+import { followerCountWithLocal, getAllContent, getSessionUser } from '../../store/selectors'
 import type { ContentItem } from '../../types/models'
 import { BestTimeHeatmap, Sparkline, ViewsLineChart } from './StudioCharts'
 
@@ -205,6 +207,10 @@ export function CreatorStudioPage() {
   const [params, setParams] = useSearchParams()
   const draftParam = params.get('draft')
   const me = getSessionUser(state)
+  const channels = useChannels()
+  const myChannel = getChannelByOwner(channels, me.id)
+  const meFollowers = followerCountWithLocal(state, me)
+  const channelDataCorrupt = isChannelsDataCorrupt()
   const timeZone = state.settings?.timeZone || 'Asia/Kathmandu'
 
   const [events, setEvents] = useState<AnalyticsEvent[]>(() => readAnalyticsEvents())
@@ -312,6 +318,45 @@ export function CreatorStudioPage() {
   return (
     <div className="mx-auto w-full max-w-[1120px] px-4 pb-20 pt-2 md:px-6">
       <h1 className="sr-only">Studio</h1>
+      <section aria-label="Channel" className="mb-3 rounded-lg border border-line bg-surface px-3 py-2.5">
+        {myChannel ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 flex-1 text-body-sm text-text">
+              <span className="font-semibold">Your channel</span>
+              <span className="mt-0.5 block text-meta text-text-2">
+                @{myChannel.handle} · {formatCount(channels.members.filter((entry) => entry.channelId === myChannel.id && entry.userId !== me.id).length)} members
+              </span>
+            </p>
+            <ButtonLink to={`/channel/${myChannel.handle}`} size="sm" variant="secondary">
+              <Radio size={15} strokeWidth={1.8} aria-hidden="true" />
+              Open channel
+            </ButtonLink>
+          </div>
+        ) : meFollowers >= CHANNEL_MIN_FOLLOWERS ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 flex-1 text-body-sm text-text">
+              <span className="font-semibold">Start a channel</span>
+              <span className="mt-0.5 block text-meta text-text-2">
+                You have {formatCount(meFollowers)} followers. Post one way updates: text, photo, video, voice, poll or link.
+              </span>
+            </p>
+            <ButtonLink to="/channels?start=1" size="sm" variant="secondary">
+              <Radio size={15} strokeWidth={1.8} aria-hidden="true" />
+              Start a channel
+            </ButtonLink>
+          </div>
+        ) : (
+          <p className="text-body-sm text-text">
+            <span className="font-semibold">Start a channel</span>
+            <span className="mt-0.5 block text-meta text-text-2">
+              You need {CHANNEL_MIN_FOLLOWERS} followers to start a channel. You have {formatCount(meFollowers)}.
+            </span>
+          </p>
+        )}
+        {channelDataCorrupt ? (
+          <p className="mt-2 text-meta text-text-2">Channel data on this device was unreadable. Reset channel data in Settings, Data.</p>
+        ) : null}
+      </section>
       {!hasAnyData ? (
         <div className="pt-2">
           <EmptyState

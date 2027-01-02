@@ -198,6 +198,18 @@ Piece 30 is in place: the creator dashboard in Studio, built only from events Ve
 - **Checks:** tsc 0 errors, lint 0 errors (7 old fast-refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass; local build `index-CZWAy_ns.js` 579.81 kB (174.81 kB gzip), precache 91 entries (1289.74 KiB). Dev browser pass: 90 checks pass, 0 fail, 0 console errors. Audit at 320, 390, 768 and 1440 in light and dark: overflow 0, no text under 12px, 0 console errors. 18 `piece30-*` screenshots in `docs/screenshots`. Details are in `docs/DESIGN.md` section 17, `docs/PLAN.md` piece 30 and `docs/ANALYTICS.md`.
 - **Still needs Gen Z and a real phone:** whether these four KPI cards are the right four, whether the range pills and the best time window match how they plan posts, whether the heatmap reads well on a phone in bright light, and whether the empty state should link straight to Create.
 
+Piece 31 is in place: broadcast channels. A creator opens a channel, posts one way updates (text, image, video, voice note, poll, link card), followers join by tap and react. Channels have their own row at the top of Inbox, Messages with an unread count, and never mix into the DM list. Local data only; no new database, no external calls, no secrets.
+
+- **Store:** `src/lib/channels.ts` keeps channels, posts, members, reactions, poll votes and invites under `vela:channels:v1`. Every read and write is in `try/catch`. A missing key starts with demo data in memory; a corrupt or wrong-shape key falls back to empty with a one-line hint and a Reset channel data row in Settings, Data. Three demo channels (Maya Chen, Priya Nair, Sam Whitaker) are seeded and marked Demo, with 13 posts across all six formats, including a 45 day old post for the 30 day gate and one open and one closed poll.
+- **Rules held:** no auto-subscribe; one invite per channel ever and never twice to the same person (store hard capped, deduped on load and write, "Invite sent" after the one send); alerts off by default, bell All / Some / None with Some as default, one tap change from the header (cycles levels and announces) and from the row menu; mute and leave one tap each in the header and row menu, leave asks once and keeps posts; non-members read the last 30 days and older posts sit behind Join; reactions are a fixed set of six, one per person per post, counts only and who reacted stays hidden; no replies or comments.
+- **Post formats:** text (1,000 characters), image, video, voice note (MediaRecorder, 60 s max), poll (2 to 4 choices, closes after 24 hours, owner can close early, one vote per person, 44px bars with percent) and link card (safe external link). Owner composer only: text box, attach, poll builder, link builder, Send. No editor, drafts or schedule.
+- **Pages:** `/channels` with invites, joined rows (64px, avatar 40, name 15px semibold, preview 13px, unread dot 8px, badge 18px), From people you follow and Your channel or Start a channel. `/channel/:handle` with the header (bell, mute, leave, overflow with alerts, mute, leave, report, copy link, About), owner creator panel (members, joins last 7 days, join rate for 7 days, posts this week, top post by reactions) and Invite, composer for the owner, posts newest first and the 30 day gate for non-members.
+- **Inbox and Activity:** a Channels row sits at the top of the Messages tab with the unread count and the newest post preview. The Messages tab count and the shell badge include channel unread. Channel posts add one Activity row per post for joined, unmuted channels with the bell on All or Some, with a distinct people reacted count; no full notification centre was built.
+- **Profiles and Studio:** profiles with a channel get a Channel button. Studio shows Start a channel at 100 or more followers, Your channel once it exists, and an honest reason with the follower count below 100.
+- **Checks:** tsc 0 errors, eslint 0 errors (7 old fast-refresh warnings), `npm run build` and `VITE_BASE=/vela/ npm run build` pass; local build `index-BIsYIgH0.js` 599.97 kB (181.12 kB gzip), precache 98 entries (1367.16 KiB). Dev browser pass: 84 checks pass, 0 fail, 0 console errors. Audit at 320, 390, 768 and 1440 in light and dark on 7 pages (56 runs): overflow 0, smallest text 12px, 0 text under 12px, 0 console errors. 18 `piece31-*` screenshots in `docs/screenshots`. Details are in `docs/DESIGN.md` section 18 and `docs/PLAN.md` piece 31.
+- **Also fixed:** a pre-existing duplicate React key warning in the Studio views chart at small peaks (two "1" y-axis ticks).
+- **Still needs Gen Z and a real phone:** whether Some should mean highlights only, whether the owner should be able to react and vote on their own posts, whether one invite per channel ever is too strict, whether 24 hour polls and a 30 day history window fit their rhythm, and how voice notes and the 2 MB video cap feel on a real phone.
+
 Piece 29 is in place: the phone feedback pass. Bigger, readable type on every screen, name-only community rows, a YouTube-style search header with a filter icon and chip row, and a clean Home "You might like" shelf. Local data only; no new database, no external calls, no secrets.
 
 - **Type scale:** rem tokens so text resizes to 200%. Body and captions 15 to 16px, comments 15px with a 14px semibold name, secondary 13px, meta 12px floor and never 11px, page titles 20px phone and 24px desktop, section headings 18px phone and 20px desktop, chip labels 14px. Layout stays compact: bars 49px, chips 32px with 44px tap areas, radius 6 to 10px, gutter 16px. The table is in `docs/DESIGN.md` section 16.
@@ -613,6 +625,28 @@ The site is built and deployed from `main` by GitHub Actions to GitHub Pages. Ho
 ![Vela Studio gated cards with 30 views, 390 light](docs/screenshots/piece30-gated-phone-light.png)
 
 ![Vela Studio empty state, 390 light](docs/screenshots/piece30-empty-phone-light.png)
+
+![Vela Channels list on a phone, 390 light](docs/screenshots/piece31-channels-390-light.png)
+
+![Vela Channels list on a phone, 390 dark](docs/screenshots/piece31-channels-390-dark.png)
+
+![Vela Channels list on desktop, 1440 light](docs/screenshots/piece31-channels-1440-light.png)
+
+![Vela Maya channel as a member on a phone, 390 light](docs/screenshots/piece31-channel-maya-390-light.png)
+
+![Vela Maya channel as a member on a phone, 390 dark](docs/screenshots/piece31-channel-maya-390-dark.png)
+
+![Vela channel on a small phone, 320 light](docs/screenshots/piece31-channel-maya-320-light.png)
+
+![Vela own channel with creator panel and composer on a phone, 390 light](docs/screenshots/piece31-channel-owner-390-light.png)
+
+![Vela own channel with creator panel and composer on desktop, 1440 dark](docs/screenshots/piece31-channel-owner-1440-dark.png)
+
+![Vela Inbox Messages with the Channels row on a phone, 390 light](docs/screenshots/piece31-inbox-messages-390-light.png)
+
+![Vela Inbox Activity with channel post rows, 390 light](docs/screenshots/piece31-inbox-activity-390-light.png)
+
+![Vela Studio with Your channel, 390 light](docs/screenshots/piece31-studio-390-light.png)
 
 ![Vela Studio top content table after sorting by title, 1440 light](docs/screenshots/piece30-top-content-desktop-light.png)
 

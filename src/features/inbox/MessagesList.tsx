@@ -1,4 +1,4 @@
-import { Camera, CheckCheck, MoreHorizontal, Search, SquarePen, UserRound } from 'lucide-react'
+import { Camera, CheckCheck, ChevronRight, MoreHorizontal, Radio, Search, SquarePen, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
@@ -8,6 +8,8 @@ import { Input } from '../../components/ui/Input'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { repository } from '../../data/repository'
+import { useChannels } from '../../hooks/useChannels'
+import { joinedChannels, lastPostFor, postPreview, totalChannelUnread } from '../../lib/channels'
 import { cn } from '../../lib/cn'
 import { relativeTime } from '../../lib/format'
 import { actions, useAppState } from '../../store/appStore'
@@ -160,6 +162,7 @@ interface NoteEntry {
  */
 export function MessagesList() {
   const state = useAppState()
+  const channels = useChannels()
   const toast = useToast()
   const [params, setParams] = useSearchParams()
   const view = params.get('view') === 'requests' ? 'requests' : 'messages'
@@ -170,6 +173,14 @@ export function MessagesList() {
 
   const audience = state.settings.messagesAudience
   const showPresence = state.settings.showActivityStatus
+  const meId = state.sessionUserId
+  const channelUnread = totalChannelUnread(channels, meId)
+  const myChannels = joinedChannels(channels, meId)
+  const latestChannel = myChannels[0]
+  const latestChannelPost = latestChannel ? lastPostFor(channels, latestChannel.id) : undefined
+  const channelsPreview = latestChannel
+    ? `${latestChannel.name}: ${postPreview(latestChannelPost)}`
+    : 'One way updates from creators you follow.'
   const conversations = getConversations(state)
   const requests = getMessageRequests(state)
   const notifyOn = state.settings.notifyMessages && !state.settings.pauseAllNotifications
@@ -271,6 +282,31 @@ export function MessagesList() {
 
       {view === 'messages' ? (
         <>
+          {/* Channels live in their own row, never mixed into the DM list. */}
+          <div className="px-4 pt-2 md:px-6">
+            <Link
+              to="/channels"
+              aria-label={`Channels${channelUnread > 0 ? `, ${channelUnread} unread` : ''}`}
+              className="flex h-14 items-center gap-3 border-b border-line pr-1 transition-colors duration-[120ms] ease-out hover:bg-surface-2 active:bg-surface-3"
+            >
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                <Radio size={20} strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2">
+                  <span className="truncate text-body font-semibold leading-5 text-text">Channels</span>
+                  {channelUnread > 0 ? (
+                    <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-sm bg-accent-fill px-1 text-micro font-semibold leading-none tabular-nums text-on-accent">
+                      {channelUnread}
+                      <span className="sr-only"> unread</span>
+                    </span>
+                  ) : null}
+                </span>
+                <span className="mt-0.5 block truncate text-meta leading-4 text-text-2">{channelsPreview}</span>
+              </span>
+              <ChevronRight size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-text-3" />
+            </Link>
+          </div>
           {audience === 'nobody' ? (
             <p className="px-4 py-3 text-body-sm text-text-2 md:px-6">New messages are off. Change who can message you in Settings, Privacy.</p>
           ) : (

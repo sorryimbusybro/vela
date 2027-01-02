@@ -33,6 +33,8 @@ const CommunitySettingsPage = lazy(() => import('./features/communities/Communit
 const CommunityNewPage = lazy(() => import('./features/communities/CommunityNewPage').then((module) => ({ default: module.CommunityNewPage })))
 const ChatPage = lazy(() => import('./features/inbox/ChatPage').then((module) => ({ default: module.ChatPage })))
 const InboxPage = lazy(() => import('./features/inbox/InboxPage').then((module) => ({ default: module.InboxPage })))
+const ChannelsPage = lazy(() => import('./features/channels/ChannelsPage').then((module) => ({ default: module.ChannelsPage })))
+const ChannelPage = lazy(() => import('./features/channels/ChannelPage').then((module) => ({ default: module.ChannelPage })))
 const ActivityPage = lazy(() => import('./features/library/ActivityPage').then((module) => ({ default: module.ActivityPage })))
 const HistoryPage = lazy(() => import('./features/library/HistoryPage').then((module) => ({ default: module.HistoryPage })))
 const ShelfPage = lazy(() => import('./features/library/ShelfPage').then((module) => ({ default: module.ShelfPage })))
@@ -140,6 +142,8 @@ const routes: RouteObject[] = [
         handle: { hideBottomBarOnPhone: true } satisfies RouteHandle,
       },
       { path: 'catchup', element: <CatchUpPage />, handle: { topBar: { mode: 'back', title: 'Catch-up' } } satisfies RouteHandle },
+      { path: 'channels', element: <ChannelsPage />, handle: { topBar: { mode: 'back', title: 'Channels' } } satisfies RouteHandle },
+      { path: 'channel/:handle', element: <ChannelPage />, handle: { topBar: { mode: 'back', title: 'Channel' } } satisfies RouteHandle },
       { path: 'shelf', element: <ShelfPage />, handle: {} satisfies RouteHandle },
       { path: 'shelf/:id', element: <ShelfPage />, handle: {} satisfies RouteHandle },
       { path: 'activity', element: <ActivityPage />, handle: { topBar: { mode: 'back', title: 'Your activity' } } satisfies RouteHandle },

@@ -17,6 +17,7 @@ import { MOODS } from '../../config'
 import { cn } from '../../lib/cn'
 import { MOOD_ICONS } from '../../lib/moodIcons'
 import { useAppState } from '../../store/appStore'
+import { useChannels } from '../../hooks/useChannels'
 import { getInboxCounts, getSessionUser } from '../../store/selectors'
 import { Badge } from '../ui/Badge'
 import { Logo, SailMark } from '../ui/Logo'
@@ -57,6 +58,7 @@ function GroupLabel({ children }: { children: string }) {
 export function SideRail() {
   const { pathname, search } = useLocation()
   const state = useAppState()
+  useChannels()
   const params = new URLSearchParams(search)
   const collection = params.get('collection')
   const me = getSessionUser(state)

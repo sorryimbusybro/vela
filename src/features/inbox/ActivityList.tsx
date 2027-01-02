@@ -6,6 +6,14 @@ import { Chip, ChipRow } from '../../components/ui/Chip'
 import { IconButton } from '../../components/ui/IconButton'
 import { useToast } from '../../components/ui/Toast'
 import { repository } from '../../data/repository'
+import { useChannels } from '../../hooks/useChannels'
+import {
+  channelsActions,
+  getChannelById,
+  getChannelsData as channelsDataForActivity,
+  postPreview,
+  reactionPeopleCount,
+} from '../../lib/channels'
 import { cn } from '../../lib/cn'
 import { dayKey, shiftDay } from '../../lib/time'
 import { actions, useAppState } from '../../store/appStore'
@@ -35,6 +43,7 @@ const EMPTY_LINE: Record<ActivityFilter, string> = {
 
 function matchesFilter(notification: InboxNotification, filter: ActivityFilter): boolean {
   if (filter === 'all') return true
+  if (notification.type === 'channel') return false
   if (filter === 'likes') return notification.type === 'like'
   if (filter === 'comments') return notification.type === 'comment' || notification.type === 'reply'
   if (filter === 'follows') return notification.type === 'follow'
@@ -113,6 +122,8 @@ function seedText(notification: InboxNotification, actorHandle: string, content:
           {who} saved your {word}
         </>
       )
+    case 'channel':
+      return <>New post in {notification.detail ?? 'a channel'}</>
   }
 }
 
@@ -160,6 +171,11 @@ function localText(notification: InboxNotification, content: ContentItem | undef
 }
 
 function rowTarget(state: AppState, notification: InboxNotification, content: ContentItem | undefined, actorHandle: string): string | null {
+  if (notification.type === 'channel' && notification.channelId) {
+    const data = channelsDataForActivity()
+    const channel = getChannelById(data, notification.channelId)
+    return channel ? `/channel/${channel.handle}` : '/channels'
+  }
   if (content && content.kind !== 'post') return contentLinkFor(content, actorHandle)
   if (notification.type === 'follow') {
     if (notification.source === 'local' && notification.targetUserId) {
@@ -178,6 +194,7 @@ function rowTarget(state: AppState, notification: InboxNotification, content: Co
  */
 export function ActivityList() {
   const state = useAppState()
+  const channels = useChannels()
   const toast = useToast()
   const [params, setParams] = useSearchParams()
   const me = getSessionUser(state)
@@ -227,7 +244,10 @@ export function ActivityList() {
   }
 
   const markAllRead = () => {
-    actions.markAllNotificationsRead(rows.map((row) => row.id))
+    actions.markAllNotificationsRead(rows.filter((row) => row.type !== 'channel').map((row) => row.id))
+    for (const channelId of new Set(rows.filter((row) => row.type === 'channel' && row.channelId).map((row) => row.channelId as string))) {
+      channelsActions.markRead(channelId, me.id)
+    }
     setMenuOpen(false)
     toast.show('All activity marked as read', { tone: 'success' })
   }
@@ -320,8 +340,23 @@ export function ActivityList() {
                 const opensPost = !!content && content.kind === 'post'
                 const unread = group.items.some((entry) => !entry.read)
                 const word = content ? CONTENT_WORD[content.kind] : 'post'
+                const channel = first.type === 'channel' && first.channelId ? getChannelById(channels, first.channelId) : undefined
+                const channelPost = first.type === 'channel' && first.contentId ? channels.posts.find((post) => post.id === first.contentId) : undefined
+                const channelPeople = channelPost ? reactionPeopleCount(channels, channelPost.id) : 0
+                const thumbUrl = channelPost
+                  ? channelPost.posterUrl ?? (channelPost.kind === 'image' ? channelPost.mediaUrl : null)
+                  : showThumb && media
+                    ? media.posterUrl ?? media.url
+                    : null
                 const grouped = group.items.length > 1 && !own && first.type === 'like'
-                const text = grouped ? (
+                const text = first.type === 'channel' ? (
+                  <>
+                    New post in <span className="font-medium text-text">{channel?.name ?? first.detail ?? 'your channel'}</span>: {channelPost ? postPreview(channelPost) : 'New post'}
+                    {channelPeople > 0 ? (
+                      <span className="text-text-2"> · {channelPeople} {channelPeople === 1 ? 'person' : 'people'} reacted</span>
+                    ) : null}
+                  </>
+                ) : grouped ? (
                   <>
                     {actors.slice(0, 2).map((entry, index) => (
                       <span key={entry.id} className="font-medium text-text">
@@ -355,9 +390,9 @@ export function ActivityList() {
                         <time dateTime={first.createdAt}>{clockTime(first.createdAt)}</time>
                       </span>
                     </span>
-                    {showThumb && media ? (
+                    {thumbUrl ? (
                       <img
-                        src={media.posterUrl ?? media.url}
+                        src={thumbUrl}
                         alt=""
                         loading="lazy"
                         decoding="async"
@@ -369,8 +404,16 @@ export function ActivityList() {
                 )
                 const rowClass =
                   'flex w-full items-center gap-2.5 rounded-sm py-2.5 text-left transition-colors duration-[120ms] ease-out hover:bg-surface-2'
-                const markGroup = () => actions.markNotificationsRead(group.items.map((entry) => entry.id))
-                const ariaLabel = grouped ? `${actors.map((entry) => `@${entry.handle}`).join(', ')} liked your ${word}${unread ? ', unread' : ''}` : undefined
+                const markGroup = () => {
+                  if (first.type === 'channel' && first.channelId) channelsActions.markRead(first.channelId, me.id)
+                  else actions.markNotificationsRead(group.items.map((entry) => entry.id))
+                }
+                const ariaLabel =
+                  first.type === 'channel'
+                    ? `New post in ${channel?.name ?? first.detail ?? 'your channel'}${unread ? ', unread' : ''}`
+                    : grouped
+                      ? `${actors.map((entry) => `@${entry.handle}`).join(', ')} liked your ${word}${unread ? ', unread' : ''}`
+                      : undefined
                 return (
                   <li key={group.key} className="border-b border-line last:border-b-0">
                     {opensPost && content ? (

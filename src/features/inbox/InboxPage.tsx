@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router'
 import { Tabs } from '../../components/ui/Tabs'
+import { useChannels } from '../../hooks/useChannels'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useAppState } from '../../store/appStore'
 import { getInboxCounts } from '../../store/selectors'
@@ -14,6 +15,7 @@ export function InboxPage() {
   usePageTitle('Inbox')
   const [params] = useSearchParams()
   const state = useAppState()
+  useChannels()
   const tabParam = params.get('tab')
   const tab: InboxTab = tabParam === 'messages' ? 'messages' : tabParam === 'catchup' ? 'catchup' : 'activity'
   const counts = getInboxCounts(state)

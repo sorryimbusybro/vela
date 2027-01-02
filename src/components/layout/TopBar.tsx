@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useMatches, useNavigate, useParams } from 'react-router'
 import { cn } from '../../lib/cn'
 import { useAppState } from '../../store/appStore'
+import { useChannels } from '../../hooks/useChannels'
 import { getInboxCounts, getSessionUser, resolveUser } from '../../store/selectors'
 import { readRouteHandle, type TopBarConfig } from '../../types/chrome'
 import { Badge } from '../ui/Badge'
@@ -171,6 +172,7 @@ export function TopBar() {
   const goBack = useGoBack()
   const scrolled = useScrolled()
   const state = useAppState()
+  useChannels()
   const me = getSessionUser(state)
   const unreadMessages = getInboxCounts(state).messages
   // When notifications are paused the number is hidden and the icon carries a plain dot.

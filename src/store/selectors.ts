@@ -1,4 +1,5 @@
 import { repository } from '../data/repository'
+import { channelActivityNotifications, getChannelsData as getChannelsDataForCounts, totalChannelUnread } from '../lib/channels'
 import { SEED_CHAT_REACTIONS } from '../data/seed/messages'
 import { SEED_STORY_VIEWERS } from '../data/seed'
 import { hashString, seedLikeCount, seedViewCount, type FeedSignals } from '../lib/rank'
@@ -296,6 +297,8 @@ export type InboxNotification = Notification & { source: 'seed' | 'local' }
  * Read state lives in notificationsRead for both kinds.
  */
 export function unreadNotifications(state: AppState, userId: string): InboxNotification[] {
+  // Channel post rows: one per post, only for joined channels with the bell on All or Some.
+  const channelRows: InboxNotification[] = channelActivityNotifications(userId).map((row) => ({ ...row, source: 'local' as const }))
   const readSet = new Set(state.notificationsRead)
   const local = state.notifications
     .slice()
@@ -306,7 +309,7 @@ export function unreadNotifications(state: AppState, userId: string): InboxNotif
     .filter((notification) => notification.actorId !== userId)
     .map((notification) => ({ ...notification, source: 'seed' as const, read: notification.read || readSet.has(notification.id) }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  return [...local, ...seed]
+  return [...local, ...channelRows, ...seed].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
 export interface InboxCounts {
@@ -314,6 +317,8 @@ export interface InboxCounts {
   catchUp: number
   messages: number
   requests: number
+  /** Unread channel posts across joined, unmuted channels. */
+  channels: number
   total: number
 }
 
@@ -324,8 +329,9 @@ export function getInboxCounts(state: AppState): InboxCounts {
   const chats = getConversations(state).reduce((sum, conversation) => sum + conversation.unread, 0)
   const notifyOn = state.settings.notifyMessages && !state.settings.pauseAllNotifications
   const requests = notifyOn ? getMessageRequests(state).length : 0
-  const messages = chats + requests
-  return { activity, catchUp, messages, requests, total: activity + catchUp + messages }
+  const channels = totalChannelUnread(getChannelsDataForCounts(), state.sessionUserId)
+  const messages = chats + requests + channels
+  return { activity, catchUp, messages, requests, channels, total: activity + catchUp + messages }
 }
 
 /**

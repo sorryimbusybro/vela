@@ -1,4 +1,4 @@
-import { BarChart3, Check, ChevronRight, Download, FileX, History, RotateCcw } from 'lucide-react'
+import { BarChart3, Check, ChevronRight, Download, FileX, History, Radio, RotateCcw } from 'lucide-react'
 import { useEffect, useState, type ComponentType } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/ui/Button'
@@ -6,12 +6,13 @@ import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
 import { cn } from '../../lib/cn'
 import { clearAnalyticsData, getAnalyticsEventCount } from '../../lib/analytics'
+import { isChannelsDataCorrupt, resetChannelsData } from '../../lib/channels'
 import { downloadDataExport } from '../../lib/exportData'
 import { STORAGE_KEY } from '../../lib/storage'
 import { actions, useAppState } from '../../store/appStore'
 import { SettingsCard } from './controls'
 
-type DataAction = 'history' | 'drafts' | 'analytics' | 'reset'
+type DataAction = 'history' | 'drafts' | 'analytics' | 'channels' | 'reset'
 
 const ACTIONS: Record<
   DataAction,
@@ -38,6 +39,14 @@ const ACTIONS: Record<
     continueLabel: 'Clear analytics data',
     confirmLabel: 'Yes, clear analytics',
     done: 'Analytics data cleared',
+  },
+  channels: {
+    title: 'Reset channel data',
+    description:
+      'This removes every channel post, member, reaction, poll vote and invite on this device, then restores the demo channels. Nothing else changes.',
+    continueLabel: 'Reset channel data',
+    confirmLabel: 'Yes, reset channel data',
+    done: 'Channel data reset',
   },
   reset: {
     title: 'Reset demo data',
@@ -151,6 +160,9 @@ export function DataSection() {
     } else if (action === 'drafts') {
       actions.clearDrafts()
       toast.show(meta.done, { tone: 'success' })
+    } else if (action === 'channels') {
+      resetChannelsData()
+      toast.show(meta.done, { tone: 'success' })
     } else {
       actions.resetDemoData()
       toast.show(meta.done, { tone: 'success' })
@@ -226,6 +238,12 @@ export function DataSection() {
           label="Clear analytics data"
           description={analyticsCount === 0 ? 'No Studio analytics events on this device right now.' : `${analyticsCount} Studio analytics ${analyticsCount === 1 ? 'event' : 'events'} on this device.`}
           onClick={() => openAction('analytics')}
+        />
+        <ActionRow
+          icon={Radio}
+          label="Reset channel data"
+          description={isChannelsDataCorrupt() ? 'Channel data on this device was unreadable. Tap to restore the demo channels.' : 'Restores the demo channels and clears channel posts, members and invites.'}
+          onClick={() => openAction('channels')}
         />
         <ActionRow
           icon={RotateCcw}

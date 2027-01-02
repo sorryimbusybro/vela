@@ -13,7 +13,7 @@ export type ContentStatus = 'ready' | 'processing' | 'failed'
 
 export type Topic = 'News' | 'Music' | 'Gaming' | 'Tech' | 'Food' | 'Travel' | 'Film' | 'Sport' | 'Study' | 'Comedy'
 
-export type NotificationType = 'like' | 'comment' | 'reply' | 'follow' | 'mention' | 'upload' | 'save' | 'community'
+export type NotificationType = 'like' | 'comment' | 'reply' | 'follow' | 'mention' | 'upload' | 'save' | 'community' | 'channel'
 
 /** The home feed switch: For You is ranked, Following is people you follow, newest first. */
 export type FeedMode = 'foryou' | 'following'
@@ -329,6 +329,98 @@ export interface CommunityReport {
   createdAt: string
 }
 
+/** Reaction set for channel posts: fixed, one per person per post. */
+export const CHANNEL_BELLS: readonly ChannelBell[] = ['all', 'some', 'none'] as const
+
+/** One broadcast channel owned by a creator. Followers join by tap; posts are one way. */
+export interface Channel {
+  id: string
+  /** Owner handle, also the route key in /channel/:handle. */
+  handle: string
+  name: string
+  ownerId: string
+  description: string
+  avatarUrl: string | null
+  createdAt: string
+  /** Demo channel that ships with the app. */
+  isSeed?: boolean
+}
+
+/** Banner on the bell button, one per person per channel. */
+export type ChannelBell = 'all' | 'some' | 'none'
+
+/** One person in one channel, with their bell, mute and last read time. */
+export interface ChannelMember {
+  channelId: string
+  userId: string
+  joinedAt: string
+  bell: ChannelBell
+  muted: boolean
+  /** Time the member last opened the channel page. Null until first open. */
+  lastReadAt: string | null
+}
+
+export type ChannelPostKind = 'text' | 'image' | 'video' | 'voice' | 'poll' | 'link'
+
+export interface ChannelPollOption {
+  id: string
+  label: string
+}
+
+export interface ChannelPoll {
+  question: string
+  options: ChannelPollOption[]
+  /** Polls close 24 hours after posting, or when the owner closes one early. */
+  closesAt: string
+  closedAt?: string | null
+}
+
+export interface ChannelLinkCard {
+  url: string
+  title: string
+  description: string
+}
+
+/** One one-way channel post. No replies and no comment threads. */
+export interface ChannelPost {
+  id: string
+  channelId: string
+  authorId: string
+  kind: ChannelPostKind
+  text: string
+  createdAt: string
+  mediaUrl?: string | null
+  posterUrl?: string | null
+  durationSec?: number | null
+  link?: ChannelLinkCard | null
+  poll?: ChannelPoll | null
+}
+
+/** One reaction on one post. A person has at most one reaction per post. */
+export interface ChannelReaction {
+  postId: string
+  userId: string
+  emoji: string
+  createdAt: string
+}
+
+/** One poll vote. A person has at most one vote per poll. */
+export interface ChannelPollVote {
+  postId: string
+  userId: string
+  optionId: string
+  createdAt: string
+}
+
+/** One invite from a channel to one person. A channel can send one invite ever. */
+export interface ChannelInvite {
+  id: string
+  channelId: string
+  fromUserId: string
+  toUserId: string
+  createdAt: string
+}
+
 export interface Notification {
   id: string
   type: NotificationType
@@ -337,8 +429,10 @@ export interface Notification {
   commentId?: string
   /** Follow actions: the person who was followed. */
   targetUserId?: string
-  /** Save actions: shelf name. */
+  /** Save actions: shelf name. Channel post rows: the channel name. */
   detail?: string
+  /** Channel post rows: id of the channel that made the post. */
+  channelId?: string
   /** Local rows come from actions in this browser. Seed rows stay below them. */
   source?: 'seed' | 'local'
   read: boolean

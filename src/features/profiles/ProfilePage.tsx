@@ -1,12 +1,14 @@
-import { BadgeCheck, BarChart3, Bookmark, ChevronDown, ExternalLink, LayoutGrid, Link2, Lock, MessageCircle, Share2, UserPlus } from 'lucide-react'
+import { BadgeCheck, BarChart3, Bookmark, ChevronDown, ExternalLink, LayoutGrid, Link2, Lock, MessageCircle, Radio, Share2, UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { Sheet } from '../../components/ui/Sheet'
 import { useToast } from '../../components/ui/Toast'
+import { useChannels } from '../../hooks/useChannels'
 import { useFollowAction } from '../../hooks/useFollowAction'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { getChannelByOwner } from '../../lib/channels'
 import { cn } from '../../lib/cn'
 import { recordProfileView } from '../../lib/analytics'
 import { formatCount } from '../../lib/format'
@@ -61,8 +63,10 @@ export function ProfilePage() {
   const state = useAppState()
   const toast = useToast()
   const followAction = useFollowAction()
+  const channels = useChannels()
   const me = getSessionUser(state)
   const user = resolveUser(state, raw)
+  const creatorChannel = user ? getChannelByOwner(channels, user.id) : undefined
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const [unfollowOpen, setUnfollowOpen] = useState(false)
@@ -296,6 +300,16 @@ export function ProfilePage() {
             </>
           )}
         </div>
+        {creatorChannel ? (
+          <Link
+            to={`/channel/${creatorChannel.handle}`}
+            aria-label={isOwn ? 'Open your channel' : `Channel: ${creatorChannel.name}`}
+            className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 text-meta font-semibold text-text transition-colors duration-[120ms] ease-out hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Radio size={15} strokeWidth={1.8} aria-hidden="true" className="text-accent" />
+            Channel
+          </Link>
+        ) : null}
       </header>
 
       <div className="mt-3">

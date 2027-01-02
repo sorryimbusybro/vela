@@ -81,10 +81,10 @@ export function ViewsLineChart({ series, rangeLabel }: { series: StudioDayPoint[
       <div ref={wrapRef} role="img" aria-label={summary} className="w-full" style={{ minHeight: height }}>
         {width > 0 ? (
           <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className="block overflow-visible text-text-3">
-            {ticks.map((tick) => {
+            {ticks.map((tick, tickIndex) => {
               const y = yFor(tick)
               return (
-                <g key={tick}>
+                <g key={`${tick}-${tickIndex}`}>
                   <line x1={padLeft} x2={width - padRight} y1={y} y2={y} className="stroke-line" strokeWidth="1" />
                   <text x={padLeft - 6} y={y + 4} textAnchor="end" className="fill-text-3 text-micro">
                     {tick}
